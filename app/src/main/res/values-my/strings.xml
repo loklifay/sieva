@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · ထပ်နေသောပုံများ</string>
+
+    <string name="scan_title">ထပ်နေသောပုံများ ရှာရန်</string>
+    <string name="scan_subtitle">ဂယ်လရီထဲရှိ ထပ်တူနှင့် ဆင်တူ ဓာတ်ပုံများကို စကင်ဖတ်ပါ။</string>
+    <string name="scan_method">ဘာကို ရှာမလဲ</string>
+    <string name="scan_method_exact">ထပ်တူများသာ</string>
+    <string name="scan_method_perceptual">ဆင်တူများသာ</string>
+    <string name="scan_method_both">ထပ်တူနှင့် ဆင်တူ</string>
+    <string name="scan_method_exact_hint">ဘိုက်တိုင်း တူညီသော မိတ္တူများ — အမည်ပြောင်းထား၊ ပြန်သိမ်းထား၊ ပြန်ဒေါင်းလုဒ်လုပ်ထားသည့် ပုံများ။</string>
+    <string name="scan_method_perceptual_hint">မြင်ရသည်မှာ ဆင်တူသော ပုံများ — တည်းဖြတ်ထား၊ အရွယ်ပြောင်းထား၊ ပြန်ချုံ့ထားသည့် ပုံများ။</string>
+    <string name="scan_method_both_hint">ထပ်တူများကို အရင်ရှာပြီး ကျန်သည့်ထဲမှ ဆင်တူများကို ရှာသည်။</string>
+    <string name="scan_params">သတ်မှတ်ချက်များ</string>
+    <string name="scan_threshold">ဆင်တူမှု</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">မြင့်လေ တင်းကျပ်လေ — ကိုက်ညီမှု နည်းသော်လည်း ပိုနီးစပ်သည်။</string>
+    <string name="scan_min_size">ဤအရွယ်ထက် သေးသော ဖိုင်များကို ကျော်ရန်</string>
+    <string name="scan_unit_kb">KB</string>
+    <string name="scan_unit_mb">MB</string>
+    <string name="scan_min_size_type">အရွယ်အစား ရိုက်ထည့်ရန်</string>
+    <string name="scan_albums">အယ်လ်ဘမ်များ</string>
+    <string name="scan_albums_all">အယ်လ်ဘမ် အားလုံး</string>
+    <plurals name="scan_albums_included">
+        <item quantity="other">%1$d ခု ရွေးထားသည်</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="other">%1$d ခုမှလွဲ၍ အားလုံး</item>
+    </plurals>
+    <string name="scan_start">ဂယ်လရီကို စကင်ဖတ်ရန်</string>
+    <string name="scan_show_progress">တိုးတက်မှုကို ပြရန်</string>
+
+    <string name="settings_title">ဆက်တင်များ</string>
+    <string name="settings_appearance">အသွင်အပြင်</string>
+    <string name="settings_theme">အပြင်အဆင်</string>
+    <string name="settings_theme_system">စနစ်အတိုင်း</string>
+    <string name="settings_theme_light">အလင်း</string>
+    <string name="settings_theme_dark">အမှောင်</string>
+    <string name="app_icon_title">အက်ပ် သင်္ကေတ</string>
+    <string name="app_icon_light">အလင်း</string>
+    <string name="app_icon_dark">အမှောင်</string>
+    <string name="settings_language">ဘာသာစကား</string>
+    <string name="settings_language_system">စနစ်ဘာသာစကား</string>
+    <string name="settings_scanning">စကင်ဖတ်ခြင်း</string>
+    <string name="settings_cache">Hash ကက်ရှ်</string>
+    <string name="settings_cache_hint">ပြန်စကင်ဖတ်ခြင်းကို မြန်စေရန် မပြောင်းလဲသော ဖိုင်များ၏ hash များကို ပြန်သုံးသည်။ ပိတ်ထားလျှင် ဒစ်ခ်ပေါ်တွင် ဘာမှ မသိမ်းပါ။</string>
+    <string name="settings_experiments">စမ်းသပ်ချက်များ</string>
+    <string name="settings_color_gate">ဆင်တူပုံများအတွက် အရောင်စစ်ဆေးခြင်း</string>
+    <string name="settings_color_gate_hint">ဆင်တူပုံများကို အုပ်စုဖွဲ့ရာတွင် အရောင်ကိုပါ နှိုင်းယှဉ်သည်။ မှားယွင်းသော ကိုက်ညီမှု နည်းသွားသော်လည်း တူညီသည့်ပုံ၏ အရောင်ကို အများကြီး ပြောင်းထားသော မိတ္တူကို လွတ်သွားနိုင်သည်။</string>
+    <string name="settings_about">အကြောင်း</string>
+    <string name="settings_version">ဗားရှင်း %1$s</string>
+    <string name="settings_privacy">စကင်ဖတ်မှုတိုင်း သင့်စက်ပေါ်တွင်သာ လုပ်ဆောင်သည်။ မည်သည့်အရာကိုမျှ အပ်လုဒ် မလုပ်ပါ။</string>
+    <string name="settings_source_code">ရင်းမြစ်ကုဒ်</string>
+    <string name="settings_source_code_desc">GPL-3.0-or-later အောက်ရှိ လွတ်လပ်သော ဆော့ဖ်ဝဲ</string>
+    <string name="settings_licenses">ပွင့်လင်းရင်းမြစ် လိုင်စင်များ</string>
+    <string name="settings_licenses_desc">Sieva ကို တည်ဆောက်ထားသည့် အရာများနှင့် ၎င်းတို့၏ စည်းကမ်းချက်များ</string>
+    <string name="licenses_app_body">Sieva သည် လွတ်လပ်သော ဆော့ဖ်ဝဲ ဖြစ်သည်- GNU General Public License ဗားရှင်း 3 သို့မဟုတ် (သင့်ရွေးချယ်မှုအရ) နောက်ပိုင်း ဗားရှင်းတစ်ခုခု၏ စည်းကမ်းချက်များအတိုင်း ၎င်းကို ပြန်လည်ဖြန့်ဝေနိုင်ပြီး ပြင်ဆင်နိုင်သည်။ မည်သည့် အာမခံချက်မျှ မပါဝင်ပါ။</string>
+    <string name="licenses_read_gpl">GPL ကို ဖတ်ရန်</string>
+    <string name="licenses_intro">Sieva တွင် အောက်ပါ ပွင့်လင်းရင်းမြစ် အစိတ်အပိုင်းများကို ၎င်းတို့၏ လိုင်စင် စည်းကမ်းချက်များအတိုင်း ထည့်သွင်းထားသည်။</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">MIT နှင့် ISC လိုင်စင်များ</string>
+    <string name="licenses_read">လိုင်စင်ကို ဖတ်ရန်</string>
+
+    <string name="albums_title">အယ်လ်ဘမ်များ ရွေးရန်</string>
+    <string name="albums_mode_include">ရွေးထားသည်များသာ</string>
+    <string name="albums_mode_exclude">ရွေးထားသည်မှလွဲ၍</string>
+    <plurals name="albums_count">
+        <item quantity="other">ဓာတ်ပုံ %1$d ပုံ</item>
+    </plurals>
+    <string name="albums_empty">အယ်လ်ဘမ် မတွေ့ပါ</string>
+    <string name="albums_done">ပြီးပြီ</string>
+    <string name="albums_clear">ပြန်သတ်မှတ်ရန်</string>
+
+    <string name="permission_title">Sieva သည် သင့်ဓာတ်ပုံများကို ဝင်ကြည့်ခွင့် လိုအပ်သည်</string>
+    <string name="permission_body">ထပ်နေသောပုံများကို ရှာရန် Sieva သည် သင့်ဂယ်လရီထဲရှိ ပုံများကို ဖတ်သည်။ မည်သည့်အရာကိုမျှ အပ်လုဒ် မလုပ်ပါ — စကင်ဖတ်ခြင်း အားလုံး သင့်စက်ပေါ်တွင်သာ ဖြစ်သည်။</string>
+    <string name="permission_grant">ဝင်ခွင့်ပြုရန်</string>
+    <string name="permission_settings">ဆက်တင်များ ဖွင့်ရန်</string>
+    <string name="permission_partial_notice">Sieva သည် သင်ရွေးထားသော ဓာတ်ပုံများကိုသာ မြင်ရသည်။ အပြည့်အစုံ စကင်ဖတ်ရန်နှင့် မူရင်းဖိုင်များကို တိကျစွာ နှိုင်းယှဉ်ရန် ဓာတ်ပုံအားလုံးကို ဝင်ခွင့်ပြုပါ။</string>
+    <string name="permission_allow_all">ဓာတ်ပုံအားလုံး ခွင့်ပြုရန်</string>
+    <string name="permission_select_more">ဓာတ်ပုံ ထပ်ရွေးရန်</string>
+
+    <string name="scanning_title">စကင်ဖတ်နေသည်…</string>
+    <string name="scanning_phase_scanning">ဓာတ်ပုံများ စုဆောင်းနေသည်</string>
+    <string name="scanning_phase_hashing">အကြောင်းအရာ ဖတ်နေသည်</string>
+    <string name="scanning_phase_comparing">ပုံများ နှိုင်းယှဉ်နေသည်</string>
+    <string name="scanning_phase_verifying">ကိုက်ညီမှုများ စစ်ဆေးနေသည်</string>
+    <string name="scanning_phase_done">ပြီးပြီ</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">ရပ်ရန်</string>
+    <string name="scan_error_title">စကင်ဖတ်၍ မရပါ</string>
+    <string name="scan_error_text">ဂယ်လရီကို ဖတ်နေစဉ် တစ်ခုခု မှားသွားသည်။ ထပ်စမ်းကြည့်ပါ။</string>
+
+    <string name="results_title">ထပ်နေသောပုံများ</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="other">အုပ်စု %1$d စု</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="other">ထပ်နေသောပုံ %1$d ပုံ</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="other">ဖိုင် %1$d ခု ဖတ်၍ မရပါ</item>
+    </plurals>
+    <string name="skipped_show">ဖိုင်များ ပြရန်</string>
+    <string name="skipped_title">ဖတ်၍ မရသော ဖိုင်များ</string>
+    <string name="skipped_body">၎င်းတို့ကို ရလဒ်များတွင် မထည့်ထားပါ။ ဖိုင် ပျက်စီးနေခြင်း၊ cloud မှ ဒေါင်းလုဒ် လုပ်နေဆဲ ဖြစ်ခြင်း သို့မဟုတ် ဤစက်က ဖတ်၍ မရသော ဖော်မတ် ဖြစ်ခြင်း ဖြစ်နိုင်သည်။</string>
+    <string name="skipped_copy">စာရင်းကို ကူးယူရန်</string>
+    <string name="skipped_copied">ကူးယူပြီး</string>
+    <string name="results_empty_title">ထပ်နေသောပုံ မတွေ့ပါ</string>
+    <string name="results_empty_body">သင့်ဂယ်လရီ သန့်ရှင်းနေသည်။ ဖျက်စရာ မရှိပါ။</string>
+    <string name="results_rescan">ထပ်မံ စကင်ဖတ်ရန်</string>
+    <string name="results_bulk_title">အမြန် လုပ်ဆောင်ချက်များ</string>
+    <string name="bulk_keep_newest">အုပ်စုတိုင်းတွင် အသစ်ဆုံးကို ထားရန်</string>
+    <string name="bulk_keep_oldest">အုပ်စုတိုင်းတွင် အဟောင်းဆုံးကို ထားရန်</string>
+
+    <string name="match_exact">ထပ်တူ</string>
+    <string name="match_pixels">တူညီသော ပုံ</string>
+    <string name="match_similar">%1$d%% ဆင်တူ</string>
+    <string name="tile_keep">ထားရန်</string>
+    <string name="tile_delete">ဖျက်ရန်</string>
+    <string name="tile_not_duplicate">ထပ်နေသောပုံ မဟုတ်ပါ</string>
+    <plurals name="group_count">
+        <item quantity="other">မိတ္တူ %1$d ခု</item>
+    </plurals>
+    <string name="group_actions_title">အုပ်စု လုပ်ဆောင်ချက်များ</string>
+    <string name="group_keep_newest">အသစ်ဆုံးကို ထားရန်</string>
+    <string name="group_keep_oldest">အဟောင်းဆုံးကို ထားရန်</string>
+    <string name="group_hide">ဤအုပ်စုကို ဖုံးရန်</string>
+
+    <string name="select_all_duplicates">အကောင်းဆုံးမှလွဲ၍ အားလုံး ရွေးရန်</string>
+    <string name="clear_selection">ရှင်းရန်</string>
+    <plurals name="selected_summary">
+        <item quantity="other">%1$d ခု ရွေးထားသည် · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">အမှိုက်ပုံးသို့</string>
+    <string name="delete_mode_permanent">အပြီးဖျက်ရန်</string>
+    <string name="delete_action">ရွေးထားသည်များ ဖျက်ရန်</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="other">ဓာတ်ပုံ %1$d ပုံကို ဖျက်မလား?</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="other">ဓာတ်ပုံ %1$d ပုံ (%2$s) ကို အမှိုက်ပုံးသို့ ရွှေ့မည်။ ရက် 30 အတွင်း ပြန်ယူနိုင်သည်။</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="other">ဓာတ်ပုံ %1$d ပုံ (%2$s) ကို အပြီးတိုင် ဖျက်မည်။ ဤလုပ်ဆောင်ချက်ကို ပြန်ပြင်၍ မရပါ။</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="other">အုပ်စု %1$d စု လုံးဝ ပျောက်သွားမည် — ထိုပုံများ၏ မိတ္တူ တစ်ခုမျှ ကျန်တော့မည် မဟုတ်ပါ။</item>
+    </plurals>
+    <string name="delete_failed">စနစ်က ဖျက်ခြင်းကို စတင်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="tile_marked_for_deletion">ဖျက်ရန် မှတ်ထားသည်</string>
+
+    <string name="viewer_difference">ကွာခြားချက်</string>
+    <string name="viewer_difference_hint">အမှောင်ပိုင်းများ တူညီသည်၊ အလင်းပိုင်းများ ကွာခြားသည်။</string>
+    <string name="viewer_difference_failed">နှိုင်းယှဉ်ရန် ဓာတ်ပုံများကို ဖွင့်၍မရပါ။</string>
+    <string name="viewer_fit">ဘောင်ဝင်ရန်</string>
+    <string name="viewer_vs_best">အကောင်းဆုံးနှင့် နှိုင်းယှဉ်</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">အုပ်စုတွင် အကောင်းဆုံး</string>
+    <string name="viewer_mark_delete">ဖျက်ရန် မှတ်ထားရန်</string>
+    <string name="viewer_delete_best">အကောင်းဆုံးမိတ္တူကို ဖျက်ရန်</string>
+    <string name="viewer_unmark">ဤမိတ္တူကို ထားရန်</string>
+    <string name="viewer_favorite">အနှစ်သက်ဆုံးများတွင် ရှိသည်</string>
+
+    <string name="notif_channel_progress_name">စကင်ဖတ်မှု အခြေအနေ</string>
+    <string name="notif_channel_result_name">စကင်ဖတ်မှု ရလဒ်များ</string>
+    <string name="notif_scanning_title">ထပ်နေသောပုံများ ရှာနေသည်</string>
+    <string name="notif_done_title">စကင်ဖတ်ခြင်း ပြီးဆုံးပြီ</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">ထပ်နေသောပုံ မတွေ့ပါ</string>
+
+    <string name="action_cancel">ပယ်ဖျက်ရန်</string>
+    <string name="action_confirm">အတည်ပြုရန်</string>
+    <string name="action_back">နောက်သို့</string>
+    <string name="action_open">ဖွင့်ရန်</string>
+    <string name="action_more">နောက်ထပ်</string>
+    <string name="action_retry">ထပ်စမ်းရန်</string>
+</resources>

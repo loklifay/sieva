@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · تکراری‌ها</string>
+
+    <string name="scan_title">یافتن تکراری‌ها</string>
+    <string name="scan_subtitle">گالری خود را برای یافتن عکس‌های یکسان و مشابه اسکن کنید.</string>
+    <string name="scan_method">دنبال چه بگردیم</string>
+    <string name="scan_method_exact">فقط یکسان‌ها</string>
+    <string name="scan_method_perceptual">فقط مشابه‌ها</string>
+    <string name="scan_method_both">یکسان‌ها و مشابه‌ها</string>
+    <string name="scan_method_exact_hint">نسخه‌های بایت‌به‌بایت یکسان — تغییر نام، ذخیرهٔ دوباره، بارگیری دوباره.</string>
+    <string name="scan_method_perceptual_hint">عکس‌های از نظر ظاهری مشابه — ویرایش، تغییر اندازه، فشرده‌سازی دوباره.</string>
+    <string name="scan_method_both_hint">اول یکسان‌ها، سپس مشابه‌ها در میان بقیه.</string>
+    <string name="scan_params">پارامترها</string>
+    <string name="scan_threshold">شباهت</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">هرچه بالاتر، سخت‌گیرانه‌تر — تطابق‌های کمتر و نزدیک‌تر.</string>
+    <string name="scan_min_size">نادیده گرفتن فایل‌های کوچک‌تر از</string>
+    <string name="scan_unit_kb">کیلوبایت</string>
+    <string name="scan_unit_mb">مگابایت</string>
+    <string name="scan_min_size_type">وارد کردن اندازه</string>
+    <string name="scan_albums">آلبوم‌ها</string>
+    <string name="scan_albums_all">همهٔ آلبوم‌ها</string>
+    <plurals name="scan_albums_included">
+        <item quantity="one">%1$d انتخاب‌شده</item>
+        <item quantity="other">%1$d انتخاب‌شده</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="one">همه به‌جز %1$d</item>
+        <item quantity="other">همه به‌جز %1$d</item>
+    </plurals>
+    <string name="scan_start">اسکن گالری</string>
+    <string name="scan_show_progress">نمایش پیشرفت</string>
+
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_appearance">ظاهر</string>
+    <string name="settings_theme">پوسته</string>
+    <string name="settings_theme_system">هم‌سان با سامانه</string>
+    <string name="settings_theme_light">روشن</string>
+    <string name="settings_theme_dark">تیره</string>
+    <string name="app_icon_title">نماد برنامه</string>
+    <string name="app_icon_light">روشن</string>
+    <string name="app_icon_dark">تیره</string>
+    <string name="settings_language">زبان</string>
+    <string name="settings_language_system">زبان سیستم</string>
+    <string name="settings_scanning">اسکن</string>
+    <string name="settings_cache">حافظهٔ پنهان هش</string>
+    <string name="settings_cache_hint">هش فایل‌های تغییرنکرده دوباره به کار می‌رود تا اسکن‌های بعدی سریع‌تر شوند. اگر خاموش باشد، چیزی روی دیسک نگه داشته نمی‌شود.</string>
+    <string name="settings_experiments">آزمایش‌ها</string>
+    <string name="settings_color_gate">بررسی رنگ برای مشابه‌ها</string>
+    <string name="settings_color_gate_hint">هنگام گروه‌بندی مشابه‌ها، رنگ‌ها هم مقایسه می‌شوند. تطابق نادرست کمتر می‌شود، اما ممکن است نسخه‌ای از همان عکس که رنگش بسیار تغییر کرده جا بماند.</string>
+    <string name="settings_about">درباره</string>
+    <string name="settings_version">نسخهٔ %1$s</string>
+    <string name="settings_privacy">هر اسکن روی دستگاه شما انجام می‌شود. هیچ چیزی بارگذاری نمی‌شود.</string>
+    <string name="settings_source_code">کد منبع</string>
+    <string name="settings_source_code_desc">نرم‌افزار آزاد تحت GPL-3.0-or-later</string>
+    <string name="settings_licenses">مجوزهای متن‌باز</string>
+    <string name="settings_licenses_desc">اجزای سازندهٔ Sieva و شرایط استفاده از آن‌ها</string>
+    <string name="licenses_app_body">برنامهٔ Sieva نرم‌افزار آزاد است: می‌توانید آن را تحت شرایط مجوز عمومی همگانی گنو (GNU General Public License)، نسخهٔ سوم یا (به انتخاب خودتان) هر نسخهٔ بعدی، بازتوزیع یا تغییر دهید. هیچ ضمانتی همراه آن نیست.</string>
+    <string name="licenses_read_gpl">متن GPL</string>
+    <string name="licenses_intro">برنامهٔ Sieva اجزای متن‌باز زیر را تحت شرایط مجوزهایشان همراه دارد.</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">مجوزهای MIT و ISC</string>
+    <string name="licenses_read">متن مجوز</string>
+
+    <string name="albums_title">انتخاب آلبوم‌ها</string>
+    <string name="albums_mode_include">فقط این‌ها</string>
+    <string name="albums_mode_exclude">همه به‌جز</string>
+    <plurals name="albums_count">
+        <item quantity="one">%1$d عکس</item>
+        <item quantity="other">%1$d عکس</item>
+    </plurals>
+    <string name="albums_empty">آلبومی پیدا نشد</string>
+    <string name="albums_done">تمام</string>
+    <string name="albums_clear">بازنشانی</string>
+
+    <string name="permission_title">برنامهٔ Sieva به عکس‌های شما نیاز دارد</string>
+    <string name="permission_body">برای یافتن تکراری‌ها، Sieva تصاویر گالری شما را می‌خواند. هیچ چیزی بارگذاری نمی‌شود — همهٔ بررسی روی دستگاه شما انجام می‌شود.</string>
+    <string name="permission_grant">اجازهٔ دسترسی</string>
+    <string name="permission_settings">باز کردن تنظیمات</string>
+    <string name="permission_partial_notice">برنامهٔ Sieva فقط عکس‌هایی را که انتخاب کرده‌اید می‌بیند. برای اسکن کامل و تطبیق دقیق نسخه‌های اصلی، به همهٔ عکس‌ها دسترسی بدهید.</string>
+    <string name="permission_allow_all">اجازه به همهٔ عکس‌ها</string>
+    <string name="permission_select_more">انتخاب عکس‌های بیشتر</string>
+
+    <string name="scanning_title">در حال اسکن…</string>
+    <string name="scanning_phase_scanning">جمع‌آوری عکس‌ها</string>
+    <string name="scanning_phase_hashing">خواندن محتوا</string>
+    <string name="scanning_phase_comparing">مقایسهٔ تصاویر</string>
+    <string name="scanning_phase_verifying">تأیید تطابق‌ها</string>
+    <string name="scanning_phase_done">تمام</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">توقف</string>
+    <string name="scan_error_title">اسکن ناموفق بود</string>
+    <string name="scan_error_text">هنگام خواندن گالری مشکلی پیش آمد. دوباره امتحان کنید.</string>
+
+    <string name="results_title">تکراری‌ها</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="one">%1$d گروه</item>
+        <item quantity="other">%1$d گروه</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="one">%1$d مورد تکراری</item>
+        <item quantity="other">%1$d مورد تکراری</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="one">%1$d فایل خوانده نشد</item>
+        <item quantity="other">%1$d فایل خوانده نشد</item>
+    </plurals>
+    <string name="skipped_show">نمایش فایل‌ها</string>
+    <string name="skipped_title">فایل‌هایی که خوانده نشدند</string>
+    <string name="skipped_body">این فایل‌ها در نتایج نیامده‌اند. ممکن است فایل آسیب دیده باشد، هنوز در حال بارگیری از فضای ابری باشد، یا قالبی داشته باشد که این دستگاه نمی‌تواند رمزگشایی کند.</string>
+    <string name="skipped_copy">رونوشت فهرست</string>
+    <string name="skipped_copied">رونوشت شد</string>
+    <string name="results_empty_title">موردی تکراری پیدا نشد</string>
+    <string name="results_empty_body">گالری شما تمیز است. چیزی برای حذف نیست.</string>
+    <string name="results_rescan">اسکن دوباره</string>
+    <string name="results_bulk_title">کارهای سریع</string>
+    <string name="bulk_keep_newest">نگه‌داشتن جدیدترین در هر گروه</string>
+    <string name="bulk_keep_oldest">نگه‌داشتن قدیمی‌ترین در هر گروه</string>
+
+    <string name="match_exact">یکسان</string>
+    <string name="match_pixels">همان تصویر</string>
+    <string name="match_similar">%1$d%% مشابه</string>
+    <string name="tile_keep">نگه‌داشتن</string>
+    <string name="tile_delete">حذف</string>
+    <string name="tile_not_duplicate">تکراری نیست</string>
+    <plurals name="group_count">
+        <item quantity="one">%1$d نسخه</item>
+        <item quantity="other">%1$d نسخه</item>
+    </plurals>
+    <string name="group_actions_title">کارهای گروه</string>
+    <string name="group_keep_newest">نگه‌داشتن جدیدترین</string>
+    <string name="group_keep_oldest">نگه‌داشتن قدیمی‌ترین</string>
+    <string name="group_hide">پنهان کردن این گروه</string>
+
+    <string name="select_all_duplicates">انتخاب همه جز بهترین</string>
+    <string name="clear_selection">پاک کردن</string>
+    <plurals name="selected_summary">
+        <item quantity="one">%1$d انتخاب‌شده · %2$s</item>
+        <item quantity="other">%1$d انتخاب‌شده · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">به سطل زباله</string>
+    <string name="delete_mode_permanent">حذف دائمی</string>
+    <string name="delete_action">حذف موارد انتخاب‌شده</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="one">%1$d عکس حذف شود؟</item>
+        <item quantity="other">%1$d عکس حذف شوند؟</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="one">%1$d عکس (%2$s) به سطل زباله منتقل می‌شود. تا سی روز می‌توانید آن را بازیابی کنید.</item>
+        <item quantity="other">%1$d عکس (%2$s) به سطل زباله منتقل می‌شوند. تا سی روز می‌توانید آن‌ها را بازیابی کنید.</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="one">%1$d عکس (%2$s) برای همیشه حذف می‌شود. این کار برگشت‌پذیر نیست.</item>
+        <item quantity="other">%1$d عکس (%2$s) برای همیشه حذف می‌شوند. این کار برگشت‌پذیر نیست.</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="one">%1$d گروه کاملاً پاک می‌شود — هیچ نسخه‌ای از آن عکس باقی نمی‌ماند.</item>
+        <item quantity="other">%1$d گروه کاملاً پاک می‌شوند — هیچ نسخه‌ای از آن عکس‌ها باقی نمی‌ماند.</item>
+    </plurals>
+    <string name="delete_failed">سیستم نتوانست حذف را آغاز کند. دوباره تلاش کنید.</string>
+    <string name="tile_marked_for_deletion">علامت‌گذاری‌شده برای حذف</string>
+
+    <string name="viewer_difference">تفاوت</string>
+    <string name="viewer_difference_hint">نواحی تیره یکسان‌اند و نواحی روشن متفاوت.</string>
+    <string name="viewer_difference_failed">بارگذاری عکس‌ها برای مقایسه ممکن نشد.</string>
+    <string name="viewer_fit">متناسب</string>
+    <string name="viewer_vs_best">در برابر بهترین</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">بهترین در گروه</string>
+    <string name="viewer_mark_delete">علامت‌گذاری برای حذف</string>
+    <string name="viewer_delete_best">حذف بهترین نسخه</string>
+    <string name="viewer_unmark">نگه‌داشتن این نسخه</string>
+    <string name="viewer_favorite">در موارد دلخواه</string>
+
+    <string name="notif_channel_progress_name">پیشرفت اسکن</string>
+    <string name="notif_channel_result_name">نتایج اسکن</string>
+    <string name="notif_scanning_title">در حال یافتن تکراری‌ها</string>
+    <string name="notif_done_title">اسکن کامل شد</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">موردی تکراری پیدا نشد</string>
+
+    <string name="action_cancel">انصراف</string>
+    <string name="action_confirm">تأیید</string>
+    <string name="action_back">بازگشت</string>
+    <string name="action_open">باز کردن</string>
+    <string name="action_more">بیشتر</string>
+    <string name="action_retry">تلاش دوباره</string>
+</resources>

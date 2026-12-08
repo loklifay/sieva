@@ -1,0 +1,66 @@
+package dev.loklifay.sieva
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dagger.hilt.android.AndroidEntryPoint
+import dev.loklifay.sieva.data.settings.ThemeMode
+import dev.loklifay.sieva.scan.ScanController
+import dev.loklifay.sieva.scan.ScanService
+import dev.loklifay.sieva.ui.SievaApp
+import dev.loklifay.sieva.ui.ThemeViewModel
+import dev.loklifay.sieva.ui.theme.SievaTheme
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class MainActivity : AppCompatActivity() {
+    @Inject
+    lateinit var scanController: ScanController
+
+    // Set by a scan notification. SievaApp routes by the scan's state and clears it.
+    private val openScan = mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        // A recreation keeps the same intent and must not navigate again.
+        if (savedInstanceState == null) consumeOpenScan(intent)
+        setContent {
+            val themeViewModel: ThemeViewModel = hiltViewModel()
+            val mode by themeViewModel.mode.collectAsStateWithLifecycle()
+            val darkTheme = when (mode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            SievaTheme(darkTheme = darkTheme) {
+                SievaApp(
+                    openScan = openScan.value,
+                    scanState = { scanController.state.value },
+                    onConsumeOpenScan = { openScan.value = false },
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeOpenScan(intent)
+    }
+
+    private fun consumeOpenScan(intent: Intent?) {
+        if (intent?.getBooleanExtra(ScanService.EXTRA_OPEN_SCAN, false) != true) return
+        intent.removeExtra(ScanService.EXTRA_OPEN_SCAN)
+        openScan.value = true
+    }
+}

@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · डुप्लिकेट</string>
+
+    <string name="scan_title">डुप्लिकेट खोजें</string>
+    <string name="scan_subtitle">गैलरी में एक जैसी और मिलती-जुलती फ़ोटो खोजें।</string>
+    <string name="scan_method">क्या खोजें</string>
+    <string name="scan_method_exact">सिर्फ़ एक जैसी</string>
+    <string name="scan_method_perceptual">सिर्फ़ मिलती-जुलती</string>
+    <string name="scan_method_both">एक जैसी और मिलती-जुलती</string>
+    <string name="scan_method_exact_hint">बाइट-दर-बाइट कॉपी — नया नाम, दोबारा सेव, दोबारा डाउनलोड।</string>
+    <string name="scan_method_perceptual_hint">दिखने में मिलती-जुलती फ़ोटो — एडिट, बदला हुआ आकार, दोबारा कंप्रेशन।</string>
+    <string name="scan_method_both_hint">पहले एक जैसी, फिर बाकी में से मिलती-जुलती।</string>
+    <string name="scan_params">पैरामीटर</string>
+    <string name="scan_threshold">समानता</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">जितना ज़्यादा, उतना सख़्त — कम, पर ज़्यादा करीबी मिलान।</string>
+    <string name="scan_min_size">इससे छोटी फ़ाइलें छोड़ें</string>
+    <string name="scan_unit_kb">KB</string>
+    <string name="scan_unit_mb">MB</string>
+    <string name="scan_min_size_type">आकार लिखें</string>
+    <string name="scan_albums">एल्बम</string>
+    <string name="scan_albums_all">सभी एल्बम</string>
+    <plurals name="scan_albums_included">
+        <item quantity="one">%1$d चुना गया</item>
+        <item quantity="other">%1$d चुने गए</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="one">%1$d को छोड़कर सभी</item>
+        <item quantity="other">%1$d को छोड़कर सभी</item>
+    </plurals>
+    <string name="scan_start">गैलरी स्कैन करें</string>
+    <string name="scan_show_progress">प्रगति देखें</string>
+
+    <string name="settings_title">सेटिंग</string>
+    <string name="settings_appearance">रूप</string>
+    <string name="settings_theme">थीम</string>
+    <string name="settings_theme_system">सिस्टम जैसी</string>
+    <string name="settings_theme_light">हल्की</string>
+    <string name="settings_theme_dark">गहरी</string>
+    <string name="app_icon_title">ऐप आइकॉन</string>
+    <string name="app_icon_light">हल्का</string>
+    <string name="app_icon_dark">गहरा</string>
+    <string name="settings_language">भाषा</string>
+    <string name="settings_language_system">सिस्टम की भाषा</string>
+    <string name="settings_scanning">स्कैनिंग</string>
+    <string name="settings_cache">हैश कैश</string>
+    <string name="settings_cache_hint">बिना बदली फ़ाइलों के हैश दोबारा इस्तेमाल करें, ताकि अगला स्कैन तेज़ हो। बंद होने पर डिस्क पर कुछ नहीं रखा जाता।</string>
+    <string name="settings_experiments">प्रयोग</string>
+    <string name="settings_color_gate">मिलती-जुलती फ़ोटो के लिए रंग जाँच</string>
+    <string name="settings_color_gate_hint">मिलती-जुलती फ़ोटो के समूह बनाते समय रंगों की भी तुलना करें। गलत मिलान कम होंगे, लेकिन उसी शॉट की बहुत ज़्यादा रंग बदली गई कॉपी छूट सकती है।</string>
+    <string name="settings_about">परिचय</string>
+    <string name="settings_version">संस्करण %1$s</string>
+    <string name="settings_privacy">हर स्कैन आपके डिवाइस पर ही होता है। कभी कुछ भी अपलोड नहीं किया जाता।</string>
+    <string name="settings_source_code">सोर्स कोड</string>
+    <string name="settings_source_code_desc">GPL-3.0-or-later के तहत मुक्त सॉफ़्टवेयर</string>
+    <string name="settings_licenses">ओपन सोर्स लाइसेंस</string>
+    <string name="settings_licenses_desc">Sieva किन चीज़ों से बना है, और किन शर्तों पर</string>
+    <string name="licenses_app_body">Sieva मुक्त सॉफ़्टवेयर है: आप GNU General Public License, संस्करण 3 या (अपनी पसंद से) किसी भी बाद के संस्करण की शर्तों के तहत इसे फिर से वितरित कर सकते हैं और बदल सकते हैं। इसके साथ कोई वारंटी नहीं दी जाती।</string>
+    <string name="licenses_read_gpl">GPL पढ़ें</string>
+    <string name="licenses_intro">Sieva में नीचे दिए गए ओपन सोर्स घटक उनके लाइसेंस की शर्तों के तहत शामिल हैं।</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">MIT और ISC लाइसेंस</string>
+    <string name="licenses_read">लाइसेंस पढ़ें</string>
+
+    <string name="albums_title">एल्बम चुनें</string>
+    <string name="albums_mode_include">सिर्फ़ ये</string>
+    <string name="albums_mode_exclude">इनके सिवा सभी</string>
+    <plurals name="albums_count">
+        <item quantity="one">%1$d फ़ोटो</item>
+        <item quantity="other">%1$d फ़ोटो</item>
+    </plurals>
+    <string name="albums_empty">कोई एल्बम नहीं मिला</string>
+    <string name="albums_done">हो गया</string>
+    <string name="albums_clear">रीसेट करें</string>
+
+    <string name="permission_title">Sieva को आपकी फ़ोटो चाहिए</string>
+    <string name="permission_body">डुप्लिकेट खोजने के लिए Sieva आपकी गैलरी की तस्वीरें पढ़ता है। यह कभी कुछ अपलोड नहीं करता — सारी स्कैनिंग आपके डिवाइस पर होती है।</string>
+    <string name="permission_grant">ऐक्सेस दें</string>
+    <string name="permission_settings">सेटिंग खोलें</string>
+    <string name="permission_partial_notice">Sieva सिर्फ़ आपकी चुनी हुई फ़ोटो देख सकता है। पूरे स्कैन और मूल फ़ाइलों के सटीक मिलान के लिए सभी फ़ोटो का ऐक्सेस दें।</string>
+    <string name="permission_allow_all">सभी फ़ोटो की अनुमति दें</string>
+    <string name="permission_select_more">और फ़ोटो चुनें</string>
+
+    <string name="scanning_title">स्कैन हो रहा है…</string>
+    <string name="scanning_phase_scanning">फ़ोटो इकट्ठा की जा रही हैं</string>
+    <string name="scanning_phase_hashing">कॉन्टेंट पढ़ा जा रहा है</string>
+    <string name="scanning_phase_comparing">तस्वीरों की तुलना हो रही है</string>
+    <string name="scanning_phase_verifying">मिलानों की जाँच हो रही है</string>
+    <string name="scanning_phase_done">हो गया</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">रोकें</string>
+    <string name="scan_error_title">स्कैन नहीं हो सका</string>
+    <string name="scan_error_text">गैलरी पढ़ते समय कुछ गलत हो गया। फिर से कोशिश करें।</string>
+
+    <string name="results_title">डुप्लिकेट</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="one">%1$d समूह</item>
+        <item quantity="other">%1$d समूह</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="one">%1$d डुप्लिकेट</item>
+        <item quantity="other">%1$d डुप्लिकेट</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="one">%1$d फ़ाइल पढ़ी नहीं जा सकी</item>
+        <item quantity="other">%1$d फ़ाइलें पढ़ी नहीं जा सकीं</item>
+    </plurals>
+    <string name="skipped_show">फ़ाइलें दिखाएँ</string>
+    <string name="skipped_title">जो फ़ाइलें पढ़ी नहीं जा सकीं</string>
+    <string name="skipped_body">इन्हें नतीजों में शामिल नहीं किया गया है। हो सकता है फ़ाइल खराब हो, अभी क्लाउड से डाउनलोड हो रही हो, या ऐसे फ़ॉर्मैट में हो जिसे यह डिवाइस डिकोड नहीं कर सकता।</string>
+    <string name="skipped_copy">सूची कॉपी करें</string>
+    <string name="skipped_copied">कॉपी हो गया</string>
+    <string name="results_empty_title">कोई डुप्लिकेट नहीं मिला</string>
+    <string name="results_empty_body">आपकी गैलरी साफ़ है। हटाने के लिए कुछ नहीं है।</string>
+    <string name="results_rescan">फिर से स्कैन करें</string>
+    <string name="results_bulk_title">झटपट कार्रवाइयाँ</string>
+    <string name="bulk_keep_newest">हर समूह में सबसे नई रखें</string>
+    <string name="bulk_keep_oldest">हर समूह में सबसे पुरानी रखें</string>
+
+    <string name="match_exact">एक जैसी</string>
+    <string name="match_pixels">वही तस्वीर</string>
+    <string name="match_similar">%1$d%% समान</string>
+    <string name="tile_keep">रखें</string>
+    <string name="tile_delete">हटाएँ</string>
+    <string name="tile_not_duplicate">डुप्लिकेट नहीं है</string>
+    <plurals name="group_count">
+        <item quantity="one">%1$d कॉपी</item>
+        <item quantity="other">%1$d कॉपी</item>
+    </plurals>
+    <string name="group_actions_title">समूह की कार्रवाइयाँ</string>
+    <string name="group_keep_newest">सबसे नई रखें</string>
+    <string name="group_keep_oldest">सबसे पुरानी रखें</string>
+    <string name="group_hide">यह समूह छिपाएँ</string>
+
+    <string name="select_all_duplicates">सबसे अच्छी छोड़कर सब चुनें</string>
+    <string name="clear_selection">साफ़ करें</string>
+    <plurals name="selected_summary">
+        <item quantity="one">%1$d चुनी गई · %2$s</item>
+        <item quantity="other">%1$d चुनी गईं · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">ट्रैश में डालें</string>
+    <string name="delete_mode_permanent">हमेशा के लिए हटाएँ</string>
+    <string name="delete_action">चुनी हुई हटाएँ</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="one">%1$d फ़ोटो हटाएँ?</item>
+        <item quantity="other">%1$d फ़ोटो हटाएँ?</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="one">%1$d फ़ोटो (%2$s) ट्रैश में चली जाएगी। आप इसे 30 दिनों तक वापस ला सकते हैं।</item>
+        <item quantity="other">%1$d फ़ोटो (%2$s) ट्रैश में चली जाएँगी। आप इन्हें 30 दिनों तक वापस ला सकते हैं।</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="one">%1$d फ़ोटो (%2$s) हमेशा के लिए हट जाएगी। इसे वापस नहीं लाया जा सकता।</item>
+        <item quantity="other">%1$d फ़ोटो (%2$s) हमेशा के लिए हट जाएँगी। इन्हें वापस नहीं लाया जा सकता।</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="one">%1$d समूह पूरा मिट जाएगा — उस तस्वीर की कोई कॉपी नहीं बचेगी।</item>
+        <item quantity="other">%1$d समूह पूरे मिट जाएँगे — उन तस्वीरों की कोई कॉपी नहीं बचेगी।</item>
+    </plurals>
+    <string name="delete_failed">सिस्टम हटाना शुरू नहीं कर सका। फिर से कोशिश करें।</string>
+    <string name="tile_marked_for_deletion">हटाने के लिए चुनी गई</string>
+
+    <string name="viewer_difference">अंतर</string>
+    <string name="viewer_difference_hint">गहरे हिस्से एक जैसे हैं; चमकीले हिस्से अलग हैं।</string>
+    <string name="viewer_difference_failed">तुलना के लिए फ़ोटो लोड नहीं हो सके।</string>
+    <string name="viewer_fit">फ़िट करें</string>
+    <string name="viewer_vs_best">सबसे अच्छी से तुलना</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">समूह में सबसे अच्छी</string>
+    <string name="viewer_mark_delete">हटाने के लिए चुनें</string>
+    <string name="viewer_delete_best">सबसे अच्छी कॉपी हटाएँ</string>
+    <string name="viewer_unmark">यह कॉपी रखें</string>
+    <string name="viewer_favorite">पसंदीदा में है</string>
+
+    <string name="notif_channel_progress_name">स्कैन की प्रगति</string>
+    <string name="notif_channel_result_name">स्कैन के नतीजे</string>
+    <string name="notif_scanning_title">डुप्लिकेट खोजे जा रहे हैं</string>
+    <string name="notif_done_title">स्कैन पूरा हुआ</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">कोई डुप्लिकेट नहीं मिला</string>
+
+    <string name="action_cancel">रद्द करें</string>
+    <string name="action_confirm">पुष्टि करें</string>
+    <string name="action_back">पीछे</string>
+    <string name="action_open">खोलें</string>
+    <string name="action_more">और</string>
+    <string name="action_retry">फिर कोशिश करें</string>
+</resources>

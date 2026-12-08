@@ -1,0 +1,294 @@
+package dev.loklifay.sieva.engine
+
+import dev.loklifay.sieva.engine.model.DuplicateGroup
+import dev.loklifay.sieva.engine.model.DuplicateImage
+import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.HashMethod
+import dev.loklifay.sieva.engine.model.MatchKind
+import dev.loklifay.sieva.engine.model.ScanPhase
+import dev.loklifay.sieva.engine.model.ScanProgress
+import dev.loklifay.sieva.engine.model.ScanResult
+import dev.loklifay.sieva.engine.model.ScanSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.coroutineContext
+import kotlin.math.abs
+
+/**
+ * The cascade follows Rinva's: size prefilter, exact hash by (size, hash), perceptual hash + BK-tree with
+ * groups formed around a representative (no transitive merge), then pixel verify.
+ * A cancelled scan throws and never returns a partial set.
+ */
+class DuplicateScanner(
+    private val source: GalleryImageSource,
+    private val reader: ImageContentReader,
+    private val exclusions: ExclusionRules = ExclusionRules.None,
+    private val parallelism: Int = defaultParallelism(),
+) {
+    init {
+        require(parallelism >= 1) { "parallelism must be at least 1: $parallelism" }
+    }
+
+    /** Tracks hashing outcomes so images that fail every attempt can be reported. */
+    private class SkipTracker {
+        private val failed = ConcurrentHashMap<Long, GalleryImage>()
+        private val readable = ConcurrentHashMap.newKeySet<Long>()
+
+        fun record(image: GalleryImage, ok: Boolean) {
+            if (ok) readable.add(image.id) else failed[image.id] = image
+        }
+
+        /** Images that failed and never succeeded, ordered by path. */
+        fun skipped(): List<GalleryImage> = failed.values
+            .filter { it.id !in readable }
+            .sortedWith(compareBy({ it.relativePath.orEmpty() }, { it.displayName }))
+    }
+
+    suspend fun scan(
+        settings: ScanSettings,
+        colorGate: Boolean = false,
+        onProgress: (ScanProgress) -> Unit,
+    ): ScanResult = coroutineScope {
+        onProgress(ScanProgress(ScanPhase.SCANNING, 0, 0))
+        // Scan order picks representatives and best-copy ties: newest first, id breaks equal timestamps.
+        val all = source.images(settings.minFileSizeBytes)
+            .filter { settings.albums.allows(it.bucketName) }
+            .sortedWith(SCAN_ORDER)
+        onProgress(ScanProgress(ScanPhase.SCANNING, all.size, all.size))
+
+        val wantExact = settings.method != HashMethod.PERCEPTUAL
+        val wantSimilar = settings.method != HashMethod.EXACT
+
+        val groups = ArrayList<DuplicateGroup>()
+        val taken = HashSet<Long>()
+        val skip = SkipTracker()
+        var nextId = 0
+
+        if (wantExact) {
+            nextId = collectExact(all, taken, groups, nextId, skip, onProgress)
+        }
+        if (wantSimilar) {
+            val remaining = all.filter { it.id !in taken }
+            nextId = collectSimilar(
+                remaining, settings.similarityThreshold, taken, groups, nextId, skip, colorGate, onProgress,
+            )
+        }
+
+        onProgress(ScanProgress(ScanPhase.DONE, 1, 1))
+        val byReclaimable = groups.map { it to it.reclaimableBytes }.sortedByDescending { it.second }
+        ScanResult(byReclaimable.map { it.first }, skip.skipped())
+    }
+
+    private suspend fun collectExact(
+        all: List<GalleryImage>,
+        taken: HashSet<Long>,
+        groups: MutableList<DuplicateGroup>,
+        startId: Int,
+        skip: SkipTracker,
+        onProgress: (ScanProgress) -> Unit,
+    ): Int {
+        val candidates = all.groupBy { it.sizeBytes }.filterValues { it.size > 1 }.values.flatten()
+        if (candidates.isEmpty()) return startId
+
+        val counter = AtomicInteger(0)
+        val total = candidates.size
+        val hashes = candidates
+            .mapParallel { image ->
+                coroutineContext.ensureActive()
+                val hash = reader.contentHash(image)
+                skip.record(image, hash != null)
+                emitStride(counter.incrementAndGet(), total, ScanPhase.HASHING, onProgress)
+                image.id to hash
+            }
+            .toMap()
+
+        var id = startId
+        val byContent = candidates
+            .filter { hashes[it.id] != null }
+            .groupBy { it.sizeBytes to hashes[it.id] }
+            .filterValues { it.size > 1 }
+        for (imgs in byContent.values) {
+            id = emitGroup(groups, id, imgs, MatchKind.EXACT, PERCENT, taken)
+        }
+        return id
+    }
+
+    private suspend fun collectSimilar(
+        remaining: List<GalleryImage>,
+        threshold: Int,
+        taken: HashSet<Long>,
+        groups: MutableList<DuplicateGroup>,
+        startId: Int,
+        skip: SkipTracker,
+        colorGate: Boolean,
+        onProgress: (ScanProgress) -> Unit,
+    ): Int {
+        if (remaining.size < 2) return startId
+
+        val counter = AtomicInteger(0)
+        val total = remaining.size
+        val hashed = remaining
+            .mapParallel { image ->
+                coroutineContext.ensureActive()
+                val hash = reader.perceptualHash(image)
+                skip.record(image, hash != null)
+                emitStride(counter.incrementAndGet(), total, ScanPhase.HASHING, onProgress)
+                hash?.let { image to it }
+            }
+            .filterNotNull()
+        if (hashed.size < 2) return startId
+
+        val images = hashed.map { it.first }
+        val histograms: Map<Long, IntArray?> = if (colorGate) {
+            images.mapParallel { it.id to reader.colorHistogram(it) }.toMap()
+        } else {
+            emptyMap()
+        }
+        val tree = BkTree()
+        hashed.forEachIndexed { index, (_, hash) -> tree.add(index, hash) }
+        val maxDistance = PerceptualHash.BIT_COUNT * (PERCENT - threshold) / PERCENT
+
+        val used = BooleanArray(hashed.size)
+        var id = startId
+        for (i in hashed.indices) {
+            coroutineContext.ensureActive()
+            if (i % PROGRESS_STRIDE == 0) onProgress(ScanProgress(ScanPhase.COMPARING, i, hashed.size))
+            if (used[i]) continue
+
+            val representative = images[i]
+            val neighbors = ArrayList<Pair<Int, Int>>()
+            tree.search(hashed[i].second, maxDistance) { index, distance ->
+                if (!used[index] && aspectCompatible(images[index], representative)) neighbors.add(index to distance)
+            }
+            // Scan order makes group order and the best-copy tie-break independent of tree layout.
+            neighbors.sortBy { it.first }
+            formAround(neighbors, representative, hashed, colorGate, histograms, onProgress)?.let { formed ->
+                formed.members.forEach { used[it] = true }
+                // Hidden members are still consumed so a changed subset does not re-form the group.
+                if (!formed.hidden) {
+                    id = emitGroup(groups, id, formed.members.map { images[it] }, formed.kind, formed.similarity, taken)
+                }
+            }
+        }
+        return id
+    }
+
+    private class Formed(val members: List<Int>, val kind: MatchKind, val similarity: Int, val hidden: Boolean)
+
+    /**
+     * The group [representative] leads from its aspect-compatible [neighbors], or null when fewer than two remain.
+     * Pixel-identical copies are settled before SIMILAR-tier exclusions apply.
+     */
+    private suspend fun formAround(
+        neighbors: List<Pair<Int, Int>>,
+        representative: GalleryImage,
+        hashed: List<Pair<GalleryImage, PerceptualHash>>,
+        colorGate: Boolean,
+        histograms: Map<Long, IntArray?>,
+        onProgress: (ScanProgress) -> Unit,
+    ): Formed? {
+        if (neighbors.size < 2) return null
+        val all = neighbors.map { hashed[it.first].first }
+        if (neighbors.all { it.second == 0 } && samePixels(all, onProgress)) {
+            return Formed(neighbors.map { it.first }, MatchKind.PIXELS, PERCENT, hidden = false)
+        }
+
+        val members = neighbors.filter { (index, _) ->
+            val candidate = hashed[index].first
+            !exclusions.isPairDenied(representative.id, candidate.id) &&
+                (!colorGate || colorCompatible(histograms[representative.id], histograms[candidate.id]))
+        }
+        if (members.size < 2) return null
+        val indices = members.map { it.first }
+        val groupImages = indices.map { hashed[it].first }
+        // The full set failed the pixel check, but the subset left by an exclusion may pass.
+        val subsetPixels = members.size < neighbors.size &&
+            members.all { it.second == 0 } &&
+            samePixels(groupImages, onProgress)
+        return if (subsetPixels) {
+            Formed(indices, MatchKind.PIXELS, PERCENT, hidden = false)
+        } else {
+            val worst = worstDistance(indices.map { hashed[it].second })
+            val similarity = PERCENT - worst * PERCENT / PerceptualHash.BIT_COUNT
+            Formed(indices, MatchKind.SIMILAR, similarity, exclusions.isGroupHidden(groupImages.map { it.id }))
+        }
+    }
+
+    /** True when every member has the same dimensions and decoded-pixel digest. Stops at the first mismatch. */
+    private suspend fun samePixels(images: List<GalleryImage>, onProgress: (ScanProgress) -> Unit): Boolean {
+        val first = images.first()
+        if (images.any { it.width != first.width || it.height != first.height }) return false
+        onProgress(ScanProgress(ScanPhase.VERIFYING, 0, 1))
+        val reference = reader.pixelDigest(first) ?: return false
+        for (index in 1 until images.size) {
+            coroutineContext.ensureActive()
+            if (reader.pixelDigest(images[index]) != reference) return false
+        }
+        return true
+    }
+
+    private fun emitGroup(
+        groups: MutableList<DuplicateGroup>,
+        id: Int,
+        imgs: List<GalleryImage>,
+        kind: MatchKind,
+        similarity: Int,
+        taken: HashSet<Long>,
+    ): Int {
+        val bestIndex = BestImageSelector.bestIndex(imgs, kind)
+        val images = imgs.mapIndexed { index, image -> DuplicateImage(image, index == bestIndex) }
+        groups.add(DuplicateGroup(id, images, kind, similarity))
+        imgs.forEach { taken.add(it.id) }
+        return id + 1
+    }
+
+    private fun aspectCompatible(a: GalleryImage, b: GalleryImage): Boolean {
+        if (a.height == 0 || b.height == 0) return true
+        return abs(a.aspect - b.aspect) <= ASPECT_TOLERANCE
+    }
+
+    // Missing histograms never drop a candidate.
+    private fun colorCompatible(a: IntArray?, b: IntArray?): Boolean {
+        if (a == null || b == null) return true
+        return ColorHistogram.distance(a, b) <= COLOR_GATE_MAX_DISTANCE
+    }
+
+    private fun emitStride(done: Int, total: Int, phase: ScanPhase, onProgress: (ScanProgress) -> Unit) {
+        if (done % PROGRESS_STRIDE == 0 || done == total) onProgress(ScanProgress(phase, done, total))
+    }
+
+    private suspend fun <T, R> List<T>.mapParallel(transform: suspend (T) -> R): List<R> = coroutineScope {
+        val semaphore = Semaphore(parallelism)
+        map { item -> async(Dispatchers.Default) { semaphore.withPermit { transform(item) } } }.awaitAll()
+    }
+
+    companion object {
+        private const val ASPECT_TOLERANCE = 0.1f
+        private const val COLOR_GATE_MAX_DISTANCE = 0.5
+        private const val PROGRESS_STRIDE = 16
+        private const val PERCENT = 100
+
+        private val SCAN_ORDER: Comparator<GalleryImage> =
+            compareByDescending<GalleryImage> { it.dateModifiedSeconds }.thenByDescending { it.id }
+
+        /** Farthest pair among the members, not from the representative: members 20 bits from it can be 40 apart. */
+        internal fun worstDistance(hashes: List<PerceptualHash>): Int {
+            val distinct = hashes.distinctBy { it.bits.asList() }
+            var worst = 0
+            for (a in distinct.indices) {
+                for (b in a + 1 until distinct.size) worst = maxOf(worst, distinct[a].distanceTo(distinct[b]))
+            }
+            return worst
+        }
+
+        private fun defaultParallelism(): Int =
+            (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(2)
+    }
+}

@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · Trùng lặp</string>
+
+    <string name="scan_title">Tìm ảnh trùng lặp</string>
+    <string name="scan_subtitle">Quét thư viện để tìm ảnh giống hệt và ảnh tương tự.</string>
+    <string name="scan_method">Tìm gì</string>
+    <string name="scan_method_exact">Chỉ ảnh giống hệt</string>
+    <string name="scan_method_perceptual">Chỉ ảnh tương tự</string>
+    <string name="scan_method_both">Giống hệt và tương tự</string>
+    <string name="scan_method_exact_hint">Bản sao trùng từng byte — đổi tên, lưu lại, tải lại.</string>
+    <string name="scan_method_perceptual_hint">Ảnh trông giống nhau — đã chỉnh sửa, đổi kích thước, nén lại.</string>
+    <string name="scan_method_both_hint">Tìm ảnh giống hệt trước, rồi đến ảnh tương tự trong phần còn lại.</string>
+    <string name="scan_params">Thông số</string>
+    <string name="scan_threshold">Độ tương đồng</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">Càng cao càng chặt — ít kết quả hơn nhưng giống nhau hơn.</string>
+    <string name="scan_min_size">Bỏ qua tệp nhỏ hơn</string>
+    <string name="scan_unit_kb">KB</string>
+    <string name="scan_unit_mb">MB</string>
+    <string name="scan_min_size_type">Nhập kích thước</string>
+    <string name="scan_albums">Album</string>
+    <string name="scan_albums_all">Tất cả album</string>
+    <plurals name="scan_albums_included">
+        <item quantity="other">Đã chọn %1$d</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="other">Tất cả trừ %1$d</item>
+    </plurals>
+    <string name="scan_start">Quét thư viện</string>
+    <string name="scan_show_progress">Xem tiến trình</string>
+
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_appearance">Giao diện</string>
+    <string name="settings_theme">Chủ đề</string>
+    <string name="settings_theme_system">Theo hệ thống</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="app_icon_title">Biểu tượng ứng dụng</string>
+    <string name="app_icon_light">Sáng</string>
+    <string name="app_icon_dark">Tối</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_language_system">Ngôn ngữ hệ thống</string>
+    <string name="settings_scanning">Quét</string>
+    <string name="settings_cache">Bộ nhớ đệm mã băm</string>
+    <string name="settings_cache_hint">Dùng lại mã băm của các tệp không thay đổi để những lần quét sau nhanh hơn. Khi tắt, không lưu gì trên bộ nhớ.</string>
+    <string name="settings_experiments">Thử nghiệm</string>
+    <string name="settings_color_gate">Kiểm tra màu cho ảnh tương tự</string>
+    <string name="settings_color_gate_hint">So sánh cả màu sắc khi nhóm ảnh tương tự. Ít kết quả sai hơn, nhưng có thể bỏ sót bản sao của cùng một ảnh đã bị chỉnh màu nhiều.</string>
+    <string name="settings_about">Giới thiệu</string>
+    <string name="settings_version">Phiên bản %1$s</string>
+    <string name="settings_privacy">Mọi lần quét đều chạy trên thiết bị của bạn. Không có gì được tải lên.</string>
+    <string name="settings_source_code">Mã nguồn</string>
+    <string name="settings_source_code_desc">Phần mềm tự do theo giấy phép GPL-3.0-or-later</string>
+    <string name="settings_licenses">Giấy phép nguồn mở</string>
+    <string name="settings_licenses_desc">Sieva được tạo từ những gì và theo điều kiện nào</string>
+    <string name="licenses_app_body">Sieva là phần mềm tự do: bạn có thể phân phối lại và sửa đổi phần mềm theo các điều khoản của GNU General Public License, phiên bản 3 hoặc (tuỳ bạn chọn) bất kỳ phiên bản nào mới hơn. Phần mềm được cung cấp mà không kèm bất kỳ bảo đảm nào.</string>
+    <string name="licenses_read_gpl">Đọc GPL</string>
+    <string name="licenses_intro">Sieva đi kèm các thành phần nguồn mở dưới đây, theo điều khoản giấy phép của từng thành phần.</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">Giấy phép MIT và ISC</string>
+    <string name="licenses_read">Đọc giấy phép</string>
+
+    <string name="albums_title">Chọn album</string>
+    <string name="albums_mode_include">Chỉ album này</string>
+    <string name="albums_mode_exclude">Tất cả trừ</string>
+    <plurals name="albums_count">
+        <item quantity="other">%1$d ảnh</item>
+    </plurals>
+    <string name="albums_empty">Không tìm thấy album</string>
+    <string name="albums_done">Xong</string>
+    <string name="albums_clear">Đặt lại</string>
+
+    <string name="permission_title">Sieva cần quyền truy cập ảnh</string>
+    <string name="permission_body">Để tìm ảnh trùng lặp, Sieva đọc hình ảnh trong thư viện của bạn. Ứng dụng không bao giờ tải lên bất cứ thứ gì — mọi quá trình quét đều diễn ra trên thiết bị của bạn.</string>
+    <string name="permission_grant">Cho phép truy cập</string>
+    <string name="permission_settings">Mở cài đặt</string>
+    <string name="permission_partial_notice">Sieva chỉ thấy được những ảnh bạn đã chọn. Hãy cho phép truy cập tất cả ảnh để quét đầy đủ và so khớp chính xác với bản gốc.</string>
+    <string name="permission_allow_all">Cho phép tất cả ảnh</string>
+    <string name="permission_select_more">Chọn thêm ảnh</string>
+
+    <string name="scanning_title">Đang quét…</string>
+    <string name="scanning_phase_scanning">Đang thu thập ảnh</string>
+    <string name="scanning_phase_hashing">Đang đọc nội dung</string>
+    <string name="scanning_phase_comparing">Đang so sánh ảnh</string>
+    <string name="scanning_phase_verifying">Đang xác minh kết quả</string>
+    <string name="scanning_phase_done">Xong</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">Dừng</string>
+    <string name="scan_error_title">Quét không thành công</string>
+    <string name="scan_error_text">Đã xảy ra lỗi khi đọc thư viện. Hãy thử lại.</string>
+
+    <string name="results_title">Ảnh trùng lặp</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="other">%1$d nhóm</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="other">%1$d bản trùng</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="other">Không đọc được %1$d tệp</item>
+    </plurals>
+    <string name="skipped_show">Hiện tệp</string>
+    <string name="skipped_title">Các tệp không đọc được</string>
+    <string name="skipped_body">Những tệp này không có trong kết quả. Tệp có thể bị hỏng, vẫn đang được tải xuống từ đám mây, hoặc ở định dạng mà thiết bị này không giải mã được.</string>
+    <string name="skipped_copy">Sao chép danh sách</string>
+    <string name="skipped_copied">Đã sao chép</string>
+    <string name="results_empty_title">Không tìm thấy ảnh trùng lặp</string>
+    <string name="results_empty_body">Thư viện của bạn đã gọn gàng. Không có gì cần xoá.</string>
+    <string name="results_rescan">Quét lại</string>
+    <string name="results_bulk_title">Thao tác nhanh</string>
+    <string name="bulk_keep_newest">Giữ ảnh mới nhất trong mỗi nhóm</string>
+    <string name="bulk_keep_oldest">Giữ ảnh cũ nhất trong mỗi nhóm</string>
+
+    <string name="match_exact">Giống hệt</string>
+    <string name="match_pixels">Cùng một ảnh</string>
+    <string name="match_similar">Giống %1$d%%</string>
+    <string name="tile_keep">Giữ</string>
+    <string name="tile_delete">Xoá</string>
+    <string name="tile_not_duplicate">Không phải ảnh trùng</string>
+    <plurals name="group_count">
+        <item quantity="other">%1$d bản</item>
+    </plurals>
+    <string name="group_actions_title">Thao tác với nhóm</string>
+    <string name="group_keep_newest">Giữ ảnh mới nhất</string>
+    <string name="group_keep_oldest">Giữ ảnh cũ nhất</string>
+    <string name="group_hide">Ẩn nhóm này</string>
+
+    <string name="select_all_duplicates">Chọn tất cả trừ bản tốt nhất</string>
+    <string name="clear_selection">Bỏ chọn</string>
+    <plurals name="selected_summary">
+        <item quantity="other">Đã chọn %1$d · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">Vào Thùng rác</string>
+    <string name="delete_mode_permanent">Xoá vĩnh viễn</string>
+    <string name="delete_action">Xoá mục đã chọn</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="other">Xoá %1$d ảnh?</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="other">%1$d ảnh (%2$s) sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục trong vòng 30 ngày.</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="other">%1$d ảnh (%2$s) sẽ bị xoá vĩnh viễn. Không thể hoàn tác thao tác này.</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="other">%1$d nhóm sẽ bị xoá hoàn toàn — không còn lại bản sao nào của những ảnh đó.</item>
+    </plurals>
+    <string name="delete_failed">Hệ thống không thể bắt đầu xoá. Hãy thử lại.</string>
+    <string name="tile_marked_for_deletion">Đã đánh dấu để xoá</string>
+
+    <string name="viewer_difference">Khác biệt</string>
+    <string name="viewer_difference_hint">Vùng tối là giống nhau; vùng sáng là khác nhau.</string>
+    <string name="viewer_difference_failed">Không thể tải ảnh để so sánh.</string>
+    <string name="viewer_fit">Vừa khung</string>
+    <string name="viewer_vs_best">so với bản tốt nhất</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">Tốt nhất trong nhóm</string>
+    <string name="viewer_mark_delete">Đánh dấu để xoá</string>
+    <string name="viewer_delete_best">Xoá bản tốt nhất</string>
+    <string name="viewer_unmark">Giữ bản này</string>
+    <string name="viewer_favorite">Trong mục yêu thích</string>
+
+    <string name="notif_channel_progress_name">Tiến trình quét</string>
+    <string name="notif_channel_result_name">Kết quả quét</string>
+    <string name="notif_scanning_title">Đang tìm ảnh trùng lặp</string>
+    <string name="notif_done_title">Đã quét xong</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">Không tìm thấy ảnh trùng lặp</string>
+
+    <string name="action_cancel">Huỷ</string>
+    <string name="action_confirm">Xác nhận</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_open">Mở</string>
+    <string name="action_more">Thêm</string>
+    <string name="action_retry">Thử lại</string>
+</resources>

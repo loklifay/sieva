@@ -1,0 +1,210 @@
+package dev.loklifay.sieva.data.cache
+
+import dev.loklifay.sieva.engine.ColorHistogram
+import dev.loklifay.sieva.engine.PerceptualHash
+import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.util.SievaLog
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Hashes kept between scans, keyed by image id. An entry is reused only while `(dateModified, size)` match.
+ * Thread-safe: reads and writes are lock-free, loading, persisting and clearing are serialized.
+ */
+class ScanCache(private val directory: File) {
+    // Immutable and replaced whole through map.compute, so a persist snapshot never sees a half-updated entry.
+    private class Entry(
+        val dateModified: Long,
+        val size: Long,
+        val contentHash: String? = null,
+        val pHash: LongArray? = null,
+        val pixelDigest: String? = null,
+        val histogram: IntArray? = null,
+    ) {
+        fun matches(image: GalleryImage): Boolean =
+            dateModified == image.dateModifiedSeconds && size == image.sizeBytes
+
+        fun copy(
+            contentHash: String? = this.contentHash,
+            pHash: LongArray? = this.pHash,
+            pixelDigest: String? = this.pixelDigest,
+            histogram: IntArray? = this.histogram,
+        ) = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram)
+    }
+
+    private val map = ConcurrentHashMap<Long, Entry>()
+    private val lock = Any()
+
+    // Set only after the whole file is in the map, so the lock-free fast path never sees a partial load.
+    @Volatile
+    private var loaded = false
+
+    @Volatile
+    private var enabled = true
+
+    /** Switching off clears memory and deletes the file. */
+    fun setEnabled(value: Boolean) {
+        if (enabled == value) return
+        enabled = value
+        if (!value) clear()
+    }
+
+    fun getContentHash(image: GalleryImage): String? = if (enabled) valid(image)?.contentHash else null
+
+    fun putContentHash(image: GalleryImage, hash: String) = update(image) { it.copy(contentHash = hash) }
+
+    fun getPerceptualHash(image: GalleryImage): PerceptualHash? =
+        if (enabled) valid(image)?.pHash?.let { PerceptualHash(it.copyOf()) } else null
+
+    fun putPerceptualHash(image: GalleryImage, hash: PerceptualHash) {
+        val bits = hash.bits.copyOf()
+        update(image) { it.copy(pHash = bits) }
+    }
+
+    fun getPixelDigest(image: GalleryImage): String? = if (enabled) valid(image)?.pixelDigest else null
+
+    fun putPixelDigest(image: GalleryImage, digest: String) = update(image) { it.copy(pixelDigest = digest) }
+
+    fun getColorHistogram(image: GalleryImage): IntArray? = if (enabled) valid(image)?.histogram?.copyOf() else null
+
+    fun putColorHistogram(image: GalleryImage, histogram: IntArray) {
+        val bins = histogram.copyOf()
+        update(image) { it.copy(histogram = bins) }
+    }
+
+    /** Drops entries for files no longer in the gallery. */
+    fun retainOnly(currentIds: Set<Long>) {
+        if (!enabled || !loaded) return
+        map.keys.retainAll(currentIds)
+    }
+
+    /** Forgets everything and removes the on-disk file. */
+    fun clear() {
+        synchronized(lock) {
+            map.clear()
+            loaded = true
+            val file = file()
+            if (!file.delete() && file.exists()) SievaLog.w("scan cache file could not be deleted")
+        }
+    }
+
+    /** Reads the file into memory if that has not happened yet. Blocking: call it off the main thread. */
+    fun ensureLoaded() {
+        if (loaded) return
+        synchronized(lock) {
+            if (loaded) return
+            map.putAll(readFile())
+            loaded = true
+        }
+    }
+
+    /** Writes the cache to disk atomically. Call once a scan settles. */
+    fun persist() {
+        synchronized(lock) {
+            if (!enabled || !loaded) return
+            val snapshot = map.entries.map { it.key to it.value }
+            try {
+                file().writeAtomically { output -> write(output, snapshot) }
+            } catch (e: IOException) {
+                SievaLog.w("scan cache could not be written", e)
+            }
+        }
+    }
+
+    private fun readFile(): Map<Long, Entry> {
+        val file = file()
+        if (!file.exists()) return emptyMap()
+        return try {
+            DataInputStream(file.inputStream().buffered()).use { read(it, file.length()) }
+        } catch (e: IOException) {
+            // Only a cache: the next scan rebuilds it.
+            SievaLog.w("scan cache unreadable; starting empty", e)
+            emptyMap()
+        }
+    }
+
+    private fun read(input: DataInputStream, length: Long): Map<Long, Entry> {
+        requireFormat(input.readInt() == MAGIC) { "scan cache: bad magic" }
+        val count = input.readInt()
+        requireFormat(count >= 0 && count.toLong() * MIN_ENTRY_BYTES <= length - HEADER_BYTES) {
+            "scan cache: $count entries do not fit in $length bytes"
+        }
+        val entries = HashMap<Long, Entry>(count)
+        repeat(count) {
+            val id = input.readLong()
+            val dateModified = input.readLong()
+            val size = input.readLong()
+            val flags = input.readUnsignedByte()
+            requireFormat(flags and KNOWN_FLAGS.inv() == 0) { "scan cache: unknown flags $flags" }
+            val contentHash = if (flags and FLAG_CONTENT != 0) input.readUTF() else null
+            val pHash = if (flags and FLAG_PHASH != 0) LongArray(PerceptualHash.WORDS) { input.readLong() } else null
+            val pixelDigest = if (flags and FLAG_PIXELS != 0) input.readUTF() else null
+            val histogram = if (flags and FLAG_HISTOGRAM != 0) readHistogram(input) else null
+            entries[id] = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram)
+        }
+        return entries
+    }
+
+    private fun readHistogram(input: DataInputStream): IntArray {
+        val bins = input.readInt()
+        requireFormat(bins == ColorHistogram.SIZE) { "scan cache: histogram of $bins bins" }
+        return IntArray(bins) { input.readInt() }
+    }
+
+    private fun write(output: DataOutputStream, snapshot: List<Pair<Long, Entry>>) {
+        output.writeInt(MAGIC)
+        output.writeInt(snapshot.size)
+        for ((id, entry) in snapshot) {
+            val contentHash = entry.contentHash
+            val pHash = entry.pHash
+            val pixelDigest = entry.pixelDigest
+            val histogram = entry.histogram
+            var flags = 0
+            if (contentHash != null) flags = flags or FLAG_CONTENT
+            if (pHash != null) flags = flags or FLAG_PHASH
+            if (pixelDigest != null) flags = flags or FLAG_PIXELS
+            if (histogram != null) flags = flags or FLAG_HISTOGRAM
+            output.writeLong(id)
+            output.writeLong(entry.dateModified)
+            output.writeLong(entry.size)
+            output.writeByte(flags)
+            contentHash?.let(output::writeUTF)
+            pHash?.forEach(output::writeLong)
+            pixelDigest?.let(output::writeUTF)
+            histogram?.let {
+                output.writeInt(it.size)
+                it.forEach(output::writeInt)
+            }
+        }
+    }
+
+    private fun valid(image: GalleryImage): Entry? {
+        ensureLoaded()
+        return map[image.id]?.takeIf { it.matches(image) }
+    }
+
+    private fun update(image: GalleryImage, change: (Entry) -> Entry) {
+        if (!enabled) return
+        ensureLoaded()
+        map.compute(image.id) { _, existing ->
+            change(existing?.takeIf { it.matches(image) } ?: Entry(image.dateModifiedSeconds, image.sizeBytes))
+        }
+    }
+
+    private fun file(): File = File(directory, FILE_NAME)
+
+    private companion object {
+        const val FILE_NAME = "scan-hash-cache.bin"
+        const val MAGIC = 0x53564331 // "SVC1"
+        const val FLAG_CONTENT = 1
+        const val FLAG_PHASH = 2
+        const val FLAG_PIXELS = 4
+        const val FLAG_HISTOGRAM = 8
+        const val KNOWN_FLAGS = FLAG_CONTENT or FLAG_PHASH or FLAG_PIXELS or FLAG_HISTOGRAM
+        const val HEADER_BYTES = 2 * Int.SIZE_BYTES
+        const val MIN_ENTRY_BYTES = 3 * Long.SIZE_BYTES + 1
+    }
+}

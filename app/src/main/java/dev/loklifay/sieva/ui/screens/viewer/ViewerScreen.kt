@@ -1,0 +1,672 @@
+package dev.loklifay.sieva.ui.screens.viewer
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.isSupported
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.compose.AsyncImage
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
+import com.composables.icons.lucide.R as LucideR
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.loklifay.sieva.R
+import dev.loklifay.sieva.engine.model.DuplicateGroup
+import dev.loklifay.sieva.engine.model.DuplicateImage
+import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.scan.ScanController
+import dev.loklifay.sieva.scan.ScanState
+import dev.loklifay.sieva.ui.components.MatchBadge
+import dev.loklifay.sieva.ui.components.galleryImageRequestBuilder
+import dev.loklifay.sieva.ui.components.rememberGalleryImageRequest
+import dev.loklifay.sieva.ui.components.mirroredInRtl
+import dev.loklifay.sieva.ui.theme.LightSystemBarIcons
+import dev.loklifay.sieva.ui.theme.Radius
+import dev.loklifay.sieva.ui.theme.Spacing
+import dev.loklifay.sieva.ui.theme.sieva
+import dev.loklifay.sieva.util.SievaLog
+import dev.loklifay.sieva.util.formatBytes
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+@HiltViewModel
+class ViewerViewModel @Inject constructor(private val controller: ScanController) : ViewModel() {
+    val state = controller.state
+    val selected = controller.selected
+    fun toggle(imageId: Long) = controller.toggle(imageId)
+}
+
+@Composable
+fun ViewerScreen(
+    groupId: Int,
+    onBack: () -> Unit,
+    imageId: Long = -1L,
+    viewModel: ViewerViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val selected by viewModel.selected.collectAsStateWithLifecycle()
+    val group = (state as? ScanState.Done)?.groups?.firstOrNull { it.id == groupId }
+    val currentOnBack by rememberUpdatedState(onBack)
+
+    LightSystemBarIcons()
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (group == null) {
+            // The group was deleted while open: step back.
+            LaunchedEffect(Unit) { currentOnBack() }
+            return@Box
+        }
+
+        val scope = rememberCoroutineScope()
+        // A large virtual page count mapped by modulo gives endless, cyclic swiping in both directions.
+        val realCount = group.images.size
+        // Open at the tapped copy: offset the cyclic base (a multiple of realCount) so page % realCount lands on it.
+        val initialIndex = group.images.indexOfFirst { it.image.id == imageId }.coerceAtLeast(0)
+        val startPage = remember(realCount, initialIndex) { CYCLIC_BASE - CYCLIC_BASE % realCount + initialIndex }
+        val pagerState = rememberPagerState(initialPage = startPage, pageCount = { CYCLIC_PAGES })
+        var difference by remember { mutableStateOf(false) }
+        var zoomed by remember { mutableStateOf(false) }
+
+        val index = pagerState.currentPage % realCount
+        val current = group.images[index]
+        val best = group.best
+        // Counterpart for the diff: the best copy, or the other copy of a two-copy group when viewing the best.
+        val counterpart = when {
+            current.image.id != best.image.id -> best
+            realCount == 2 -> group.images.first { it.image.id != current.image.id }
+            else -> null
+        }
+        val canDiff = counterpart != null
+        val differenceSupported = remember { BlendMode.Difference.isSupported() }
+        // Non-null only while the diff is on and has a counterpart.
+        val diffTarget = if (difference) counterpart else null
+        val showDifference = diffTarget != null
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            userScrollEnabled = !zoomed && !showDifference,
+            beyondViewportPageCount = 1,
+        ) { page ->
+            val realPage = page % realCount
+            val isCurrent = page == pagerState.currentPage
+            if (diffTarget != null && realPage == index) {
+                DifferenceLayer(
+                    current = current.image,
+                    counterpart = diffTarget.image,
+                    isCurrent = isCurrent,
+                    onZoomChange = { zoomed = it },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                ZoomablePage(
+                    image = group.images[realPage].image,
+                    isCurrent = isCurrent,
+                    onZoomChange = { zoomed = it },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        TopControls(
+            group = group,
+            onBack = onBack,
+            difference = difference,
+            differenceEnabled = canDiff && differenceSupported,
+            onToggleDifference = { difference = !difference },
+            modifier = Modifier.align(Alignment.TopCenter).systemBarsPadding(),
+        )
+
+        if (showDifference) {
+            Text(
+                stringResource(R.string.viewer_difference_hint),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .systemBarsPadding()
+                    .padding(top = 64.dp)
+                    .clip(RoundedCornerShape(Radius.pill))
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .padding(horizontal = Spacing.md, vertical = Spacing.xs),
+            )
+        }
+
+        BottomPanel(
+            group = group,
+            current = current,
+            best = best,
+            selectedIds = selected,
+            onSelectIndex = { target ->
+                scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + (target - index)) }
+            },
+            onToggleDelete = { viewModel.toggle(current.image.id) },
+            isSelected = current.image.id in selected,
+            modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding(),
+        )
+    }
+}
+
+/** Zoom and pan of one page. The same object is read by the gesture detectors, so they never go stale. */
+@Stable
+private class ZoomPan {
+    var scale by mutableFloatStateOf(1f)
+    var offset by mutableStateOf(Offset.Zero)
+
+    fun transform(pan: Offset, zoom: Float, viewport: IntSize) {
+        scale = (scale * zoom).coerceIn(1f, MAX_SCALE)
+        offset = clampPan(offset + pan, scale, viewport.width.toFloat(), viewport.height.toFloat())
+    }
+
+    fun toggle() {
+        if (scale > 1f) {
+            scale = 1f
+            offset = Offset.Zero
+        } else {
+            scale = DOUBLE_TAP_SCALE
+        }
+    }
+}
+
+/** Keeps a view scaled about its centre from leaving the viewport: at most (scale - 1) * size / 2 each way. */
+internal fun clampPan(offset: Offset, scale: Float, width: Float, height: Float): Offset {
+    if (scale <= 1f) return Offset.Zero
+    val maxX = (scale - 1f) * width / 2f
+    val maxY = (scale - 1f) * height / 2f
+    return Offset(offset.x.coerceIn(-maxX, maxX), offset.y.coerceIn(-maxY, maxY))
+}
+
+/**
+ * Double-tap toggles the zoom. Pinch/pan is captured only once zoomed (or always, with [captureAtRest]),
+ * so at 1x a one-finger drag is left for the pager.
+ */
+private fun Modifier.zoomGestures(zoom: ZoomPan, captureAtRest: Boolean): Modifier = this
+    .pointerInput(zoom) { detectTapGestures(onDoubleTap = { zoom.toggle() }) }
+    .then(
+        if (captureAtRest || zoom.scale > 1f) {
+            Modifier.pointerInput(zoom) {
+                detectTransformGestures { _, pan, scaleChange, _ -> zoom.transform(pan, scaleChange, size) }
+            }
+        } else {
+            Modifier
+        },
+    )
+    .graphicsLayer {
+        scaleX = zoom.scale
+        scaleY = zoom.scale
+        translationX = zoom.offset.x
+        translationY = zoom.offset.y
+    }
+
+/** Reports the zoom state of the page that is the pager's current one, so the swipe lock follows the real scale. */
+@Composable
+private fun ReportZoom(zoom: ZoomPan, isCurrent: Boolean, onZoomChange: (Boolean) -> Unit) {
+    val currentOnZoomChange by rememberUpdatedState(onZoomChange)
+    val zoomed = zoom.scale > 1f
+    LaunchedEffect(zoomed, isCurrent) { if (isCurrent) currentOnZoomChange(zoomed) }
+}
+
+@Composable
+private fun ZoomablePage(
+    image: GalleryImage,
+    isCurrent: Boolean,
+    onZoomChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val zoom = remember { ZoomPan() }
+    ReportZoom(zoom, isCurrent, onZoomChange)
+    AsyncImage(
+        model = rememberGalleryImageRequest(image),
+        contentDescription = image.displayName,
+        contentScale = ContentScale.Fit,
+        modifier = modifier.zoomGestures(zoom, captureAtRest = false),
+    )
+}
+
+private class DiffBitmaps(val base: ImageBitmap, val overlay: ImageBitmap, val align: Offset)
+
+private sealed interface DiffState {
+    data object Loading : DiffState
+    data object Failed : DiffState
+    class Ready(val bitmaps: DiffBitmaps) : DiffState
+}
+
+/**
+ * Draws the top copy with [BlendMode.Difference] over the base, so identical pixels go black. Both are
+ * software bitmaps (hardware ones cannot be read for alignment). [alignmentOffset] only reduces the diff.
+ */
+@Composable
+private fun DifferenceLayer(
+    current: GalleryImage,
+    counterpart: GalleryImage,
+    isCurrent: Boolean,
+    onZoomChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var state by remember(current, counterpart) { mutableStateOf<DiffState>(DiffState.Loading) }
+    val zoom = remember(current, counterpart) { ZoomPan() }
+    ReportZoom(zoom, isCurrent, onZoomChange)
+
+    LaunchedEffect(current, counterpart) {
+        val loader = SingletonImageLoader.get(context)
+        val base = loadBitmap(loader, context, current)
+        val overlay = loadBitmap(loader, context, counterpart)
+        state = if (base != null && overlay != null) {
+            val align = withContext(Dispatchers.Default) {
+                try {
+                    alignmentOffset(base, overlay)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                    // Alignment is optional: the unaligned diff is still valid.
+                    SievaLog.w("Diff alignment failed, drawing unaligned", e)
+                    Offset.Zero
+                }
+            }
+            DiffState.Ready(DiffBitmaps(base.asImageBitmap(), overlay.asImageBitmap(), align))
+        } else {
+            DiffState.Failed
+        }
+    }
+
+    when (val loaded = state) {
+        DiffState.Loading -> Box(modifier, contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = Color.White)
+        }
+        DiffState.Failed -> Box(modifier, contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(R.string.viewer_difference_failed),
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(Spacing.xl),
+            )
+        }
+        is DiffState.Ready -> {
+            val bitmaps = loaded.bitmaps
+            Canvas(modifier.zoomGestures(zoom, captureAtRest = true)) {
+                val (dstOffset, dstSize) = fitInto(bitmaps.base.width, bitmaps.base.height, size.width, size.height)
+                val shifted = IntOffset(
+                    dstOffset.x + (bitmaps.align.x * dstSize.width).roundToInt(),
+                    dstOffset.y + (bitmaps.align.y * dstSize.height).roundToInt(),
+                )
+                drawImage(image = bitmaps.base, dstOffset = dstOffset, dstSize = dstSize)
+                drawImage(
+                    image = bitmaps.overlay,
+                    dstOffset = shifted,
+                    dstSize = dstSize,
+                    blendMode = BlendMode.Difference,
+                )
+            }
+        }
+    }
+}
+
+private suspend fun loadBitmap(loader: ImageLoader, context: android.content.Context, image: GalleryImage): Bitmap? {
+    val request = galleryImageRequestBuilder(context, image)
+        .size(DIFF_DECODE, DIFF_DECODE)
+        .allowHardware(false)
+        .build()
+    return (loader.execute(request) as? SuccessResult)?.image?.toBitmap()
+}
+
+/** The fractional overlay translation (as a share of the draw size) that best lines it up with base. */
+private fun alignmentOffset(base: Bitmap, overlay: Bitmap): Offset {
+    val best = bestAlignment(lumaGrid(base, ALIGN_GRID), lumaGrid(overlay, ALIGN_GRID), ALIGN_GRID, ALIGN_WINDOW)
+    // base[x] matched overlay[x+dx], so the overlay is drawn shifted by the opposite amount.
+    return Offset(-best.x.toFloat() / ALIGN_GRID, -best.y.toFloat() / ALIGN_GRID)
+}
+
+/**
+ * The (dx, dy) in ±[window] minimising the SAD between [a] and [b] over a central [grid]×[grid] window.
+ * Ties go to the smaller |dx| + |dy|, starting from (0, 0), so a flat grid is never shifted.
+ */
+internal fun bestAlignment(a: IntArray, b: IntArray, grid: Int, window: Int): IntOffset {
+    fun score(dx: Int, dy: Int): Long {
+        var sum = 0L
+        for (y in window until grid - window) {
+            val baseRow = y * grid
+            val overlayRow = (y + dy) * grid + dx
+            for (x in window until grid - window) {
+                sum += abs(a[baseRow + x] - b[overlayRow + x]).toLong()
+            }
+        }
+        return sum
+    }
+    var best = IntOffset.Zero
+    var bestScore = score(0, 0)
+    for (dy in -window..window) {
+        for (dx in -window..window) {
+            val candidate = score(dx, dy)
+            val closer = abs(dx) + abs(dy) < abs(best.x) + abs(best.y)
+            if (candidate < bestScore || (candidate == bestScore && closer)) {
+                bestScore = candidate
+                best = IntOffset(dx, dy)
+            }
+        }
+    }
+    return best
+}
+
+@Suppress("MagicNumber") // Luma channel weights and masks — the ITU-R 601 formula, self-describing.
+private fun lumaGrid(bitmap: Bitmap, grid: Int): IntArray {
+    val scaled = Bitmap.createScaledBitmap(bitmap, grid, grid, true)
+    val pixels = IntArray(grid * grid)
+    scaled.getPixels(pixels, 0, grid, 0, 0, grid, grid)
+    if (scaled !== bitmap) scaled.recycle()
+    return IntArray(grid * grid) { i ->
+        val p = pixels[i]
+        ((p shr 16 and 0xFF) * 299 + (p shr 8 and 0xFF) * 587 + (p and 0xFF) * 114) / 1000
+    }
+}
+
+/** The destination rect (offset + size) that fits [w]×[h] into [cw]×[ch], centred, keeping aspect. */
+private fun fitInto(w: Int, h: Int, cw: Float, ch: Float): Pair<IntOffset, IntSize> {
+    if (w <= 0 || h <= 0) return IntOffset.Zero to IntSize(cw.toInt(), ch.toInt())
+    val scale = minOf(cw / w, ch / h)
+    val dw = (w * scale)
+    val dh = (h * scale)
+    val left = ((cw - dw) / 2f).roundToInt()
+    val top = ((ch - dh) / 2f).roundToInt()
+    return IntOffset(left, top) to IntSize(dw.roundToInt(), dh.roundToInt())
+}
+
+@Composable
+private fun TopControls(
+    group: DuplicateGroup,
+    onBack: () -> Unit,
+    difference: Boolean,
+    differenceEnabled: Boolean,
+    onToggleDifference: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth().padding(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GlyphButton(
+            LucideR.drawable.lucide_ic_arrow_left,
+            modifier = Modifier.clickable(role = Role.Button, onClick = onBack),
+            contentDescription = stringResource(R.string.action_back),
+            mirrored = true,
+        )
+        Spacer(Modifier.size(Spacing.sm))
+        MatchBadge(group, neutralColor = Color.White.copy(alpha = 0.85f))
+        Box(Modifier.weight(1f))
+        if (differenceEnabled) {
+            GlyphButton(
+                LucideR.drawable.lucide_ic_layers,
+                modifier = Modifier.toggleable(
+                    value = difference,
+                    role = Role.Switch,
+                    onValueChange = { onToggleDifference() },
+                ),
+                active = difference,
+                label = stringResource(R.string.viewer_difference),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BottomPanel(
+    group: DuplicateGroup,
+    current: DuplicateImage,
+    best: DuplicateImage,
+    selectedIds: Set<Long>,
+    onSelectIndex: (Int) -> Unit,
+    onToggleDelete: () -> Unit,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(Color.Black.copy(alpha = 0.6f))
+            .padding(Spacing.md),
+    ) {
+        ImageMeta(image = current.image)
+        Spacer(Modifier.height(Spacing.xs))
+        VsBest(current = current, best = best)
+        Spacer(Modifier.height(Spacing.sm))
+
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            itemsIndexed(group.images) { index, item ->
+                FilmstripThumb(
+                    item = item,
+                    isCurrent = item.image.id == current.image.id,
+                    isSelected = item.image.id in selectedIds,
+                    onClick = { onSelectIndex(index) },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(Spacing.md))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Radius.xl))
+                .background(if (isSelected) Color(0xFFDC2626) else Color.White.copy(alpha = 0.12f))
+                .clickable(onClick = onToggleDelete)
+                .padding(Spacing.md),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painterResource(
+                    if (isSelected) LucideR.drawable.lucide_ic_check else LucideR.drawable.lucide_ic_trash_2,
+                ),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.size(Spacing.sm))
+            Text(
+                when {
+                    isSelected -> stringResource(R.string.viewer_unmark)
+                    current.isBest -> stringResource(R.string.viewer_delete_best)
+                    else -> stringResource(R.string.viewer_mark_delete)
+                },
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImageMeta(image: GalleryImage) {
+    val context = LocalContext.current
+    val date = remember(image.dateModifiedSeconds) {
+        android.text.format.DateUtils.formatDateTime(
+            context,
+            image.dateModifiedSeconds * 1000L,
+            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_YEAR,
+        )
+    }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (image.isFavorite) {
+                Icon(
+                    painterResource(LucideR.drawable.lucide_ic_star),
+                    contentDescription = stringResource(R.string.viewer_favorite),
+                    tint = MaterialTheme.sieva.warning,
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.size(Spacing.xs))
+            }
+            Text(
+                image.displayName,
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+        val meta = listOfNotNull(date, image.bucketName).joinToString("  ·  ")
+        Text(meta, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+private fun VsBest(current: DuplicateImage, best: DuplicateImage) {
+    val context = LocalContext.current
+    val resolution = stringResource(R.string.viewer_resolution, current.image.width, current.image.height)
+    val size = formatBytes(context, current.image.sizeBytes)
+    val detail = if (current.image.id == best.image.id) {
+        stringResource(R.string.viewer_this_is_best)
+    } else {
+        val sizeDelta = current.image.sizeBytes - best.image.sizeBytes
+        val sign = if (sizeDelta >= 0) "+" else "-"
+        "${stringResource(R.string.viewer_vs_best)}  $sign${formatBytes(context, abs(sizeDelta))}"
+    }
+    Column {
+        Text("$resolution · $size", color = Color.White, style = MaterialTheme.typography.labelLarge)
+        Text(detail, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+private fun FilmstripThumb(
+    item: DuplicateImage,
+    isCurrent: Boolean,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    // Semantic colour first. The current thumb gets the ring and larger size only when nothing stronger applies.
+    val ring = when {
+        isSelected -> Color(0xFFDC2626)
+        item.isBest -> Color(0xFF22C55E)
+        isCurrent -> Color.White
+        else -> Color.White.copy(alpha = 0.25f)
+    }
+    val targetBorder = when {
+        isCurrent -> 3.dp
+        isSelected || item.isBest -> 2.dp
+        else -> 1.dp
+    }
+    val side by animateDpAsState(if (isCurrent) 68.dp else 54.dp, label = "thumbSize")
+    val borderWidth by animateDpAsState(targetBorder, label = "thumbBorder")
+    AsyncImage(
+        model = rememberGalleryImageRequest(item.image),
+        contentDescription = item.image.displayName,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .semantics { selected = isCurrent }
+            .size(side)
+            .clip(RoundedCornerShape(Radius.md))
+            .border(borderWidth, ring, RoundedCornerShape(Radius.md))
+            .clickable(onClick = onClick),
+    )
+}
+
+@Composable
+private fun GlyphButton(
+    iconRes: Int,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    label: String? = null,
+    contentDescription: String? = null,
+    mirrored: Boolean = false,
+) {
+    Row(
+        Modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(Radius.pill))
+            .background(if (active) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.4f))
+            .then(modifier)
+            .padding(horizontal = if (label != null) Spacing.md else Spacing.sm, vertical = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(iconRes),
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(18.dp).then(if (mirrored) Modifier.mirroredInRtl() else Modifier),
+        )
+        if (label != null) {
+            Spacer(Modifier.size(Spacing.xs))
+            Text(label, color = Color.White, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+private const val DIFF_DECODE = 1600
+private const val ALIGN_GRID = 160
+private const val ALIGN_WINDOW = 16
+private const val CYCLIC_PAGES = 100_000
+private const val CYCLIC_BASE = CYCLIC_PAGES / 2
+private const val MAX_SCALE = 8f
+private const val DOUBLE_TAP_SCALE = 2.5f

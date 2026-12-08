@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher label. "Sieva" is the brand; the second half makes it findable by "duplicates". -->
+    <string name="app_name">Sieva · Duplicates</string>
+
+    <!-- Scan setup -->
+    <string name="scan_title">Find duplicates</string>
+    <string name="scan_subtitle">Scan your gallery for identical and look-alike photos.</string>
+    <string name="scan_method">What to look for</string>
+    <string name="scan_method_exact">Identical only</string>
+    <string name="scan_method_perceptual">Look-alikes only</string>
+    <string name="scan_method_both">Identical and look-alikes</string>
+    <string name="scan_method_exact_hint">Byte-for-byte copies — renames, re-saves, re-downloads.</string>
+    <string name="scan_method_perceptual_hint">Visually similar shots — edits, resizes, re-compressions.</string>
+    <string name="scan_method_both_hint">Identical first, then look-alikes among the rest.</string>
+    <string name="scan_params">Parameters</string>
+    <string name="scan_threshold">Similarity</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">Higher is stricter — fewer, closer matches.</string>
+    <string name="scan_min_size">Ignore files smaller than</string>
+    <string name="scan_unit_kb">KB</string>
+    <string name="scan_unit_mb">MB</string>
+    <!-- Accessibility label for tapping the size wheel's number to type one. -->
+    <string name="scan_min_size_type">Type a size</string>
+    <string name="scan_albums">Albums</string>
+    <string name="scan_albums_all">All albums</string>
+    <plurals name="scan_albums_included">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="one">All but %1$d</item>
+        <item quantity="other">All but %1$d</item>
+    </plurals>
+    <string name="scan_start">Scan gallery</string>
+    <string name="scan_show_progress">Show progress</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="app_icon_title">App icon</string>
+    <string name="app_icon_light">Light</string>
+    <string name="app_icon_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <!-- The hint under "Language" and the first row of its sheet, when the app follows the device. -->
+    <string name="settings_language_system">System language</string>
+    <string name="settings_scanning">Scanning</string>
+    <string name="settings_cache">Hash cache</string>
+    <string name="settings_cache_hint">Reuse hashes of unchanged files to speed up repeat scans. Off keeps nothing on disk.</string>
+    <string name="settings_experiments">Experiments</string>
+    <string name="settings_color_gate">Colour check for look-alikes</string>
+    <string name="settings_color_gate_hint">Also compare colours when grouping look-alikes. Fewer false matches, but a heavily re-coloured copy of the same shot may be missed.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_privacy">Every scan runs on your device. Nothing is ever uploaded.</string>
+    <string name="settings_source_code">Source code</string>
+    <string name="settings_source_code_desc">Free software under GPL-3.0-or-later</string>
+    <string name="settings_licenses">Open source licenses</string>
+    <string name="settings_licenses_desc">What Sieva is built from, and on what terms</string>
+    <string name="licenses_app_body">Sieva is free software: you can redistribute it and modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It comes with no warranty.</string>
+    <string name="licenses_read_gpl">Read the GPL</string>
+    <string name="licenses_intro">Sieva ships the open source components below, under the terms of their licenses.</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">MIT and ISC Licenses</string>
+    <string name="licenses_read">Read the license</string>
+
+    <!-- Album picker -->
+    <string name="albums_title">Choose albums</string>
+    <string name="albums_mode_include">Only these</string>
+    <string name="albums_mode_exclude">All except</string>
+    <plurals name="albums_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <string name="albums_empty">No albums found</string>
+    <string name="albums_done">Done</string>
+    <string name="albums_clear">Reset</string>
+
+    <!-- Permission gate -->
+    <string name="permission_title">Sieva needs your photos</string>
+    <string name="permission_body">To find duplicates, Sieva reads the images in your gallery. It never uploads anything — all scanning happens on your device.</string>
+    <string name="permission_grant">Allow access</string>
+    <string name="permission_settings">Open settings</string>
+    <string name="permission_partial_notice">Sieva can only see the photos you selected. Allow access to all photos for a full scan and exact original matching.</string>
+    <string name="permission_allow_all">Allow all photos</string>
+    <string name="permission_select_more">Select more photos</string>
+
+    <!-- Scanning progress -->
+    <string name="scanning_title">Scanning…</string>
+    <string name="scanning_phase_scanning">Collecting photos</string>
+    <string name="scanning_phase_hashing">Reading content</string>
+    <string name="scanning_phase_comparing">Comparing images</string>
+    <string name="scanning_phase_verifying">Verifying matches</string>
+    <string name="scanning_phase_done">Done</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">Stop</string>
+    <string name="scan_error_title">Scan failed</string>
+    <string name="scan_error_text">Something went wrong while reading the gallery. Try again.</string>
+
+    <!-- Results -->
+    <string name="results_title">Duplicates</string>
+    <!-- Groups · duplicates · size; the first two are results_groups and results_duplicates. -->
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="one">%1$d group</item>
+        <item quantity="other">%1$d groups</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="one">%1$d duplicate</item>
+        <item quantity="other">%1$d duplicates</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="one">%1$d file couldn\'t be read</item>
+        <item quantity="other">%1$d files couldn\'t be read</item>
+    </plurals>
+    <string name="skipped_show">Show files</string>
+    <string name="skipped_title">Files that couldn\'t be read</string>
+    <string name="skipped_body">They are left out of the results. A file may be damaged, still downloading from the cloud, or in a format this device can\'t decode.</string>
+    <string name="skipped_copy">Copy the list</string>
+    <string name="skipped_copied">Copied</string>
+    <string name="results_empty_title">No duplicates found</string>
+    <string name="results_empty_body">Your gallery is clean. Nothing to remove.</string>
+    <string name="results_rescan">Scan again</string>
+    <string name="results_bulk_title">Quick actions</string>
+    <string name="bulk_keep_newest">Keep newest in every group</string>
+    <string name="bulk_keep_oldest">Keep oldest in every group</string>
+
+    <!-- Group / tile -->
+    <string name="match_exact">Identical</string>
+    <string name="match_pixels">Same image</string>
+    <string name="match_similar">%1$d%% similar</string>
+    <string name="tile_keep">Keep</string>
+    <string name="tile_delete">Delete</string>
+    <string name="tile_not_duplicate">Not a duplicate</string>
+    <plurals name="group_count">
+        <item quantity="one">%1$d copy</item>
+        <item quantity="other">%1$d copies</item>
+    </plurals>
+    <string name="group_actions_title">Group actions</string>
+    <string name="group_keep_newest">Keep newest</string>
+    <string name="group_keep_oldest">Keep oldest</string>
+    <string name="group_hide">Hide this group</string>
+
+    <!-- Selection + delete -->
+    <string name="select_all_duplicates">Select all but best</string>
+    <string name="clear_selection">Clear</string>
+    <plurals name="selected_summary">
+        <item quantity="one">%1$d selected · %2$s</item>
+        <item quantity="other">%1$d selected · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">Move to Trash</string>
+    <string name="delete_mode_permanent">Delete permanently</string>
+    <string name="delete_action">Delete selected</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="one">Delete %1$d photo?</item>
+        <item quantity="other">Delete %1$d photos?</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="one">%1$d photo (%2$s) will be moved to the Trash. You can restore it for 30 days.</item>
+        <item quantity="other">%1$d photos (%2$s) will be moved to the Trash. You can restore them for 30 days.</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="one">%1$d photo (%2$s) will be deleted permanently. This cannot be undone.</item>
+        <item quantity="other">%1$d photos (%2$s) will be deleted permanently. This cannot be undone.</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="one">%1$d group would be erased entirely — no copy of that shot would remain.</item>
+        <item quantity="other">%1$d groups would be erased entirely — no copy of those shots would remain.</item>
+    </plurals>
+    <string name="delete_failed">The system couldn\'t start the deletion. Try again.</string>
+    <string name="tile_marked_for_deletion">Marked for deletion</string>
+
+    <!-- Fullscreen comparison viewer -->
+    <string name="viewer_difference">Difference</string>
+    <string name="viewer_difference_hint">Dark areas are identical; bright areas differ.</string>
+    <string name="viewer_difference_failed">Could not load the photos to compare.</string>
+    <string name="viewer_fit">Fit</string>
+    <string name="viewer_vs_best">vs. best</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">Best in group</string>
+    <string name="viewer_mark_delete">Mark for deletion</string>
+    <string name="viewer_delete_best">Delete the best copy</string>
+    <string name="viewer_unmark">Keep this copy</string>
+    <string name="viewer_favorite">In favourites</string>
+
+    <!-- Scan notification -->
+    <string name="notif_channel_progress_name">Scan progress</string>
+    <string name="notif_channel_result_name">Scan results</string>
+    <string name="notif_scanning_title">Finding duplicates</string>
+    <string name="notif_done_title">Scan complete</string>
+    <!-- Groups · duplicates, from results_groups and results_duplicates. -->
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">No duplicates found</string>
+
+    <!-- Generic -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_back">Back</string>
+    <string name="action_open">Open</string>
+    <string name="action_more">More</string>
+    <string name="action_retry">Retry</string>
+</resources>

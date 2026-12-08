@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · المكررات</string>
+
+    <string name="scan_title">البحث عن المكررات</string>
+    <string name="scan_subtitle">افحص معرضك بحثًا عن الصور المتطابقة والمتشابهة.</string>
+    <string name="scan_method">عمّ تبحث</string>
+    <string name="scan_method_exact">المتطابقة فقط</string>
+    <string name="scan_method_perceptual">المتشابهة فقط</string>
+    <string name="scan_method_both">المتطابقة والمتشابهة</string>
+    <string name="scan_method_exact_hint">نسخ مطابقة بايتًا ببايت — إعادة تسمية أو حفظ أو تنزيل.</string>
+    <string name="scan_method_perceptual_hint">لقطات متشابهة بصريًا — تعديل أو تغيير حجم أو إعادة ضغط.</string>
+    <string name="scan_method_both_hint">المتطابقة أولًا، ثم المتشابهة بين البقية.</string>
+    <string name="scan_params">المعلمات</string>
+    <string name="scan_threshold">التشابه</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">كلما ارتفعت زادت الصرامة — تطابقات أقل وأقرب.</string>
+    <string name="scan_min_size">تجاهل الملفات الأصغر من</string>
+    <string name="scan_unit_kb">كيلوبايت</string>
+    <string name="scan_unit_mb">ميغابايت</string>
+    <string name="scan_min_size_type">إدخال الحجم</string>
+    <string name="scan_albums">الألبومات</string>
+    <string name="scan_albums_all">كل الألبومات</string>
+    <plurals name="scan_albums_included">
+        <item quantity="zero">تم تحديد %1$d</item>
+        <item quantity="one">تم تحديد %1$d</item>
+        <item quantity="two">تم تحديد %1$d</item>
+        <item quantity="few">تم تحديد %1$d</item>
+        <item quantity="many">تم تحديد %1$d</item>
+        <item quantity="other">تم تحديد %1$d</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="zero">الكل عدا %1$d</item>
+        <item quantity="one">الكل عدا %1$d</item>
+        <item quantity="two">الكل عدا %1$d</item>
+        <item quantity="few">الكل عدا %1$d</item>
+        <item quantity="many">الكل عدا %1$d</item>
+        <item quantity="other">الكل عدا %1$d</item>
+    </plurals>
+    <string name="scan_start">فحص المعرض</string>
+    <string name="scan_show_progress">عرض التقدّم</string>
+
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_theme">السمة</string>
+    <string name="settings_theme_system">حسب النظام</string>
+    <string name="settings_theme_light">فاتحة</string>
+    <string name="settings_theme_dark">داكنة</string>
+    <string name="app_icon_title">أيقونة التطبيق</string>
+    <string name="app_icon_light">فاتحة</string>
+    <string name="app_icon_dark">داكنة</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_language_system">لغة النظام</string>
+    <string name="settings_scanning">الفحص</string>
+    <string name="settings_cache">ذاكرة التجزئة المؤقتة</string>
+    <string name="settings_cache_hint">إعادة استخدام تجزئات الملفات غير المتغيرة لتسريع الفحص المتكرر. عند الإيقاف لا يُحفظ شيء على القرص.</string>
+    <string name="settings_experiments">تجارب</string>
+    <string name="settings_color_gate">فحص الألوان للصور المتشابهة</string>
+    <string name="settings_color_gate_hint">مقارنة الألوان أيضًا عند تجميع الصور المتشابهة. تطابقات خاطئة أقل، لكن قد تفوت نسخة من اللقطة نفسها أُعيد تلوينها بشدة.</string>
+    <string name="settings_about">حول التطبيق</string>
+    <string name="settings_version">الإصدار %1$s</string>
+    <string name="settings_privacy">يجري كل فحص على جهازك. لا يُرفع أي شيء أبدًا.</string>
+    <string name="settings_source_code">الشيفرة المصدرية</string>
+    <string name="settings_source_code_desc">برنامج حر بترخيص GPL-3.0-or-later</string>
+    <string name="settings_licenses">تراخيص المصادر المفتوحة</string>
+    <string name="settings_licenses_desc">ممّ بُني Sieva وبأي شروط</string>
+    <string name="licenses_app_body">يُعد Sieva برنامجًا حرًا: يمكنك إعادة توزيعه وتعديله وفق شروط رخصة جنو العمومية العامة (GNU General Public License)، الإصدار الثالث أو (حسب اختيارك) أي إصدار لاحق. يأتي دون أي ضمان.</string>
+    <string name="licenses_read_gpl">قراءة رخصة GPL</string>
+    <string name="licenses_intro">يتضمن Sieva المكونات مفتوحة المصدر أدناه، وفق شروط تراخيصها.</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">رخصتا MIT و ISC</string>
+    <string name="licenses_read">قراءة الترخيص</string>
+
+    <string name="albums_title">اختيار الألبومات</string>
+    <string name="albums_mode_include">هذه فقط</string>
+    <string name="albums_mode_exclude">الكل عدا</string>
+    <plurals name="albums_count">
+        <item quantity="zero">%1$d صورة</item>
+        <item quantity="one">%1$d صورة</item>
+        <item quantity="two">%1$d صورتان</item>
+        <item quantity="few">%1$d صور</item>
+        <item quantity="many">%1$d صورةً</item>
+        <item quantity="other">%1$d صورة</item>
+    </plurals>
+    <string name="albums_empty">لم يُعثر على ألبومات</string>
+    <string name="albums_done">تم</string>
+    <string name="albums_clear">إعادة الضبط</string>
+
+    <string name="permission_title">يحتاج Sieva إلى صورك</string>
+    <string name="permission_body">للعثور على المكررات، يقرأ Sieva الصور في معرضك. لا يرفع أي شيء أبدًا — يجري الفحص كله على جهازك.</string>
+    <string name="permission_grant">السماح بالوصول</string>
+    <string name="permission_settings">فتح الإعدادات</string>
+    <string name="permission_partial_notice">لا يرى Sieva إلا الصور التي اخترتها. اسمح بالوصول إلى كل الصور لإجراء فحص كامل ومطابقة دقيقة للملفات الأصلية.</string>
+    <string name="permission_allow_all">السماح بكل الصور</string>
+    <string name="permission_select_more">اختيار صور أخرى</string>
+
+    <string name="scanning_title">جارٍ الفحص…</string>
+    <string name="scanning_phase_scanning">جمع الصور</string>
+    <string name="scanning_phase_hashing">قراءة المحتوى</string>
+    <string name="scanning_phase_comparing">مقارنة الصور</string>
+    <string name="scanning_phase_verifying">التحقق من التطابقات</string>
+    <string name="scanning_phase_done">تم</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">إيقاف</string>
+    <string name="scan_error_title">تعذّر الفحص</string>
+    <string name="scan_error_text">حدث خطأ أثناء قراءة المعرض. حاول مرة أخرى.</string>
+
+    <string name="results_title">المكررات</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="zero">%1$d مجموعة</item>
+        <item quantity="one">%1$d مجموعة</item>
+        <item quantity="two">%1$d مجموعتان</item>
+        <item quantity="few">%1$d مجموعات</item>
+        <item quantity="many">%1$d مجموعةً</item>
+        <item quantity="other">%1$d مجموعة</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="zero">%1$d نسخة مكررة</item>
+        <item quantity="one">%1$d نسخة مكررة</item>
+        <item quantity="two">%1$d نسختان مكررتان</item>
+        <item quantity="few">%1$d نسخ مكررة</item>
+        <item quantity="many">%1$d نسخةً مكررة</item>
+        <item quantity="other">%1$d نسخة مكررة</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="zero">تعذّرت قراءة %1$d ملف</item>
+        <item quantity="one">تعذّرت قراءة %1$d ملف</item>
+        <item quantity="two">تعذّرت قراءة %1$d ملفين</item>
+        <item quantity="few">تعذّرت قراءة %1$d ملفات</item>
+        <item quantity="many">تعذّرت قراءة %1$d ملفًا</item>
+        <item quantity="other">تعذّرت قراءة %1$d ملف</item>
+    </plurals>
+    <string name="skipped_show">عرض الملفات</string>
+    <string name="skipped_title">الملفات التي تعذّرت قراءتها</string>
+    <string name="skipped_body">استُبعدت من النتائج. قد يكون الملف تالفًا، أو ما زال يُنزَّل من السحابة، أو بتنسيق لا يستطيع هذا الجهاز فك ترميزه.</string>
+    <string name="skipped_copy">نسخ القائمة</string>
+    <string name="skipped_copied">تم النسخ</string>
+    <string name="results_empty_title">لم يُعثر على مكررات</string>
+    <string name="results_empty_body">معرضك نظيف. لا شيء لإزالته.</string>
+    <string name="results_rescan">الفحص مجددًا</string>
+    <string name="results_bulk_title">إجراءات سريعة</string>
+    <string name="bulk_keep_newest">الإبقاء على الأحدث في كل مجموعة</string>
+    <string name="bulk_keep_oldest">الإبقاء على الأقدم في كل مجموعة</string>
+
+    <string name="match_exact">متطابقة</string>
+    <string name="match_pixels">الصورة نفسها</string>
+    <string name="match_similar">متشابهة بنسبة %1$d%%</string>
+    <string name="tile_keep">إبقاء</string>
+    <string name="tile_delete">حذف</string>
+    <string name="tile_not_duplicate">ليست مكررة</string>
+    <plurals name="group_count">
+        <item quantity="zero">%1$d نسخة</item>
+        <item quantity="one">%1$d نسخة</item>
+        <item quantity="two">%1$d نسختان</item>
+        <item quantity="few">%1$d نسخ</item>
+        <item quantity="many">%1$d نسخةً</item>
+        <item quantity="other">%1$d نسخة</item>
+    </plurals>
+    <string name="group_actions_title">إجراءات المجموعة</string>
+    <string name="group_keep_newest">إبقاء الأحدث</string>
+    <string name="group_keep_oldest">إبقاء الأقدم</string>
+    <string name="group_hide">إخفاء هذه المجموعة</string>
+
+    <string name="select_all_duplicates">تحديد الكل عدا الأفضل</string>
+    <string name="clear_selection">مسح</string>
+    <plurals name="selected_summary">
+        <item quantity="zero">تم تحديد %1$d · %2$s</item>
+        <item quantity="one">تم تحديد %1$d · %2$s</item>
+        <item quantity="two">تم تحديد %1$d · %2$s</item>
+        <item quantity="few">تم تحديد %1$d · %2$s</item>
+        <item quantity="many">تم تحديد %1$d · %2$s</item>
+        <item quantity="other">تم تحديد %1$d · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">إلى المهملات</string>
+    <string name="delete_mode_permanent">حذف نهائي</string>
+    <string name="delete_action">حذف المحدد</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="zero">حذف %1$d صورة؟</item>
+        <item quantity="one">حذف %1$d صورة؟</item>
+        <item quantity="two">حذف %1$d صورتين؟</item>
+        <item quantity="few">حذف %1$d صور؟</item>
+        <item quantity="many">حذف %1$d صورةً؟</item>
+        <item quantity="other">حذف %1$d صورة؟</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="zero">ستُنقل %1$d صورة (%2$s) إلى سلة المهملات. يمكنك استعادتها خلال ثلاثين يومًا.</item>
+        <item quantity="one">ستُنقل %1$d صورة (%2$s) إلى سلة المهملات. يمكنك استعادتها خلال ثلاثين يومًا.</item>
+        <item quantity="two">ستُنقل %1$d صورتان (%2$s) إلى سلة المهملات. يمكنك استعادتهما خلال ثلاثين يومًا.</item>
+        <item quantity="few">ستُنقل %1$d صور (%2$s) إلى سلة المهملات. يمكنك استعادتها خلال ثلاثين يومًا.</item>
+        <item quantity="many">ستُنقل %1$d صورةً (%2$s) إلى سلة المهملات. يمكنك استعادتها خلال ثلاثين يومًا.</item>
+        <item quantity="other">ستُنقل %1$d صورة (%2$s) إلى سلة المهملات. يمكنك استعادتها خلال ثلاثين يومًا.</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="zero">ستُحذف %1$d صورة (%2$s) نهائيًا. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="one">ستُحذف %1$d صورة (%2$s) نهائيًا. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="two">ستُحذف %1$d صورتان (%2$s) نهائيًا. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="few">ستُحذف %1$d صور (%2$s) نهائيًا. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="many">ستُحذف %1$d صورةً (%2$s) نهائيًا. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="other">ستُحذف %1$d صورة (%2$s) نهائيًا. لا يمكن التراجع عن ذلك.</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="zero">ستُمحى %1$d مجموعة بالكامل — لن تبقى أي نسخة من تلك اللقطات.</item>
+        <item quantity="one">ستُمحى %1$d مجموعة بالكامل — لن تبقى أي نسخة من تلك اللقطة.</item>
+        <item quantity="two">ستُمحى %1$d مجموعتان بالكامل — لن تبقى أي نسخة من هاتين اللقطتين.</item>
+        <item quantity="few">ستُمحى %1$d مجموعات بالكامل — لن تبقى أي نسخة من تلك اللقطات.</item>
+        <item quantity="many">ستُمحى %1$d مجموعةً بالكامل — لن تبقى أي نسخة من تلك اللقطات.</item>
+        <item quantity="other">ستُمحى %1$d مجموعة بالكامل — لن تبقى أي نسخة من تلك اللقطات.</item>
+    </plurals>
+    <string name="delete_failed">تعذّر على النظام بدء الحذف. حاول مرة أخرى.</string>
+    <string name="tile_marked_for_deletion">محدّدة للحذف</string>
+
+    <string name="viewer_difference">الفرق</string>
+    <string name="viewer_difference_hint">المناطق الداكنة متطابقة، والفاتحة مختلفة.</string>
+    <string name="viewer_difference_failed">تعذّر تحميل الصور للمقارنة.</string>
+    <string name="viewer_fit">ملاءمة</string>
+    <string name="viewer_vs_best">مقارنةً بالأفضل</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">الأفضل في المجموعة</string>
+    <string name="viewer_mark_delete">تحديد للحذف</string>
+    <string name="viewer_delete_best">حذف أفضل نسخة</string>
+    <string name="viewer_unmark">الإبقاء على هذه النسخة</string>
+    <string name="viewer_favorite">في المفضلة</string>
+
+    <string name="notif_channel_progress_name">تقدّم الفحص</string>
+    <string name="notif_channel_result_name">نتائج الفحص</string>
+    <string name="notif_scanning_title">جارٍ البحث عن المكررات</string>
+    <string name="notif_done_title">اكتمل الفحص</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">لم يُعثر على مكررات</string>
+
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_confirm">تأكيد</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_open">فتح</string>
+    <string name="action_more">المزيد</string>
+    <string name="action_retry">إعادة المحاولة</string>
+</resources>

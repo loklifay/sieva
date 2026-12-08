@@ -1,0 +1,26 @@
+# R8 keep rules for release builds. AGP 9 reads *.keep files from this source folder when
+# optimization { enable = true } (app/build.gradle.kts). Compose, Hilt and Coil ship their own
+# consumer rules; these cover what is specific to this app.
+
+# Crash line numbers survive shrinking; build.ts keeps the gzipped mapping that retraces them.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# kotlinx.serialization — type-safe navigation routes are @Serializable.
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
+-keepclassmembers class dev.loklifay.sieva.** {
+    *** Companion;
+}
+-keepclasseswithmembers class dev.loklifay.sieva.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class dev.loklifay.sieva.**$$serializer { *; }
+
+# Serialized settings enums keep their names.
+-keepclassmembers enum dev.loklifay.sieva.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
+
+-dontwarn coil3.**

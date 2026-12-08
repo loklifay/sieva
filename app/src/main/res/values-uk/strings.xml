@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · Дублікати</string>
+
+    <string name="scan_title">Пошук дублікатів</string>
+    <string name="scan_subtitle">Проскануйте галерею на ідентичні та схожі фото.</string>
+    <string name="scan_method">Що шукати</string>
+    <string name="scan_method_exact">Лише ідентичні</string>
+    <string name="scan_method_perceptual">Лише схожі</string>
+    <string name="scan_method_both">Ідентичні та схожі</string>
+    <string name="scan_method_exact_hint">Побайтові копії — перейменування, повторні збереження, повторні завантаження.</string>
+    <string name="scan_method_perceptual_hint">Візуально схожі кадри — правки, стиснення, змінений розмір.</string>
+    <string name="scan_method_both_hint">Спершу ідентичні, потім схожі серед решти.</string>
+    <string name="scan_params">Параметри</string>
+    <string name="scan_threshold">Схожість</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">Що вище, то суворіше — менше, але точніших збігів.</string>
+    <string name="scan_min_size">Ігнорувати файли, менші за</string>
+    <string name="scan_unit_kb">КБ</string>
+    <string name="scan_unit_mb">МБ</string>
+    <string name="scan_min_size_type">Ввести розмір</string>
+    <string name="scan_albums">Альбоми</string>
+    <string name="scan_albums_all">Усі альбоми</string>
+    <plurals name="scan_albums_included">
+        <item quantity="one">Вибрано: %1$d</item>
+        <item quantity="few">Вибрано: %1$d</item>
+        <item quantity="many">Вибрано: %1$d</item>
+        <item quantity="other">Вибрано: %1$d</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="one">Усі, крім %1$d</item>
+        <item quantity="few">Усі, крім %1$d</item>
+        <item quantity="many">Усі, крім %1$d</item>
+        <item quantity="other">Усі, крім %1$d</item>
+    </plurals>
+    <string name="scan_start">Сканувати галерею</string>
+    <string name="scan_show_progress">Показати прогрес</string>
+
+    <string name="settings_title">Налаштування</string>
+    <string name="settings_appearance">Оформлення</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_system">Системна</string>
+    <string name="settings_theme_light">Світла</string>
+    <string name="settings_theme_dark">Темна</string>
+    <string name="app_icon_title">Іконка застосунку</string>
+    <string name="app_icon_light">Світла</string>
+    <string name="app_icon_dark">Темна</string>
+    <string name="settings_language">Мова</string>
+    <string name="settings_language_system">Мова системи</string>
+    <string name="settings_scanning">Сканування</string>
+    <string name="settings_cache">Кеш хешів</string>
+    <string name="settings_cache_hint">Повторно використовувати хеші незмінених файлів, щоб пришвидшити повторні сканування. Якщо вимкнено, на диску нічого не зберігається.</string>
+    <string name="settings_experiments">Експерименти</string>
+    <string name="settings_color_gate">Перевірка кольору для схожих</string>
+    <string name="settings_color_gate_hint">Додатково порівнювати колір під час групування схожих. Менше хибних збігів, але сильно перефарбована копія того самого кадру може не потрапити в групу.</string>
+    <string name="settings_about">Про застосунок</string>
+    <string name="settings_version">Версія %1$s</string>
+    <string name="settings_privacy">Будь-яке сканування відбувається на пристрої. Нічого нікуди не надсилається.</string>
+    <string name="settings_source_code">Вихідний код</string>
+    <string name="settings_source_code_desc">Вільне ПЗ за ліцензією GPL-3.0-or-later</string>
+    <string name="settings_licenses">Ліцензії відкритого ПЗ</string>
+    <string name="settings_licenses_desc">З чого зроблено Sieva і на яких умовах</string>
+    <string name="licenses_app_body">Sieva — вільна програма: її можна поширювати та змінювати на умовах GNU General Public License версії 3 або (на ваш вибір) будь-якої пізнішої версії. Програма постачається без жодних гарантій.</string>
+    <string name="licenses_read_gpl">Текст GPL</string>
+    <string name="licenses_intro">Sieva містить наведені нижче відкриті компоненти на умовах їхніх ліцензій.</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">Ліцензії MIT та ISC</string>
+    <string name="licenses_read">Текст ліцензії</string>
+
+    <string name="albums_title">Вибір альбомів</string>
+    <string name="albums_mode_include">Лише ці</string>
+    <string name="albums_mode_exclude">Усі, крім</string>
+    <plurals name="albums_count">
+        <item quantity="one">%1$d фото</item>
+        <item quantity="few">%1$d фото</item>
+        <item quantity="many">%1$d фото</item>
+        <item quantity="other">%1$d фото</item>
+    </plurals>
+    <string name="albums_empty">Альбомів не знайдено</string>
+    <string name="albums_done">Готово</string>
+    <string name="albums_clear">Скинути</string>
+
+    <string name="permission_title">Sieva потрібен доступ до фото</string>
+    <string name="permission_body">Щоб знайти дублікати, Sieva читає зображення в галереї. Нічого нікуди не надсилається — увесь аналіз відбувається на пристрої.</string>
+    <string name="permission_grant">Надати доступ</string>
+    <string name="permission_settings">Відкрити налаштування</string>
+    <string name="permission_partial_notice">Sieva бачить лише вибрані фото. Надайте доступ до всіх фото для повного пошуку й точного порівняння оригіналів.</string>
+    <string name="permission_allow_all">Дозволити всі фото</string>
+    <string name="permission_select_more">Вибрати ще фото</string>
+
+    <string name="scanning_title">Сканування…</string>
+    <string name="scanning_phase_scanning">Збір фотографій</string>
+    <string name="scanning_phase_hashing">Читання вмісту</string>
+    <string name="scanning_phase_comparing">Порівняння зображень</string>
+    <string name="scanning_phase_verifying">Перевірка збігів</string>
+    <string name="scanning_phase_done">Готово</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">Зупинити</string>
+    <string name="scan_error_title">Не вдалося виконати сканування</string>
+    <string name="scan_error_text">Під час читання галереї щось пішло не так. Спробуйте ще раз.</string>
+
+    <string name="results_title">Дублікати</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="one">%1$d група</item>
+        <item quantity="few">%1$d групи</item>
+        <item quantity="many">%1$d груп</item>
+        <item quantity="other">%1$d групи</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="one">%1$d дублікат</item>
+        <item quantity="few">%1$d дублікати</item>
+        <item quantity="many">%1$d дублікатів</item>
+        <item quantity="other">%1$d дубліката</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="one">Не вдалося прочитати %1$d файл</item>
+        <item quantity="few">Не вдалося прочитати %1$d файли</item>
+        <item quantity="many">Не вдалося прочитати %1$d файлів</item>
+        <item quantity="other">Не вдалося прочитати %1$d файлу</item>
+    </plurals>
+    <string name="skipped_show">Показати файли</string>
+    <string name="skipped_title">Файли, які не вдалося прочитати</string>
+    <string name="skipped_body">Їх не включено в результати. Файл може бути пошкоджений, ще не завантажений із хмари або записаний у форматі, який цей пристрій не вміє декодувати.</string>
+    <string name="skipped_copy">Скопіювати список</string>
+    <string name="skipped_copied">Скопійовано</string>
+    <string name="results_empty_title">Дублікатів не знайдено</string>
+    <string name="results_empty_body">Галерея чиста. Видаляти нічого.</string>
+    <string name="results_rescan">Сканувати знову</string>
+    <string name="results_bulk_title">Швидкі дії</string>
+    <string name="bulk_keep_newest">Залишити найновіше в кожній групі</string>
+    <string name="bulk_keep_oldest">Залишити найстаріше в кожній групі</string>
+
+    <string name="match_exact">Ідентичні</string>
+    <string name="match_pixels">Те саме зображення</string>
+    <string name="match_similar">%1$d%% схожості</string>
+    <string name="tile_keep">Залишити</string>
+    <string name="tile_delete">Видалити</string>
+    <string name="tile_not_duplicate">Це не дублікат</string>
+    <plurals name="group_count">
+        <item quantity="one">%1$d копія</item>
+        <item quantity="few">%1$d копії</item>
+        <item quantity="many">%1$d копій</item>
+        <item quantity="other">%1$d копії</item>
+    </plurals>
+    <string name="group_actions_title">Дії з групою</string>
+    <string name="group_keep_newest">Залишити найновіше</string>
+    <string name="group_keep_oldest">Залишити найстаріше</string>
+    <string name="group_hide">Приховати групу</string>
+
+    <string name="select_all_duplicates">Вибрати всі, крім найкращої</string>
+    <string name="clear_selection">Скинути</string>
+    <plurals name="selected_summary">
+        <item quantity="one">Вибрано: %1$d · %2$s</item>
+        <item quantity="few">Вибрано: %1$d · %2$s</item>
+        <item quantity="many">Вибрано: %1$d · %2$s</item>
+        <item quantity="other">Вибрано: %1$d · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">У кошик</string>
+    <string name="delete_mode_permanent">Стерти назавжди</string>
+    <string name="delete_action">Видалити вибрані</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="one">Видалити %1$d фото?</item>
+        <item quantity="few">Видалити %1$d фото?</item>
+        <item quantity="many">Видалити %1$d фото?</item>
+        <item quantity="other">Видалити %1$d фото?</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="one">%1$d фото (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
+        <item quantity="few">%1$d фото (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
+        <item quantity="many">%1$d фото (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
+        <item quantity="other">%1$d фото (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="one">%1$d фото (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
+        <item quantity="few">%1$d фото (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
+        <item quantity="many">%1$d фото (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
+        <item quantity="other">%1$d фото (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="one">%1$d група зникне повністю — від цих знімків не залишиться жодної копії.</item>
+        <item quantity="few">%1$d групи зникнуть повністю — від цих знімків не залишиться жодної копії.</item>
+        <item quantity="many">%1$d груп зникнуть повністю — від цих знімків не залишиться жодної копії.</item>
+        <item quantity="other">%1$d групи зникнуть повністю — від цих знімків не залишиться жодної копії.</item>
+    </plurals>
+    <string name="delete_failed">Не вдалося запустити системне видалення. Спробуйте ще раз.</string>
+    <string name="tile_marked_for_deletion">Позначено для видалення</string>
+
+    <string name="viewer_difference">Різниця</string>
+    <string name="viewer_difference_hint">Темне — збігається, світле — відрізняється.</string>
+    <string name="viewer_difference_failed">Не вдалося завантажити фото для порівняння.</string>
+    <string name="viewer_fit">Вписати</string>
+    <string name="viewer_vs_best">порівняно з найкращою</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">Найкраща в групі</string>
+    <string name="viewer_mark_delete">Позначити для видалення</string>
+    <string name="viewer_delete_best">Видалити найкращу копію</string>
+    <string name="viewer_unmark">Залишити цю копію</string>
+    <string name="viewer_favorite">В обраному</string>
+
+    <string name="notif_channel_progress_name">Прогрес сканування</string>
+    <string name="notif_channel_result_name">Результати сканування</string>
+    <string name="notif_scanning_title">Пошук дублікатів</string>
+    <string name="notif_done_title">Сканування завершено</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">Дублікатів не знайдено</string>
+
+    <string name="action_cancel">Скасувати</string>
+    <string name="action_confirm">Підтвердити</string>
+    <string name="action_back">Назад</string>
+    <string name="action_open">Відкрити</string>
+    <string name="action_more">Ще</string>
+    <string name="action_retry">Повторити</string>
+</resources>

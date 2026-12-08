@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rinva bg-primary token (dark). -->
+    <color name="sieva_bg">#FF1A1A1A</color>
+    <color name="sieva_splash_bg">#FF1A1A1A</color>
+</resources>

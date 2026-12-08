@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · Duplikaty</string>
+
+    <string name="scan_title">Znajdź duplikaty</string>
+    <string name="scan_subtitle">Przeskanuj galerię w poszukiwaniu identycznych i podobnych zdjęć.</string>
+    <string name="scan_method">Czego szukać</string>
+    <string name="scan_method_exact">Tylko identyczne</string>
+    <string name="scan_method_perceptual">Tylko podobne</string>
+    <string name="scan_method_both">Identyczne i podobne</string>
+    <string name="scan_method_exact_hint">Kopie bajt w bajt — zmienione nazwy, ponowne zapisy, ponowne pobrania.</string>
+    <string name="scan_method_perceptual_hint">Wizualnie podobne ujęcia — edycje, zmiany rozmiaru, ponowna kompresja.</string>
+    <string name="scan_method_both_hint">Najpierw identyczne, potem podobne wśród pozostałych.</string>
+    <string name="scan_params">Parametry</string>
+    <string name="scan_threshold">Podobieństwo</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">Im wyżej, tym ściślej — mniej, ale bliższych dopasowań.</string>
+    <string name="scan_min_size">Pomijaj pliki mniejsze niż</string>
+    <string name="scan_unit_kb">KB</string>
+    <string name="scan_unit_mb">MB</string>
+    <string name="scan_min_size_type">Wpisz rozmiar</string>
+    <string name="scan_albums">Albumy</string>
+    <string name="scan_albums_all">Wszystkie albumy</string>
+    <plurals name="scan_albums_included">
+        <item quantity="one">Wybrano: %1$d</item>
+        <item quantity="few">Wybrano: %1$d</item>
+        <item quantity="many">Wybrano: %1$d</item>
+        <item quantity="other">Wybrano: %1$d</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="one">Wszystkie oprócz %1$d</item>
+        <item quantity="few">Wszystkie oprócz %1$d</item>
+        <item quantity="many">Wszystkie oprócz %1$d</item>
+        <item quantity="other">Wszystkie oprócz %1$d</item>
+    </plurals>
+    <string name="scan_start">Skanuj galerię</string>
+    <string name="scan_show_progress">Pokaż postęp</string>
+
+    <string name="settings_title">Ustawienia</string>
+    <string name="settings_appearance">Wygląd</string>
+    <string name="settings_theme">Motyw</string>
+    <string name="settings_theme_system">Systemowy</string>
+    <string name="settings_theme_light">Jasny</string>
+    <string name="settings_theme_dark">Ciemny</string>
+    <string name="app_icon_title">Ikona aplikacji</string>
+    <string name="app_icon_light">Jasna</string>
+    <string name="app_icon_dark">Ciemna</string>
+    <string name="settings_language">Język</string>
+    <string name="settings_language_system">Język systemu</string>
+    <string name="settings_scanning">Skanowanie</string>
+    <string name="settings_cache">Pamięć podręczna skrótów</string>
+    <string name="settings_cache_hint">Używaj ponownie skrótów niezmienionych plików, by przyspieszyć kolejne skanowania. Po wyłączeniu nic nie jest przechowywane na dysku.</string>
+    <string name="settings_experiments">Eksperymenty</string>
+    <string name="settings_color_gate">Sprawdzanie kolorów dla podobnych</string>
+    <string name="settings_color_gate_hint">Porównuj też kolory przy grupowaniu podobnych zdjęć. Mniej błędnych dopasowań, ale mocno przebarwiona kopia tego samego ujęcia może zostać pominięta.</string>
+    <string name="settings_about">Informacje</string>
+    <string name="settings_version">Wersja %1$s</string>
+    <string name="settings_privacy">Każde skanowanie odbywa się na urządzeniu. Nic nie jest nigdzie wysyłane.</string>
+    <string name="settings_source_code">Kod źródłowy</string>
+    <string name="settings_source_code_desc">Wolne oprogramowanie na licencji GPL-3.0-or-later</string>
+    <string name="settings_licenses">Licencje open source</string>
+    <string name="settings_licenses_desc">Z czego zbudowana jest aplikacja Sieva i na jakich warunkach</string>
+    <string name="licenses_app_body">Sieva jest wolnym oprogramowaniem: możesz ją rozpowszechniać i modyfikować na warunkach licencji GNU General Public License w wersji 3 lub (według własnego wyboru) dowolnej późniejszej wersji. Aplikacja jest dostarczana bez żadnej gwarancji.</string>
+    <string name="licenses_read_gpl">Tekst GPL</string>
+    <string name="licenses_intro">Sieva zawiera wymienione poniżej komponenty open source na warunkach ich licencji.</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">Licencje MIT i ISC</string>
+    <string name="licenses_read">Tekst licencji</string>
+
+    <string name="albums_title">Wybierz albumy</string>
+    <string name="albums_mode_include">Tylko te</string>
+    <string name="albums_mode_exclude">Wszystkie oprócz</string>
+    <plurals name="albums_count">
+        <item quantity="one">%1$d zdjęcie</item>
+        <item quantity="few">%1$d zdjęcia</item>
+        <item quantity="many">%1$d zdjęć</item>
+        <item quantity="other">%1$d zdjęcia</item>
+    </plurals>
+    <string name="albums_empty">Nie znaleziono albumów</string>
+    <string name="albums_done">Gotowe</string>
+    <string name="albums_clear">Resetuj</string>
+
+    <string name="permission_title">Sieva potrzebuje dostępu do zdjęć</string>
+    <string name="permission_body">Aby znaleźć duplikaty, Sieva odczytuje obrazy z galerii. Nigdy niczego nie wysyła — całe skanowanie odbywa się na urządzeniu.</string>
+    <string name="permission_grant">Zezwól na dostęp</string>
+    <string name="permission_settings">Otwórz ustawienia</string>
+    <string name="permission_partial_notice">Sieva widzi tylko wybrane zdjęcia. Zezwól na dostęp do wszystkich zdjęć, aby przeprowadzić pełne skanowanie i dokładnie porównać oryginały.</string>
+    <string name="permission_allow_all">Zezwól na wszystkie zdjęcia</string>
+    <string name="permission_select_more">Wybierz więcej zdjęć</string>
+
+    <string name="scanning_title">Skanowanie…</string>
+    <string name="scanning_phase_scanning">Zbieranie zdjęć</string>
+    <string name="scanning_phase_hashing">Odczyt zawartości</string>
+    <string name="scanning_phase_comparing">Porównywanie obrazów</string>
+    <string name="scanning_phase_verifying">Weryfikacja dopasowań</string>
+    <string name="scanning_phase_done">Gotowe</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">Zatrzymaj</string>
+    <string name="scan_error_title">Skanowanie nie powiodło się</string>
+    <string name="scan_error_text">Podczas odczytu galerii coś poszło nie tak. Spróbuj ponownie.</string>
+
+    <string name="results_title">Duplikaty</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="one">%1$d grupa</item>
+        <item quantity="few">%1$d grupy</item>
+        <item quantity="many">%1$d grup</item>
+        <item quantity="other">%1$d grupy</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="one">%1$d duplikat</item>
+        <item quantity="few">%1$d duplikaty</item>
+        <item quantity="many">%1$d duplikatów</item>
+        <item quantity="other">%1$d duplikatu</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="one">Nie udało się odczytać %1$d pliku</item>
+        <item quantity="few">Nie udało się odczytać %1$d plików</item>
+        <item quantity="many">Nie udało się odczytać %1$d plików</item>
+        <item quantity="other">Nie udało się odczytać %1$d pliku</item>
+    </plurals>
+    <string name="skipped_show">Pokaż pliki</string>
+    <string name="skipped_title">Pliki, których nie udało się odczytać</string>
+    <string name="skipped_body">Nie zostały uwzględnione w wynikach. Plik może być uszkodzony, wciąż pobierany z chmury lub zapisany w formacie, którego to urządzenie nie potrafi zdekodować.</string>
+    <string name="skipped_copy">Kopiuj listę</string>
+    <string name="skipped_copied">Skopiowano</string>
+    <string name="results_empty_title">Nie znaleziono duplikatów</string>
+    <string name="results_empty_body">Galeria jest czysta. Nie ma czego usuwać.</string>
+    <string name="results_rescan">Skanuj ponownie</string>
+    <string name="results_bulk_title">Szybkie akcje</string>
+    <string name="bulk_keep_newest">Zachowaj najnowsze w każdej grupie</string>
+    <string name="bulk_keep_oldest">Zachowaj najstarsze w każdej grupie</string>
+
+    <string name="match_exact">Identyczne</string>
+    <string name="match_pixels">Ten sam obraz</string>
+    <string name="match_similar">%1$d%% podobieństwa</string>
+    <string name="tile_keep">Zachowaj</string>
+    <string name="tile_delete">Usuń</string>
+    <string name="tile_not_duplicate">To nie duplikat</string>
+    <plurals name="group_count">
+        <item quantity="one">%1$d kopia</item>
+        <item quantity="few">%1$d kopie</item>
+        <item quantity="many">%1$d kopii</item>
+        <item quantity="other">%1$d kopii</item>
+    </plurals>
+    <string name="group_actions_title">Akcje dla grupy</string>
+    <string name="group_keep_newest">Zachowaj najnowsze</string>
+    <string name="group_keep_oldest">Zachowaj najstarsze</string>
+    <string name="group_hide">Ukryj tę grupę</string>
+
+    <string name="select_all_duplicates">Zaznacz wszystkie oprócz najlepszego</string>
+    <string name="clear_selection">Wyczyść</string>
+    <plurals name="selected_summary">
+        <item quantity="one">Zaznaczono: %1$d · %2$s</item>
+        <item quantity="few">Zaznaczono: %1$d · %2$s</item>
+        <item quantity="many">Zaznaczono: %1$d · %2$s</item>
+        <item quantity="other">Zaznaczono: %1$d · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">Do kosza</string>
+    <string name="delete_mode_permanent">Usuń na zawsze</string>
+    <string name="delete_action">Usuń zaznaczone</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="one">Usunąć %1$d zdjęcie?</item>
+        <item quantity="few">Usunąć %1$d zdjęcia?</item>
+        <item quantity="many">Usunąć %1$d zdjęć?</item>
+        <item quantity="other">Usunąć %1$d zdjęcia?</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="one">%1$d zdjęcie (%2$s) zostanie przeniesione do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
+        <item quantity="few">%1$d zdjęcia (%2$s) zostaną przeniesione do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
+        <item quantity="many">%1$d zdjęć (%2$s) zostanie przeniesionych do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
+        <item quantity="other">%1$d zdjęcia (%2$s) zostanie przeniesione do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="one">%1$d zdjęcie (%2$s) zostanie trwale usunięte. Tej operacji nie można cofnąć.</item>
+        <item quantity="few">%1$d zdjęcia (%2$s) zostaną trwale usunięte. Tej operacji nie można cofnąć.</item>
+        <item quantity="many">%1$d zdjęć (%2$s) zostanie trwale usuniętych. Tej operacji nie można cofnąć.</item>
+        <item quantity="other">%1$d zdjęcia (%2$s) zostanie trwale usunięte. Tej operacji nie można cofnąć.</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="one">%1$d grupa zniknie w całości — nie zostanie żadna kopia tego ujęcia.</item>
+        <item quantity="few">%1$d grupy znikną w całości — nie zostanie żadna kopia tych ujęć.</item>
+        <item quantity="many">%1$d grup zniknie w całości — nie zostanie żadna kopia tych ujęć.</item>
+        <item quantity="other">%1$d grupy zniknie w całości — nie zostanie żadna kopia tych ujęć.</item>
+    </plurals>
+    <string name="delete_failed">System nie mógł rozpocząć usuwania. Spróbuj ponownie.</string>
+    <string name="tile_marked_for_deletion">Oznaczone do usunięcia</string>
+
+    <string name="viewer_difference">Różnica</string>
+    <string name="viewer_difference_hint">Ciemne obszary są identyczne, jasne się różnią.</string>
+    <string name="viewer_difference_failed">Nie udało się wczytać zdjęć do porównania.</string>
+    <string name="viewer_fit">Dopasuj</string>
+    <string name="viewer_vs_best">względem najlepszego</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">Najlepsze w grupie</string>
+    <string name="viewer_mark_delete">Oznacz do usunięcia</string>
+    <string name="viewer_delete_best">Usuń najlepszą kopię</string>
+    <string name="viewer_unmark">Zachowaj tę kopię</string>
+    <string name="viewer_favorite">W ulubionych</string>
+
+    <string name="notif_channel_progress_name">Postęp skanowania</string>
+    <string name="notif_channel_result_name">Wyniki skanowania</string>
+    <string name="notif_scanning_title">Szukanie duplikatów</string>
+    <string name="notif_done_title">Skanowanie zakończone</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">Nie znaleziono duplikatów</string>
+
+    <string name="action_cancel">Anuluj</string>
+    <string name="action_confirm">Potwierdź</string>
+    <string name="action_back">Wstecz</string>
+    <string name="action_open">Otwórz</string>
+    <string name="action_more">Więcej</string>
+    <string name="action_retry">Ponów</string>
+</resources>

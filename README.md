@@ -1,0 +1,148 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/logo-white.png">
+  <img src=".github/logo-black.png" width="128" height="128" alt="Sieva">
+</picture>
+
+# Sieva
+
+**Finds the duplicate photos in your gallery, and lets you keep the best one.**<br>
+Identical files, the same picture saved twice, and shots that only look alike. All on the phone.
+
+[![Latest release](https://img.shields.io/github/v/release/loklifay/sieva?style=for-the-badge&labelColor=2f2f36&include_prereleases&label=release&color=8b5cf6)](https://github.com/loklifay/sieva/releases/latest)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-f97316?style=for-the-badge&labelColor=2f2f36)](LICENSE)
+![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&labelColor=2f2f36&logo=android&logoColor=white)
+<br>
+[![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
+
+[**Download**](#download) · [Features](#what-it-does) · [How it works](#how-it-finds-duplicates) · [Privacy](#privacy)
+
+**English** · [Русский](README.ru.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/preview-dark.webp">
+  <img src=".github/preview-light.webp" width="100%" alt="Sieva: scan setup, the duplicates found, settings and the difference view">
+</picture>
+
+</div>
+
+---
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/sparkles.svg"><img src=".github/icons/light/sparkles.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;What it does
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/copy.svg"><img src=".github/icons/light/copy.svg" width="18" height="18" align="top" alt=""></picture> **Identical files**<br>
+Byte-for-byte copies: the photo a messenger saved twice, the backup that came back, the download you forgot about.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/file-image.svg"><img src=".github/icons/light/file-image.svg" width="18" height="18" align="top" alt=""></picture> **The same picture in another file**<br>
+Two files whose bytes differ but whose pixels do not, such as a copy with its metadata stripped, are told apart from mere look-alikes.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/images.svg"><img src=".github/icons/light/images.svg" width="18" height="18" align="top" alt=""></picture> **Look-alikes**<br>
+Resized, recompressed or lightly edited copies and burst shots, grouped by how alike they look. You set how strict it is, from 50 to 100 percent.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/star.svg"><img src=".github/icons/light/star.svg" width="18" height="18" align="top" alt=""></picture> **Picks the copy to keep**<br>
+The smallest of identical files, the largest of look-alikes. Select everything but the best in one tap, or keep the newest or the oldest of every group.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/blend.svg"><img src=".github/icons/light/blend.svg" width="18" height="18" align="top" alt=""></picture> **Compare before you delete**<br>
+A full-screen viewer with zoom, swipe between copies, what differs from the best one, and a difference view that lights up every pixel that changed.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/trash-2.svg"><img src=".github/icons/light/trash-2.svg" width="18" height="18" align="top" alt=""></picture> **Deletes with care**<br>
+Through Android's own confirmation, to the system trash on Android 11 and newer or for good. It warns you when a whole group would be gone.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/eye-off.svg"><img src=".github/icons/light/eye-off.svg" width="18" height="18" align="top" alt=""></picture> **Remembers your corrections**<br>
+Mark a shot as "not a duplicate" or hide a whole group of look-alikes, and the next scan will respect it.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/folder-open.svg"><img src=".github/icons/light/folder-open.svg" width="18" height="18" align="top" alt=""></picture> **Only the albums you choose**<br>
+Scan the whole gallery, only some albums, or everything except a few. Small files such as icons and thumbnails can be left out by size.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/bell.svg"><img src=".github/icons/light/bell.svg" width="18" height="18" align="top" alt=""></picture> **Scans in the background**<br>
+Leave the app and the scan goes on, with its progress in a notification that brings you to the results.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/database-zap.svg"><img src=".github/icons/light/database-zap.svg" width="18" height="18" align="top" alt=""></picture> **Faster the second time**<br>
+Photos that have not changed are not read again. The cache can be switched off, and then nothing is kept.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/sun-moon.svg"><img src=".github/icons/light/sun-moon.svg" width="18" height="18" align="top" alt=""></picture> **Quiet to look at**<br>
+A monochrome interface, light or true-black dark, and two launcher icons to choose from.
+
+The interface is in 19 languages: Arabic, Burmese, Chinese (Simplified), English, French, German, Hindi,
+Indonesian, Japanese, Korean, Persian, Polish, Portuguese (European), Russian, Spanish, Turkish,
+Ukrainian, Urdu and Vietnamese. The language can be set for Sieva alone, in its settings.
+Only English and Russian have been checked by native speakers: if a translation reads oddly, a fix is
+welcome (see [CONTRIBUTING](CONTRIBUTING.md)).
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/scan-search.svg"><img src=".github/icons/light/scan-search.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;How it finds duplicates
+
+Four stages, each cheaper than the next, so most photos never reach the expensive ones:
+
+| Stage | What it does | Finds |
+| --- | --- | --- |
+| Size | A file whose size no other file shares cannot be an exact copy and is not read for this check | |
+| Content hash | XXH64 of the original bytes, grouped by size and hash | Identical files |
+| Perceptual hash | 32×32 luma, 2D DCT, the 16×16 low-frequency block against its median: 256 bits. A BK-tree finds the neighbours within the chosen distance | Look-alikes |
+| Pixels | A look-alike group at zero distance whose decoded pixels match | The same picture in another file |
+
+Look-alikes gather around one representative rather than chaining A to B to C, and a portrait is never
+grouped with a landscape. The engine is plain Kotlin with no Android in it, in the
+[`engine`](engine/src/main/kotlin/dev/loklifay/sieva/engine) module, and is tested on the JVM.
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/download.svg"><img src=".github/icons/light/download.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;Download
+
+Builds are on the [Releases](https://github.com/loklifay/sieva/releases/latest) page. Sieva needs
+Android 8.0 or newer. Each release is built and signed by GitHub Actions from its tag, with
+`SHA256SUMS.txt` and the R8 mapping beside the APK. Versions follow the build date: `v2026.12.8`.
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/hammer.svg"><img src=".github/icons/light/hammer.svg" width="18" height="18" align="absmiddle" alt=""></picture>&nbsp;<b>Building from source</b></summary>
+
+<br>
+
+You need the Android SDK. Gradle provisions the JDK it runs on (21) by itself.
+
+```sh
+git clone https://github.com/loklifay/sieva
+cd sieva
+./gradlew :app:assembleDebug
+```
+
+A release build is signed from the `SIEVA_RELEASE_*` Gradle properties and refuses to build without them.
+
+Every change has to pass
+`./gradlew :app:compileDebugKotlin :app:detekt :app:testDebugUnitTest :engine:test :engine:detekt`.
+
+</details>
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/shield-check.svg"><img src=".github/icons/light/shield-check.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;Privacy
+
+Sieva does not ask for network access, so it cannot send anything anywhere. It has no accounts,
+analytics or advertising. Your photos are read on the device. What Sieva keeps there is its settings,
+the hash cache, which you can switch off, and the corrections you made. Android's own backup, if you
+use it, carries the settings only.
+
+It asks to read your photos, to read their original bytes (on Android 10 and newer this permission
+also covers location metadata, which Sieva does not use), and to show a notification while a scan runs. On
+Android 8 and 9 it also asks to write to storage, which deleting other apps' photos needs there. Nothing is
+deleted without your confirmation; on Android 10 and newer, Android's own confirmation as well.
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/activity.svg"><img src=".github/icons/light/activity.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;Status
+
+Sieva is developed by one person and has been tested on a limited set of devices. Expect rough edges,
+and please [report them](https://github.com/loklifay/sieva/issues/new/choose). Pull requests are rarely
+accepted, so open an issue first, see [CONTRIBUTING.md](CONTRIBUTING.md). Security issues go to
+[SECURITY.md](SECURITY.md), not the tracker. What changed in each release is in its notes on the
+[Releases](https://github.com/loklifay/sieva/releases) page.
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/scale.svg"><img src=".github/icons/light/scale.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;License
+
+Copyright © 2026 loklifay. Sieva is free software under the
+[GNU General Public License v3.0 or later](LICENSE), see [NOTICE](NOTICE). The components it is built
+from are listed in [THIRD-PARTY.md](THIRD-PARTY.md) and in the app under Settings › Open source licenses.
+Contributions are made under the [Contributor License Agreement](CLA.md), see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+<div align="center">
+<sub>Built with Kotlin and Compose, for galleries that grew one copy at a time.<br>
+If Sieva freed some space for you, a ⭐ helps others find it.</sub>
+</div>

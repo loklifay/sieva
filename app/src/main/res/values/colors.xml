@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the window + splash background live in XML; the full palette is in ui/theme (Color.kt).
+         These mirror Rinva's bg-primary token. DayNight: see values-night. -->
+    <color name="sieva_bg">#FFFFFFFF</color>
+    <color name="sieva_splash_bg">#FFFFFFFF</color>
+
+    <!-- Adaptive launcher-icon backgrounds: the light (default) and reverse (dark) variants. -->
+    <color name="ic_launcher_bg_light">#FFF4F2EE</color>
+    <color name="ic_launcher_bg_dark">#FF121214</color>
+</resources>

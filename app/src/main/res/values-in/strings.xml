@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · Duplikat</string>
+
+    <string name="scan_title">Cari duplikat</string>
+    <string name="scan_subtitle">Pindai galeri untuk menemukan foto yang identik dan mirip.</string>
+    <string name="scan_method">Yang dicari</string>
+    <string name="scan_method_exact">Hanya yang identik</string>
+    <string name="scan_method_perceptual">Hanya yang mirip</string>
+    <string name="scan_method_both">Identik dan mirip</string>
+    <string name="scan_method_exact_hint">Salinan yang sama persis per byte — diganti nama, disimpan ulang, diunduh ulang.</string>
+    <string name="scan_method_perceptual_hint">Foto yang tampak serupa — diedit, diubah ukurannya, dikompresi ulang.</string>
+    <string name="scan_method_both_hint">Yang identik dulu, lalu yang mirip di antara sisanya.</string>
+    <string name="scan_params">Parameter</string>
+    <string name="scan_threshold">Kemiripan</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">Makin tinggi makin ketat — hasil lebih sedikit, tetapi lebih mirip.</string>
+    <string name="scan_min_size">Abaikan berkas yang lebih kecil dari</string>
+    <string name="scan_unit_kb">KB</string>
+    <string name="scan_unit_mb">MB</string>
+    <string name="scan_min_size_type">Ketik ukuran</string>
+    <string name="scan_albums">Album</string>
+    <string name="scan_albums_all">Semua album</string>
+    <plurals name="scan_albums_included">
+        <item quantity="other">%1$d dipilih</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="other">Semua kecuali %1$d</item>
+    </plurals>
+    <string name="scan_start">Pindai galeri</string>
+    <string name="scan_show_progress">Lihat progres</string>
+
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_appearance">Tampilan</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="app_icon_title">Ikon aplikasi</string>
+    <string name="app_icon_light">Terang</string>
+    <string name="app_icon_dark">Gelap</string>
+    <string name="settings_language">Bahasa</string>
+    <string name="settings_language_system">Bahasa sistem</string>
+    <string name="settings_scanning">Pemindaian</string>
+    <string name="settings_cache">Cache hash</string>
+    <string name="settings_cache_hint">Gunakan ulang hash berkas yang tidak berubah agar pemindaian berikutnya lebih cepat. Jika nonaktif, tidak ada yang disimpan di disk.</string>
+    <string name="settings_experiments">Eksperimen</string>
+    <string name="settings_color_gate">Pemeriksaan warna untuk foto mirip</string>
+    <string name="settings_color_gate_hint">Bandingkan juga warna saat mengelompokkan foto mirip. Kecocokan palsu berkurang, tetapi salinan dari foto yang sama dengan warna yang banyak diubah bisa terlewat.</string>
+    <string name="settings_about">Tentang</string>
+    <string name="settings_version">Versi %1$s</string>
+    <string name="settings_privacy">Setiap pemindaian berjalan di perangkat Anda. Tidak ada yang pernah diunggah.</string>
+    <string name="settings_source_code">Kode sumber</string>
+    <string name="settings_source_code_desc">Perangkat lunak bebas di bawah GPL-3.0-or-later</string>
+    <string name="settings_licenses">Lisensi sumber terbuka</string>
+    <string name="settings_licenses_desc">Dari apa Sieva dibuat, dan dengan syarat apa</string>
+    <string name="licenses_app_body">Sieva adalah perangkat lunak bebas: Anda dapat mendistribusikan ulang dan mengubahnya berdasarkan ketentuan GNU General Public License, versi 3 atau (sesuai pilihan Anda) versi yang lebih baru. Sieva disediakan tanpa jaminan apa pun.</string>
+    <string name="licenses_read_gpl">Baca GPL</string>
+    <string name="licenses_intro">Sieva menyertakan komponen sumber terbuka di bawah ini, sesuai ketentuan lisensinya masing-masing.</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">Lisensi MIT dan ISC</string>
+    <string name="licenses_read">Baca lisensi</string>
+
+    <string name="albums_title">Pilih album</string>
+    <string name="albums_mode_include">Hanya ini</string>
+    <string name="albums_mode_exclude">Semua kecuali</string>
+    <plurals name="albums_count">
+        <item quantity="other">%1$d foto</item>
+    </plurals>
+    <string name="albums_empty">Tidak ada album</string>
+    <string name="albums_done">Selesai</string>
+    <string name="albums_clear">Atur ulang</string>
+
+    <string name="permission_title">Sieva perlu akses ke foto Anda</string>
+    <string name="permission_body">Untuk menemukan duplikat, Sieva membaca gambar di galeri Anda. Sieva tidak pernah mengunggah apa pun — semua pemindaian dilakukan di perangkat Anda.</string>
+    <string name="permission_grant">Izinkan akses</string>
+    <string name="permission_settings">Buka pengaturan</string>
+    <string name="permission_partial_notice">Sieva hanya dapat melihat foto yang Anda pilih. Izinkan akses ke semua foto untuk pemindaian penuh dan pencocokan berkas asli yang akurat.</string>
+    <string name="permission_allow_all">Izinkan semua foto</string>
+    <string name="permission_select_more">Pilih foto lainnya</string>
+
+    <string name="scanning_title">Memindai…</string>
+    <string name="scanning_phase_scanning">Mengumpulkan foto</string>
+    <string name="scanning_phase_hashing">Membaca konten</string>
+    <string name="scanning_phase_comparing">Membandingkan gambar</string>
+    <string name="scanning_phase_verifying">Memverifikasi kecocokan</string>
+    <string name="scanning_phase_done">Selesai</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">Hentikan</string>
+    <string name="scan_error_title">Pemindaian gagal</string>
+    <string name="scan_error_text">Terjadi kesalahan saat membaca galeri. Coba lagi.</string>
+
+    <string name="results_title">Duplikat</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="other">%1$d grup</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="other">%1$d duplikat</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="other">%1$d berkas tidak dapat dibaca</item>
+    </plurals>
+    <string name="skipped_show">Tampilkan berkas</string>
+    <string name="skipped_title">Berkas yang tidak dapat dibaca</string>
+    <string name="skipped_body">Berkas ini tidak dimasukkan ke dalam hasil. Berkas mungkin rusak, masih diunduh dari cloud, atau dalam format yang tidak dapat didekode oleh perangkat ini.</string>
+    <string name="skipped_copy">Salin daftar</string>
+    <string name="skipped_copied">Tersalin</string>
+    <string name="results_empty_title">Tidak ada duplikat</string>
+    <string name="results_empty_body">Galeri Anda bersih. Tidak ada yang perlu dihapus.</string>
+    <string name="results_rescan">Pindai lagi</string>
+    <string name="results_bulk_title">Tindakan cepat</string>
+    <string name="bulk_keep_newest">Simpan yang terbaru di setiap grup</string>
+    <string name="bulk_keep_oldest">Simpan yang terlama di setiap grup</string>
+
+    <string name="match_exact">Identik</string>
+    <string name="match_pixels">Gambar sama</string>
+    <string name="match_similar">Mirip %1$d%%</string>
+    <string name="tile_keep">Simpan</string>
+    <string name="tile_delete">Hapus</string>
+    <string name="tile_not_duplicate">Bukan duplikat</string>
+    <plurals name="group_count">
+        <item quantity="other">%1$d salinan</item>
+    </plurals>
+    <string name="group_actions_title">Tindakan grup</string>
+    <string name="group_keep_newest">Simpan terbaru</string>
+    <string name="group_keep_oldest">Simpan terlama</string>
+    <string name="group_hide">Sembunyikan grup ini</string>
+
+    <string name="select_all_duplicates">Pilih semua kecuali terbaik</string>
+    <string name="clear_selection">Bersihkan</string>
+    <plurals name="selected_summary">
+        <item quantity="other">%1$d dipilih · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">Ke Sampah</string>
+    <string name="delete_mode_permanent">Hapus permanen</string>
+    <string name="delete_action">Hapus yang dipilih</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="other">Hapus %1$d foto?</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="other">%1$d foto (%2$s) akan dipindahkan ke Sampah. Anda dapat memulihkannya selama 30 hari.</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="other">%1$d foto (%2$s) akan dihapus secara permanen. Tindakan ini tidak dapat diurungkan.</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="other">%1$d grup akan terhapus seluruhnya — tidak akan tersisa satu pun salinan dari foto tersebut.</item>
+    </plurals>
+    <string name="delete_failed">Sistem tidak dapat memulai penghapusan. Coba lagi.</string>
+    <string name="tile_marked_for_deletion">Ditandai untuk dihapus</string>
+
+    <string name="viewer_difference">Perbedaan</string>
+    <string name="viewer_difference_hint">Area gelap identik; area terang berbeda.</string>
+    <string name="viewer_difference_failed">Foto untuk perbandingan tidak dapat dimuat.</string>
+    <string name="viewer_fit">Paskan</string>
+    <string name="viewer_vs_best">vs. terbaik</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">Terbaik di grup</string>
+    <string name="viewer_mark_delete">Tandai untuk dihapus</string>
+    <string name="viewer_delete_best">Hapus salinan terbaik</string>
+    <string name="viewer_unmark">Simpan salinan ini</string>
+    <string name="viewer_favorite">Di favorit</string>
+
+    <string name="notif_channel_progress_name">Progres pemindaian</string>
+    <string name="notif_channel_result_name">Hasil pemindaian</string>
+    <string name="notif_scanning_title">Mencari duplikat</string>
+    <string name="notif_done_title">Pemindaian selesai</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">Tidak ada duplikat</string>
+
+    <string name="action_cancel">Batal</string>
+    <string name="action_confirm">Konfirmasi</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_open">Buka</string>
+    <string name="action_more">Lainnya</string>
+    <string name="action_retry">Coba lagi</string>
+</resources>

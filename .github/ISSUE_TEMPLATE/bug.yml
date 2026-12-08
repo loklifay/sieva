@@ -1,0 +1,65 @@
+name: Bug
+description: Something does not work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach private photos here.** This page is public.
+        A security problem goes to [private reporting](https://github.com/loklifay/sieva/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From Settings › About in the app.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Photo access and permissions
+        - Scanning and progress
+        - Photos grouped wrong or missed
+        - Results and selection
+        - Viewer and difference view
+        - Deleting and trash
+        - Notification
+        - Settings
+        - Something else
+  - type: textarea
+    id: scan
+    attributes:
+      label: The scan, if it is about one
+      description: Method, similarity, minimum size, album filter, and roughly how many photos the gallery has. For photos grouped wrong, describe them; attach them only if they are yours to share.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: If you can use adb, `adb logcat -s Sieva` shows what the app logged. Look through it before posting.
+      render: text

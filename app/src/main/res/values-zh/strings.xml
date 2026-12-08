@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · 重复照片</string>
+
+    <string name="scan_title">查找重复照片</string>
+    <string name="scan_subtitle">扫描图库，找出完全相同和外观相似的照片。</string>
+    <string name="scan_method">查找内容</string>
+    <string name="scan_method_exact">仅相同</string>
+    <string name="scan_method_perceptual">仅相似</string>
+    <string name="scan_method_both">相同和相似</string>
+    <string name="scan_method_exact_hint">逐字节相同的副本：重命名、重新保存、重新下载的文件。</string>
+    <string name="scan_method_perceptual_hint">看起来相似的照片：编辑、缩放、重新压缩过的版本。</string>
+    <string name="scan_method_both_hint">先找完全相同的，再在其余照片中找相似的。</string>
+    <string name="scan_params">参数</string>
+    <string name="scan_threshold">相似度</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">越高越严格，匹配更少、更接近。</string>
+    <string name="scan_min_size">忽略小于此大小的文件</string>
+    <string name="scan_unit_kb">KB</string>
+    <string name="scan_unit_mb">MB</string>
+    <string name="scan_min_size_type">输入大小</string>
+    <string name="scan_albums">相册</string>
+    <string name="scan_albums_all">所有相册</string>
+    <plurals name="scan_albums_included">
+        <item quantity="other">已选 %1$d 个</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="other">除 %1$d 个外的全部</item>
+    </plurals>
+    <string name="scan_start">扫描图库</string>
+    <string name="scan_show_progress">查看进度</string>
+
+    <string name="settings_title">设置</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_theme">主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="app_icon_title">应用图标</string>
+    <string name="app_icon_light">浅色</string>
+    <string name="app_icon_dark">深色</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="settings_scanning">扫描</string>
+    <string name="settings_cache">哈希缓存</string>
+    <string name="settings_cache_hint">复用未更改文件的哈希值，加快再次扫描。关闭后不在磁盘上保留任何内容。</string>
+    <string name="settings_experiments">实验功能</string>
+    <string name="settings_color_gate">相似照片的颜色检查</string>
+    <string name="settings_color_gate_hint">归组相似照片时同时比较颜色。误匹配更少，但同一张照片经过大幅调色的副本可能会被漏掉。</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_version">版本 %1$s</string>
+    <string name="settings_privacy">所有扫描都在你的设备上进行，不会上传任何内容。</string>
+    <string name="settings_source_code">源代码</string>
+    <string name="settings_source_code_desc">基于 GPL-3.0-or-later 的自由软件</string>
+    <string name="settings_licenses">开源许可证</string>
+    <string name="settings_licenses_desc">Sieva 由哪些组件构成，以及适用的条款</string>
+    <string name="licenses_app_body">Sieva 是自由软件：你可以依据 GNU General Public License 第 3 版或（由你选择）任何更高版本的条款，重新分发和修改它。本软件不提供任何担保。</string>
+    <string name="licenses_read_gpl">阅读 GPL</string>
+    <string name="licenses_intro">Sieva 包含以下开源组件，并依照其各自许可证的条款使用。</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">MIT 和 ISC 许可证</string>
+    <string name="licenses_read">阅读许可证</string>
+
+    <string name="albums_title">选择相册</string>
+    <string name="albums_mode_include">仅这些</string>
+    <string name="albums_mode_exclude">排除这些</string>
+    <plurals name="albums_count">
+        <item quantity="other">%1$d 张照片</item>
+    </plurals>
+    <string name="albums_empty">未找到相册</string>
+    <string name="albums_done">完成</string>
+    <string name="albums_clear">重置</string>
+
+    <string name="permission_title">Sieva 需要访问你的照片</string>
+    <string name="permission_body">为了找出重复照片，Sieva 会读取图库中的图片。它不会上传任何内容，所有扫描都在你的设备上进行。</string>
+    <string name="permission_grant">允许访问</string>
+    <string name="permission_settings">打开设置</string>
+    <string name="permission_partial_notice">Sieva 只能看到你选择的照片。允许访问所有照片，才能完整扫描并准确比对原图。</string>
+    <string name="permission_allow_all">允许访问所有照片</string>
+    <string name="permission_select_more">选择更多照片</string>
+
+    <string name="scanning_title">正在扫描…</string>
+    <string name="scanning_phase_scanning">正在收集照片</string>
+    <string name="scanning_phase_hashing">正在读取内容</string>
+    <string name="scanning_phase_comparing">正在比较图片</string>
+    <string name="scanning_phase_verifying">正在核对匹配</string>
+    <string name="scanning_phase_done">完成</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">停止</string>
+    <string name="scan_error_title">扫描失败</string>
+    <string name="scan_error_text">读取图库时出错。请重试。</string>
+
+    <string name="results_title">重复照片</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="other">%1$d 组</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="other">重复 %1$d 张</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="other">%1$d 个文件无法读取</item>
+    </plurals>
+    <string name="skipped_show">查看文件</string>
+    <string name="skipped_title">无法读取的文件</string>
+    <string name="skipped_body">这些文件未纳入结果。文件可能已损坏、仍在从云端下载，或采用此设备无法解码的格式。</string>
+    <string name="skipped_copy">复制列表</string>
+    <string name="skipped_copied">已复制</string>
+    <string name="results_empty_title">未找到重复照片</string>
+    <string name="results_empty_body">图库很干净，没有需要删除的内容。</string>
+    <string name="results_rescan">重新扫描</string>
+    <string name="results_bulk_title">快捷操作</string>
+    <string name="bulk_keep_newest">每组保留最新的</string>
+    <string name="bulk_keep_oldest">每组保留最早的</string>
+
+    <string name="match_exact">完全相同</string>
+    <string name="match_pixels">图像相同</string>
+    <string name="match_similar">%1$d%% 相似</string>
+    <string name="tile_keep">保留</string>
+    <string name="tile_delete">删除</string>
+    <string name="tile_not_duplicate">不是重复项</string>
+    <plurals name="group_count">
+        <item quantity="other">%1$d 张</item>
+    </plurals>
+    <string name="group_actions_title">此组操作</string>
+    <string name="group_keep_newest">保留最新的</string>
+    <string name="group_keep_oldest">保留最早的</string>
+    <string name="group_hide">隐藏此组</string>
+
+    <string name="select_all_duplicates">选择最佳之外的全部</string>
+    <string name="clear_selection">清除</string>
+    <plurals name="selected_summary">
+        <item quantity="other">已选 %1$d 张 · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">移到回收站</string>
+    <string name="delete_mode_permanent">永久删除</string>
+    <string name="delete_action">删除所选</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="other">删除 %1$d 张照片？</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="other">%1$d 张照片（%2$s）将移到回收站，30 天内可以恢复。</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="other">%1$d 张照片（%2$s）将被永久删除，此操作无法撤销。</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="other">%1$d 组将被整组删除，这些照片不会留下任何副本。</item>
+    </plurals>
+    <string name="delete_failed">系统无法开始删除。请重试。</string>
+    <string name="tile_marked_for_deletion">已标记为删除</string>
+
+    <string name="viewer_difference">差异</string>
+    <string name="viewer_difference_hint">暗处相同，亮处不同。</string>
+    <string name="viewer_difference_failed">无法加载用于对比的照片。</string>
+    <string name="viewer_fit">适应屏幕</string>
+    <string name="viewer_vs_best">与最佳对比</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">组内最佳</string>
+    <string name="viewer_mark_delete">标记为删除</string>
+    <string name="viewer_delete_best">删除最佳副本</string>
+    <string name="viewer_unmark">保留此副本</string>
+    <string name="viewer_favorite">已收藏</string>
+
+    <string name="notif_channel_progress_name">扫描进度</string>
+    <string name="notif_channel_result_name">扫描结果</string>
+    <string name="notif_scanning_title">正在查找重复照片</string>
+    <string name="notif_done_title">扫描完成</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">未找到重复照片</string>
+
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确认</string>
+    <string name="action_back">返回</string>
+    <string name="action_open">打开</string>
+    <string name="action_more">更多</string>
+    <string name="action_retry">重试</string>
+</resources>

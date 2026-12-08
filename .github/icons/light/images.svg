@@ -1,0 +1,18 @@
+<!-- @license lucide (from icons-lucide-android 2.2.1) - ISC -->
+<svg
+  class="lucide lucide-images"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#1f2328"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m22,11l-1.296,-1.296a2.4,2.4 0 0,0 -3.408,0L11,16" />
+  <path d="M4,8a2,2 0 0,0 -2,2v10a2,2 0 0,0 2,2h10a2,2 0 0,0 2,-2" />
+  <path d="M14,7A1,1 0 0,1 13,8A1,1 0 0,1 12,7A1,1 0 0,1 14,7Z" />
+  <path d="M10,2H20A2,2 0 0,1 22,4V14A2,2 0 0,1 20,16H10A2,2 0 0,1 8,14V4A2,2 0 0,1 10,2Z" />
+</svg>

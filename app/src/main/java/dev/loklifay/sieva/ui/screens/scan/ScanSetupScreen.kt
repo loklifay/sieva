@@ -1,0 +1,620 @@
+package dev.loklifay.sieva.ui.screens.scan
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.animation.AnimatedVisibility
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.composables.icons.lucide.R as LucideR
+import dev.loklifay.sieva.R
+import dev.loklifay.sieva.ui.components.rememberFullSheetState
+import dev.loklifay.sieva.engine.model.AlbumSelection
+import dev.loklifay.sieva.engine.model.GalleryAlbum
+import dev.loklifay.sieva.engine.model.HashMethod
+import dev.loklifay.sieva.engine.model.ScanSettings
+import dev.loklifay.sieva.scan.ScanState
+import dev.loklifay.sieva.ui.components.OptionCard
+import dev.loklifay.sieva.ui.components.Panel
+import dev.loklifay.sieva.ui.components.PanelDivider
+import dev.loklifay.sieva.ui.components.PanelIconSize
+import dev.loklifay.sieva.ui.components.RadioMark
+import dev.loklifay.sieva.ui.components.RulerSettingsTile
+import dev.loklifay.sieva.ui.components.SlidingSegmentedControl
+import dev.loklifay.sieva.ui.components.PanelChevron
+import dev.loklifay.sieva.ui.theme.Radius
+import dev.loklifay.sieva.ui.theme.Spacing
+import dev.loklifay.sieva.ui.theme.sieva
+import dev.loklifay.sieva.util.GalleryAccess
+import dev.loklifay.sieva.util.GalleryPermission
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ScanSetupScreen(
+    onStart: () -> Unit,
+    onShowProgress: () -> Unit,
+    onOpenSettings: () -> Unit,
+    viewModel: ScanSetupViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    var access by remember { mutableStateOf(GalleryPermission.access(context)) }
+    var showAlbumSheet by remember { mutableStateOf(false) }
+    var showMethodSheet by remember { mutableStateOf(false) }
+
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { access = GalleryPermission.access(context) }
+
+    // Notification permission (Android 13+) is optional: a denial only means no notification.
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+    fun requestNotificationsIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) access = GalleryPermission.access(context)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val loadedSettings by viewModel.settings.collectAsStateWithLifecycle()
+    val scanState by viewModel.scanState.collectAsStateWithLifecycle()
+    val scanRunning = scanState is ScanState.Scanning
+    val focusManager = LocalFocusManager.current
+
+    val openAppSettings = {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+                .imePadding()
+                .padding(horizontal = Spacing.lg),
+        ) {
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            ) {
+                Spacer(Modifier.height(Spacing.lg))
+                Header(onOpenSettings = onOpenSettings)
+                Spacer(Modifier.height(Spacing.xl))
+
+                when (access) {
+                    GalleryAccess.NONE -> PermissionGate(
+                        onGrant = { launcher.launch(GalleryPermission.required()) },
+                        onSettings = openAppSettings,
+                    )
+                    else -> {
+                        if (access == GalleryAccess.PARTIAL) {
+                            PartialNotice(
+                                onAllowAll = openAppSettings,
+                                onSelectMore = { launcher.launch(GalleryPermission.required()) },
+                            )
+                            Spacer(Modifier.height(Spacing.lg))
+                        }
+                        loadedSettings?.let { settings ->
+                        ScanForm(
+                            settings = settings,
+                            onOpenMethod = { showMethodSheet = true },
+                            onThreshold = viewModel::setThreshold,
+                            onMinSize = viewModel::setMinFileSize,
+                            onOpenAlbums = { showAlbumSheet = true },
+                        )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(Spacing.lg))
+            }
+
+            if (access != GalleryAccess.NONE) {
+                Spacer(Modifier.height(Spacing.md))
+                Button(
+                    enabled = scanRunning || loadedSettings != null,
+                    onClick = {
+                        if (scanRunning) {
+                            onShowProgress()
+                        } else {
+                            // Drops focus first so a number still being typed is committed before the scan reads it.
+                            focusManager.clearFocus(force = true)
+                            requestNotificationsIfNeeded()
+                            viewModel.start()
+                            onStart()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(Radius.xl),
+                ) {
+                    Icon(
+                        painterResource(LucideR.drawable.lucide_ic_scan_search),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.size(Spacing.sm))
+                    Text(
+                        stringResource(if (scanRunning) R.string.scan_show_progress else R.string.scan_start),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                Spacer(Modifier.height(Spacing.md))
+            }
+        }
+    }
+
+    val settings = loadedSettings ?: return
+
+    if (showMethodSheet) {
+        MethodSheet(
+            selected = settings.method,
+            onSelect = viewModel::setMethod,
+            onDismiss = { showMethodSheet = false },
+        )
+    }
+
+    if (showAlbumSheet) {
+        val albums by viewModel.albums.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { viewModel.loadAlbums() }
+        ModalBottomSheet(
+            onDismissRequest = { showAlbumSheet = false },
+            sheetState = rememberFullSheetState(),
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            AlbumSheet(
+                albums = albums,
+                selection = settings.albums,
+                onMode = viewModel::setAlbumMode,
+                onToggle = viewModel::toggleBucket,
+                onClear = viewModel::clearAlbums,
+                onDone = { showAlbumSheet = false },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Header(onOpenSettings: () -> Unit) {
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Sieva",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.sieva.textMuted,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    painterResource(LucideR.drawable.lucide_ic_settings),
+                    contentDescription = stringResource(R.string.settings_title),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.scan_title),
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.padding(top = Spacing.lg),
+        )
+        Text(
+            stringResource(R.string.scan_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.sieva.textMuted,
+            modifier = Modifier.padding(top = Spacing.sm),
+        )
+    }
+}
+
+/** Every parameter in one card: rows that open a sheet, the threshold ruler and the size wheels inline. */
+@Composable
+private fun ScanForm(
+    settings: ScanSettings,
+    onOpenMethod: () -> Unit,
+    onThreshold: (Int) -> Unit,
+    onMinSize: (Long) -> Unit,
+    onOpenAlbums: () -> Unit,
+) {
+    val resources = LocalContext.current.resources
+    Panel {
+        ValueRow(
+            iconRes = settings.method.iconRes(),
+            title = stringResource(R.string.scan_method),
+            value = stringResource(settings.method.titleRes()),
+            onClick = onOpenMethod,
+        )
+        AnimatedVisibility(visible = settings.method != HashMethod.EXACT) {
+            Column {
+                PanelDivider()
+                RulerSettingsTile(
+                    title = stringResource(R.string.scan_threshold),
+                    iconRes = LucideR.drawable.lucide_ic_sliders_horizontal,
+                    range = ScanSettings.MIN_THRESHOLD..ScanSettings.MAX_THRESHOLD,
+                    value = settings.similarityThreshold,
+                    onValueChange = onThreshold,
+                    valueText = { resources.getString(R.string.scan_threshold_value, it) },
+                    majorEvery = THRESHOLD_MAJOR,
+                    modifier = Modifier.padding(
+                        start = Spacing.lg,
+                        end = Spacing.lg,
+                        top = Spacing.md,
+                        bottom = Spacing.sm,
+                    ),
+                )
+            }
+        }
+        PanelDivider()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.lg, end = Spacing.md, top = Spacing.xs, bottom = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painterResource(LucideR.drawable.lucide_ic_scale),
+                contentDescription = null,
+                tint = MaterialTheme.sieva.textMuted,
+                modifier = Modifier.size(PanelIconSize),
+            )
+            Spacer(Modifier.size(Spacing.md))
+            Text(
+                stringResource(R.string.scan_min_size),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.size(Spacing.md))
+            MinSizePicker(bytes = settings.minFileSizeBytes, onChange = onMinSize)
+        }
+        PanelDivider()
+        ValueRow(
+            iconRes = LucideR.drawable.lucide_ic_folder,
+            title = stringResource(R.string.scan_albums),
+            value = albumSummary(settings.albums),
+            onClick = onOpenAlbums,
+        )
+    }
+}
+
+@Composable
+private fun albumSummary(selection: AlbumSelection): String = when {
+    !selection.isActive -> stringResource(R.string.scan_albums_all)
+    selection.mode == AlbumSelection.Mode.EXCLUDE ->
+        pluralStringResource(R.plurals.scan_albums_excluded, selection.buckets.size, selection.buckets.size)
+    else -> pluralStringResource(R.plurals.scan_albums_included, selection.buckets.size, selection.buckets.size)
+}
+
+/** A row of the parameters card: the parameter's name small, its value below, a chevron to change it. */
+@Composable
+private fun ValueRow(iconRes: Int, title: String, value: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.lg, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.sieva.textMuted,
+            modifier = Modifier.size(PanelIconSize),
+        )
+        Spacer(Modifier.size(Spacing.md))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.sieva.textMuted)
+            Text(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 2.dp))
+        }
+        PanelChevron()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MethodSheet(selected: HashMethod, onSelect: (HashMethod) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberFullSheetState(),
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .selectableGroup()
+                .padding(horizontal = Spacing.lg)
+                .padding(bottom = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Text(
+                stringResource(R.string.scan_method),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = Spacing.xxs, bottom = Spacing.xs),
+            )
+            HashMethod.entries.forEach { method ->
+                OptionCard(
+                    title = stringResource(method.titleRes()),
+                    hint = stringResource(method.hintRes()),
+                    selected = method == selected,
+                    leadingIconRes = method.iconRes(),
+                    onClick = {
+                        onSelect(method)
+                        onDismiss()
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlbumSheet(
+    albums: List<GalleryAlbum>?,
+    selection: AlbumSelection,
+    onMode: (AlbumSelection.Mode) -> Unit,
+    onToggle: (String) -> Unit,
+    onClear: () -> Unit,
+    onDone: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).padding(bottom = Spacing.lg)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.albums_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f),
+            )
+            if (selection.isActive) {
+                TextButton(onClick = onClear) { Text(stringResource(R.string.albums_clear)) }
+            }
+        }
+        Spacer(Modifier.height(Spacing.md))
+        SlidingSegmentedControl(
+            options = listOf(
+                stringResource(R.string.albums_mode_include),
+                stringResource(R.string.albums_mode_exclude),
+            ),
+            selectedIndex = if (selection.mode == AlbumSelection.Mode.EXCLUDE) 1 else 0,
+            onSelect = { onMode(if (it == 0) AlbumSelection.Mode.INCLUDE else AlbumSelection.Mode.EXCLUDE) },
+            enabled = selection.buckets.isNotEmpty(),
+        )
+        Spacer(Modifier.height(Spacing.md))
+        AlbumList(albums = albums, selection = selection, onToggle = onToggle)
+        Spacer(Modifier.height(Spacing.md))
+        Button(
+            onClick = onDone,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(Radius.xl),
+        ) {
+            Text(stringResource(R.string.albums_done), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun AlbumList(albums: List<GalleryAlbum>?, selection: AlbumSelection, onToggle: (String) -> Unit) {
+    when {
+        albums == null -> Box(
+            Modifier.fillMaxWidth().padding(Spacing.xxl),
+            contentAlignment = Alignment.Center,
+        ) { CircularProgressIndicator() }
+        albums.isEmpty() -> Text(
+            stringResource(R.string.albums_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.sieva.textMuted,
+            modifier = Modifier.padding(vertical = Spacing.lg),
+        )
+        else -> LazyColumn(
+            modifier = Modifier.height(360.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            items(albums, key = { it.name }) { album ->
+                AlbumItem(
+                    album = album,
+                    selected = album.name in selection.buckets,
+                    onClick = { onToggle(album.name) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlbumItem(album: GalleryAlbum, selected: Boolean, onClick: () -> Unit) {
+    val sieva = MaterialTheme.sieva
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.lg))
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+            .padding(vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model = album.coverUri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(Radius.md))
+                .background(sieva.surfaceSunken),
+        )
+        Spacer(Modifier.size(Spacing.md))
+        Column(Modifier.weight(1f)) {
+            Text(
+                album.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                pluralStringResource(R.plurals.albums_count, album.count, album.count),
+                style = MaterialTheme.typography.labelSmall,
+                color = sieva.textMuted,
+            )
+        }
+        RadioMark(selected)
+    }
+}
+
+@Composable
+private fun PermissionGate(onGrant: () -> Unit, onSettings: () -> Unit) {
+    Column {
+        Text(stringResource(R.string.permission_title), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.permission_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.sieva.textMuted,
+            modifier = Modifier.padding(top = Spacing.sm),
+        )
+        Spacer(Modifier.height(Spacing.xl))
+        Button(
+            onClick = onGrant,
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(Radius.xl),
+        ) {
+            Text(stringResource(R.string.permission_grant), style = MaterialTheme.typography.labelLarge)
+        }
+        Spacer(Modifier.height(Spacing.sm))
+        OutlinedButton(
+            onClick = onSettings,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = RoundedCornerShape(Radius.xl),
+        ) {
+            Text(stringResource(R.string.permission_settings))
+        }
+    }
+}
+
+@Composable
+private fun PartialNotice(onAllowAll: () -> Unit, onSelectMore: () -> Unit) {
+    val sieva = MaterialTheme.sieva
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.lg))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, sieva.warning, RoundedCornerShape(Radius.lg))
+            .padding(Spacing.md),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(LucideR.drawable.lucide_ic_image_off), contentDescription = null, tint = sieva.warning)
+            Spacer(Modifier.size(Spacing.md))
+            Text(
+                stringResource(R.string.permission_partial_notice),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(Spacing.sm))
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Text(
+                stringResource(R.string.permission_allow_all),
+                style = MaterialTheme.typography.labelLarge,
+                color = sieva.warning,
+                modifier = Modifier.clip(RoundedCornerShape(Radius.sm)).clickable(onClick = onAllowAll),
+            )
+            Text(
+                stringResource(R.string.permission_select_more),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.sieva.textMuted,
+                modifier = Modifier.clip(RoundedCornerShape(Radius.sm)).clickable(onClick = onSelectMore),
+            )
+        }
+    }
+}
+
+private fun HashMethod.titleRes(): Int = when (this) {
+    HashMethod.EXACT -> R.string.scan_method_exact
+    HashMethod.PERCEPTUAL -> R.string.scan_method_perceptual
+    HashMethod.BOTH -> R.string.scan_method_both
+}
+
+private fun HashMethod.iconRes(): Int = when (this) {
+    HashMethod.EXACT -> LucideR.drawable.lucide_ic_copy_check
+    HashMethod.PERCEPTUAL -> LucideR.drawable.lucide_ic_scan_search
+    HashMethod.BOTH -> LucideR.drawable.lucide_ic_layers
+}
+
+private fun HashMethod.hintRes(): Int = when (this) {
+    HashMethod.EXACT -> R.string.scan_method_exact_hint
+    HashMethod.PERCEPTUAL -> R.string.scan_method_perceptual_hint
+    HashMethod.BOTH -> R.string.scan_method_both_hint
+}
+
+private const val THRESHOLD_MAJOR = 10

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/loklifay/sieva/security/advisories/new
+    about: Report it privately, never in a public issue.
+  - name: Idea
+    url: https://github.com/loklifay/sieva/discussions/new?category=ideas
+    about: Something Sieva could do, or do better.
+  - name: Question
+    url: https://github.com/loklifay/sieva/discussions/new?category=q-a
+    about: How to do something, or whether Sieva can.

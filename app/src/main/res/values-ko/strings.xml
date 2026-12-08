@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sieva · 중복 사진</string>
+
+    <string name="scan_title">중복 찾기</string>
+    <string name="scan_subtitle">갤러리에서 똑같은 사진과 비슷한 사진을 찾습니다.</string>
+    <string name="scan_method">찾을 대상</string>
+    <string name="scan_method_exact">동일한 사진만</string>
+    <string name="scan_method_perceptual">유사한 사진만</string>
+    <string name="scan_method_both">동일 및 유사 사진</string>
+    <string name="scan_method_exact_hint">바이트 단위로 같은 사본: 이름 변경, 재저장, 재다운로드 등.</string>
+    <string name="scan_method_perceptual_hint">눈으로 보기에 비슷한 사진: 편집, 크기 조정, 재압축 등.</string>
+    <string name="scan_method_both_hint">먼저 동일한 사진을 찾고, 나머지에서 유사한 사진을 찾습니다.</string>
+    <string name="scan_params">매개변수</string>
+    <string name="scan_threshold">유사도</string>
+    <string name="scan_threshold_value">%1$d%%</string>
+    <string name="scan_threshold_hint">높을수록 엄격해져 더 가까운 사진만 일치합니다.</string>
+    <string name="scan_min_size">이보다 작은 파일 제외</string>
+    <string name="scan_unit_kb">KB</string>
+    <string name="scan_unit_mb">MB</string>
+    <string name="scan_min_size_type">크기 입력</string>
+    <string name="scan_albums">앨범</string>
+    <string name="scan_albums_all">모든 앨범</string>
+    <plurals name="scan_albums_included">
+        <item quantity="other">%1$d개 선택됨</item>
+    </plurals>
+    <plurals name="scan_albums_excluded">
+        <item quantity="other">%1$d개 제외 전체</item>
+    </plurals>
+    <string name="scan_start">갤러리 스캔</string>
+    <string name="scan_show_progress">진행 상황 보기</string>
+
+    <string name="settings_title">설정</string>
+    <string name="settings_appearance">모양</string>
+    <string name="settings_theme">테마</string>
+    <string name="settings_theme_system">시스템 설정</string>
+    <string name="settings_theme_light">밝게</string>
+    <string name="settings_theme_dark">어둡게</string>
+    <string name="app_icon_title">앱 아이콘</string>
+    <string name="app_icon_light">밝은 색</string>
+    <string name="app_icon_dark">어두운 색</string>
+    <string name="settings_language">언어</string>
+    <string name="settings_language_system">시스템 언어</string>
+    <string name="settings_scanning">스캔</string>
+    <string name="settings_cache">해시 캐시</string>
+    <string name="settings_cache_hint">바뀌지 않은 파일의 해시를 다시 사용해 반복 스캔을 빠르게 합니다. 끄면 디스크에 아무것도 남기지 않습니다.</string>
+    <string name="settings_experiments">실험 기능</string>
+    <string name="settings_color_gate">유사 사진 색상 확인</string>
+    <string name="settings_color_gate_hint">유사한 사진을 묶을 때 색상도 비교합니다. 잘못된 일치는 줄지만, 같은 장면의 색을 크게 바꾼 사본은 놓칠 수 있습니다.</string>
+    <string name="settings_about">앱 정보</string>
+    <string name="settings_version">버전 %1$s</string>
+    <string name="settings_privacy">모든 스캔은 기기에서 실행됩니다. 아무것도 업로드하지 않습니다.</string>
+    <string name="settings_source_code">소스 코드</string>
+    <string name="settings_source_code_desc">GPL-3.0-or-later 자유 소프트웨어</string>
+    <string name="settings_licenses">오픈소스 라이선스</string>
+    <string name="settings_licenses_desc">Sieva를 이루는 구성 요소와 그 조건</string>
+    <string name="licenses_app_body">Sieva는 자유 소프트웨어입니다. GNU General Public License 버전 3 또는 (선택에 따라) 그 이후 버전의 조건에 따라 재배포하고 수정할 수 있습니다. 어떠한 보증도 제공하지 않습니다.</string>
+    <string name="licenses_read_gpl">GPL 읽기</string>
+    <string name="licenses_intro">Sieva에는 아래 오픈소스 구성 요소가 각 라이선스의 조건에 따라 포함되어 있습니다.</string>
+    <string name="licenses_apache">Apache License 2.0</string>
+    <string name="licenses_mit_isc">MIT 및 ISC 라이선스</string>
+    <string name="licenses_read">라이선스 읽기</string>
+
+    <string name="albums_title">앨범 선택</string>
+    <string name="albums_mode_include">선택한 것만</string>
+    <string name="albums_mode_exclude">선택한 것 제외</string>
+    <plurals name="albums_count">
+        <item quantity="other">사진 %1$d장</item>
+    </plurals>
+    <string name="albums_empty">앨범이 없습니다</string>
+    <string name="albums_done">완료</string>
+    <string name="albums_clear">초기화</string>
+
+    <string name="permission_title">Sieva에 사진 접근 권한이 필요합니다</string>
+    <string name="permission_body">중복을 찾기 위해 Sieva가 갤러리의 이미지를 읽습니다. 아무것도 업로드하지 않으며, 모든 스캔은 기기에서 이루어집니다.</string>
+    <string name="permission_grant">접근 허용</string>
+    <string name="permission_settings">설정 열기</string>
+    <string name="permission_partial_notice">Sieva는 선택한 사진만 볼 수 있습니다. 전체 스캔과 원본의 정확한 비교를 위해 모든 사진에 대한 접근을 허용하세요.</string>
+    <string name="permission_allow_all">모든 사진 허용</string>
+    <string name="permission_select_more">사진 더 선택</string>
+
+    <string name="scanning_title">스캔 중…</string>
+    <string name="scanning_phase_scanning">사진 수집 중</string>
+    <string name="scanning_phase_hashing">내용 읽는 중</string>
+    <string name="scanning_phase_comparing">이미지 비교 중</string>
+    <string name="scanning_phase_verifying">일치 항목 확인 중</string>
+    <string name="scanning_phase_done">완료</string>
+    <string name="scanning_count">%1$d / %2$d</string>
+    <string name="scanning_cancel">중지</string>
+    <string name="scan_error_title">스캔 실패</string>
+    <string name="scan_error_text">갤러리를 읽는 중에 문제가 발생했습니다. 다시 시도하세요.</string>
+
+    <string name="results_title">중복 사진</string>
+    <string name="results_summary">%1$s · %2$s · %3$s</string>
+    <plurals name="results_groups">
+        <item quantity="other">그룹 %1$d개</item>
+    </plurals>
+    <plurals name="results_duplicates">
+        <item quantity="other">중복 %1$d장</item>
+    </plurals>
+    <plurals name="results_skipped">
+        <item quantity="other">파일 %1$d개를 읽을 수 없습니다</item>
+    </plurals>
+    <string name="skipped_show">파일 보기</string>
+    <string name="skipped_title">읽을 수 없는 파일</string>
+    <string name="skipped_body">이 파일들은 결과에서 제외됩니다. 파일이 손상되었거나, 아직 클라우드에서 다운로드 중이거나, 이 기기에서 디코딩할 수 없는 형식일 수 있습니다.</string>
+    <string name="skipped_copy">목록 복사</string>
+    <string name="skipped_copied">복사했습니다</string>
+    <string name="results_empty_title">중복 사진이 없습니다</string>
+    <string name="results_empty_body">갤러리가 깨끗합니다. 삭제할 것이 없습니다.</string>
+    <string name="results_rescan">다시 스캔</string>
+    <string name="results_bulk_title">빠른 작업</string>
+    <string name="bulk_keep_newest">모든 그룹에서 최신 사진 남기기</string>
+    <string name="bulk_keep_oldest">모든 그룹에서 가장 오래된 사진 남기기</string>
+
+    <string name="match_exact">동일</string>
+    <string name="match_pixels">같은 이미지</string>
+    <string name="match_similar">%1$d%% 유사</string>
+    <string name="tile_keep">남기기</string>
+    <string name="tile_delete">삭제</string>
+    <string name="tile_not_duplicate">중복 아님</string>
+    <plurals name="group_count">
+        <item quantity="other">%1$d장</item>
+    </plurals>
+    <string name="group_actions_title">그룹 작업</string>
+    <string name="group_keep_newest">최신 사진 남기기</string>
+    <string name="group_keep_oldest">가장 오래된 사진 남기기</string>
+    <string name="group_hide">이 그룹 숨기기</string>
+
+    <string name="select_all_duplicates">최상 사본 외 모두 선택</string>
+    <string name="clear_selection">선택 해제</string>
+    <plurals name="selected_summary">
+        <item quantity="other">%1$d장 선택됨 · %2$s</item>
+    </plurals>
+    <string name="delete_mode_trash">휴지통으로 이동</string>
+    <string name="delete_mode_permanent">영구 삭제</string>
+    <string name="delete_action">선택 항목 삭제</string>
+    <plurals name="delete_confirm_title">
+        <item quantity="other">사진 %1$d장을 삭제할까요?</item>
+    </plurals>
+    <plurals name="delete_confirm_trash">
+        <item quantity="other">사진 %1$d장(%2$s)을 휴지통으로 이동합니다. 30일 동안 복원할 수 있습니다.</item>
+    </plurals>
+    <plurals name="delete_confirm_permanent">
+        <item quantity="other">사진 %1$d장(%2$s)을 영구 삭제합니다. 이 작업은 되돌릴 수 없습니다.</item>
+    </plurals>
+    <plurals name="delete_confirm_wipe">
+        <item quantity="other">그룹 %1$d개가 통째로 삭제되어 해당 사진의 사본이 하나도 남지 않습니다.</item>
+    </plurals>
+    <string name="delete_failed">시스템에서 삭제를 시작하지 못했습니다. 다시 시도하세요.</string>
+    <string name="tile_marked_for_deletion">삭제 표시됨</string>
+
+    <string name="viewer_difference">차이</string>
+    <string name="viewer_difference_hint">어두운 부분은 같고, 밝은 부분은 다릅니다.</string>
+    <string name="viewer_difference_failed">비교할 사진을 불러오지 못했습니다.</string>
+    <string name="viewer_fit">화면에 맞춤</string>
+    <string name="viewer_vs_best">최상 사본과 비교</string>
+    <string name="viewer_resolution">%1$d × %2$d</string>
+    <string name="viewer_this_is_best">그룹 내 최상</string>
+    <string name="viewer_mark_delete">삭제 표시</string>
+    <string name="viewer_delete_best">최상 사본 삭제</string>
+    <string name="viewer_unmark">이 사본 남기기</string>
+    <string name="viewer_favorite">즐겨찾기에 있음</string>
+
+    <string name="notif_channel_progress_name">스캔 진행 상황</string>
+    <string name="notif_channel_result_name">스캔 결과</string>
+    <string name="notif_scanning_title">중복 찾는 중</string>
+    <string name="notif_done_title">스캔 완료</string>
+    <string name="notif_done_text">%1$s · %2$s</string>
+    <string name="notif_done_none">중복 사진이 없습니다</string>
+
+    <string name="action_cancel">취소</string>
+    <string name="action_confirm">확인</string>
+    <string name="action_back">뒤로</string>
+    <string name="action_open">열기</string>
+    <string name="action_more">더보기</string>
+    <string name="action_retry">다시 시도</string>
+</resources>
