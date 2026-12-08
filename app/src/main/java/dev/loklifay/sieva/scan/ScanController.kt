@@ -198,10 +198,10 @@ class ScanController internal constructor(
         _selected.update { if (imageId in it) it - imageId else it + imageId }
     }
 
-    /** Selects every copy except the best in each group. */
+    /** Selects every copy except the best and the favourites in each group. */
     fun selectAllButBest() {
         _selected.value = currentGroups()
-            .flatMap { group -> group.images.filterNot { it.isBest }.map { it.image.id } }
+            .flatMap { group -> group.images.filterNot { it.isBest || it.image.isFavorite }.map { it.image.id } }
             .toSet()
     }
 

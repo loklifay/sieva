@@ -249,6 +249,27 @@ class ScanControllerTest {
     }
 
     @Test
+    fun `selecting all duplicates skips favourites but a manual toggle still marks them`() = runTest(dispatcher) {
+        val favourites = setOf(2L, 5L, 6L)
+        val groups = arrayOf(group(1, 1, 2, 3, favourites = favourites), group(2, 4, 5, 6, favourites = favourites))
+        withGroups(*groups) { controller ->
+            controller.selectAllButBest()
+            assertEquals(setOf(3L), controller.selected.value)
+
+            controller.toggle(2)
+            assertEquals(setOf(2L, 3L), controller.selected.value)
+        }
+    }
+
+    @Test
+    fun `selecting all duplicates leaves a group of favourites unmarked`() = runTest(dispatcher) {
+        withGroups(group(1, 1, 2, favourites = setOf(1L, 2L)), group(2, 3, 4)) { controller ->
+            controller.selectAllButBest()
+            assertEquals(setOf(4L), controller.selected.value)
+        }
+    }
+
+    @Test
     fun `splitting a copy out of a pair also clears its partner's selection`() = runTest(dispatcher) {
         withGroups(group(1, 1, 2, similar = true), group(2, 3, 4)) { controller ->
             controller.toggle(2)
@@ -314,10 +335,16 @@ class ScanControllerTest {
         }
     }
 
-    private fun group(id: Int, vararg ids: Long, similar: Boolean = false) = DuplicateGroup(
+    private fun group(
+        id: Int,
+        vararg ids: Long,
+        similar: Boolean = false,
+        favourites: Set<Long> = emptySet(),
+    ) = DuplicateGroup(
         id = id,
         images = ids.mapIndexed { index, imageId ->
-            DuplicateImage(image(imageId).copy(dateModifiedSeconds = imageId), isBest = index == 0)
+            val image = image(imageId).copy(dateModifiedSeconds = imageId, isFavorite = imageId in favourites)
+            DuplicateImage(image, isBest = index == 0)
         },
         matchKind = if (similar) MatchKind.SIMILAR else MatchKind.EXACT,
         similarityPercent = 100,

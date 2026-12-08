@@ -104,6 +104,7 @@ fun DuplicateTile(
     val status = listOfNotNull(
         stringResource(R.string.tile_marked_for_deletion).takeIf { selected },
         stringResource(R.string.viewer_this_is_best).takeIf { item.isBest },
+        stringResource(R.string.viewer_favorite).takeIf { item.image.isFavorite },
     ).joinToString(", ")
 
     Column(modifier) {
@@ -132,6 +133,21 @@ fun DuplicateTile(
                 isBest = item.isBest,
                 modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.xs),
             )
+
+            if (item.image.isFavorite) {
+                Icon(
+                    painterResource(LucideR.drawable.lucide_ic_star),
+                    contentDescription = null,
+                    tint = sieva.warning,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(Spacing.xs)
+                        .clip(RoundedCornerShape(Radius.pill))
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .padding(4.dp)
+                        .size(14.dp),
+                )
+            }
 
             Icon(
                 painterResource(LucideR.drawable.lucide_ic_maximize_2),
