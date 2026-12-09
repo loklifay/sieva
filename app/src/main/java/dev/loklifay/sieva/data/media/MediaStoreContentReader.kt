@@ -14,6 +14,7 @@ import dev.loklifay.sieva.engine.PerceptualHasher
 import dev.loklifay.sieva.engine.XxHash64
 import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.util.SievaLog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -75,18 +76,16 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
         }.onFailure { SievaLog.w("pixelDigest failed for ${image.displayName}", it) }.getOrNull()
     }
 
-    private fun hashStream(uri: Uri): String? = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            val hasher = XxHash64()
-            val buffer = ByteArray(STREAM_BUFFER)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                hasher.update(buffer, 0, read)
-            }
-            hasher.digestHex()
-        }
-    }.getOrNull()
+    // Boundary: one unreadable file must not fail the scan.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun hashStream(uri: Uri): String? = try {
+        context.contentResolver.openInputStream(uri)?.use { XxHash64().update(it).digestHex() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        SievaLog.d("hashStream failed for $uri: $e")
+        null
+    }
 
     private fun originalUri(uriString: String): Uri {
         val uri = Uri.parse(uriString)
@@ -230,7 +229,6 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
 
     private companion object {
         const val GIF_MIME = "image/gif"
-        const val STREAM_BUFFER = 256 * 1024
         const val DECODE_TARGET = 64
         const val HIST_SIDE = 16
         const val PIXEL_CAP = 4_000_000L

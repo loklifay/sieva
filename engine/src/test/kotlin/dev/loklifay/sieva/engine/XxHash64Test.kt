@@ -3,7 +3,14 @@ package dev.loklifay.sieva.engine
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 import kotlin.random.Random
 
 class XxHash64Test {
@@ -100,5 +107,34 @@ class XxHash64Test {
         val hex = XxHash64().update(byteArrayOf(0)).digestHex()
         assertEquals(16, hex.length)
         assertEquals(hex, hex.lowercase())
+    }
+
+    @Test
+    fun `hashing a stream matches hashing its bytes for any buffer size`() = runTest {
+        val data = Random(3).nextBytes(10_000)
+        for (buffer in listOf(1, 31, 32, 4_096, 100_000)) {
+            val streamed = XxHash64().update(ByteArrayInputStream(data), buffer).digest()
+            assertEquals(XxHash64.hash(data), streamed, "buffer $buffer")
+        }
+    }
+
+    @Test
+    fun `hashing a stream stops at the next chunk once cancelled`() = runTest {
+        var reads = 0
+        val job = launch {
+            val self = coroutineContext.job
+            val endless = object : InputStream() {
+                override fun read(): Int = 0
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    if (++reads == 3) self.cancel()
+                    return len
+                }
+            }
+            XxHash64().update(endless, bufferSize = 16)
+        }
+        advanceUntilIdle()
+
+        assertTrue(job.isCancelled)
+        assertEquals(3, reads)
     }
 }

@@ -1,5 +1,9 @@
 package dev.loklifay.sieva.engine
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import java.io.InputStream
+
 /**
  * Streaming XXH64 in pure Kotlin. [digest] does not depend on how input is split across [update] calls.
  * Matches the reference with seed 0 (empty input hashes to `0xEF46DB3751D8E999`).
@@ -103,6 +107,17 @@ class XxHash64(private val seed: Long = 0L) {
         return h
     }
 
+    /** Feeds [input] to its end, checking for cancellation before every chunk. */
+    suspend fun update(input: InputStream, bufferSize: Int = DEFAULT_STREAM_BUFFER): XxHash64 {
+        val buffer = ByteArray(bufferSize)
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val read = input.read(buffer)
+            if (read < 0) return this
+            update(buffer, 0, read)
+        }
+    }
+
     /** The digest as a fixed-width 16-char hex string. */
     fun digestHex(): String = HEX.let {
         val value = digest()
@@ -118,6 +133,7 @@ class XxHash64(private val seed: Long = 0L) {
         private const val PRIME4 = -0x7a1435883d4d519dL // 0x85EBCA77C2B2AE63
         private const val PRIME5 = 0x27D4EB2F165667C5L
         private const val BLOCK = 32
+        private const val DEFAULT_STREAM_BUFFER = 256 * 1024
         private val HEX = "0123456789abcdef".toCharArray()
 
         fun hash(data: ByteArray, seed: Long = 0L): Long = XxHash64(seed).update(data).digest()
