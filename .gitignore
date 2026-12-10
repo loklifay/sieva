@@ -25,6 +25,8 @@
 !.github/icons/
 !.github/icons/*/
 !.github/icons/*/*.svg
+!.github/readme/
+!.github/readme/*.svg
 !.github/screenshots/
 !.github/screenshots/*.webp
 

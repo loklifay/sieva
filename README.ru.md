@@ -1,25 +1,18 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/logo-white.png">
-  <img src=".github/logo-black.png" width="128" height="128" alt="Sieva">
-</picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/header-ru-dark.svg"><img src=".github/readme/header-ru-light.svg" width="100%" alt="Sieva. Находит дубликаты фотографий в галерее и помогает оставить лучшую копию."></picture>
 
-# Sieva
+<p>
+<a href="#скачать"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/nav-ru-download-dark.svg"><img src=".github/readme/nav-ru-download-light.svg" height="34" alt="Скачать"></picture></a>
+<a href="#что-умеет"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/nav-ru-sparkles-dark.svg"><img src=".github/readme/nav-ru-sparkles-light.svg" height="34" alt="Возможности"></picture></a>
+<a href="#как-ищутся-дубликаты"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/nav-ru-scan-search-dark.svg"><img src=".github/readme/nav-ru-scan-search-light.svg" height="34" alt="Как это работает"></picture></a>
+<a href="#приватность"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/nav-ru-shield-check-dark.svg"><img src=".github/readme/nav-ru-shield-check-light.svg" height="34" alt="Приватность"></picture></a>
+</p>
 
-**Находит дубликаты фотографий в галерее и помогает оставить лучшую копию.**<br>
-Идентичные файлы, одна и та же картинка в разных файлах и просто похожие кадры. Всё на телефоне.
-
-[![Latest release](https://img.shields.io/github/v/release/loklifay/sieva?style=for-the-badge&labelColor=2f2f36&include_prereleases&label=release&color=8b5cf6)](https://github.com/loklifay/sieva/releases/latest)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-f97316?style=for-the-badge&labelColor=2f2f36)](LICENSE)
-![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?style=for-the-badge&labelColor=2f2f36&logo=android&logoColor=white)
-<br>
-[![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
-
-[**Скачать**](#скачать) · [Возможности](#что-умеет) · [Как это работает](#как-ищутся-дубликаты) · [Приватность](#приватность)
-
-[English](README.md) · **Русский**
+<p>
+<a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/language-en-link-dark.svg"><img src=".github/readme/language-en-link-light.svg" height="34" alt="English"></picture></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/language-ru-current-dark.svg"><img src=".github/readme/language-ru-current-light.svg" height="34" alt="Русский"></picture>
+</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/preview-dark.webp">

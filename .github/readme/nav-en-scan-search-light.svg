@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 157 34" width="157" height="34" role="img" aria-label="How it works">
+<svg x="10" y="7" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b0b0c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3,7V5a2,2 0 0,1 2,-2h2" /><path d="M17,3h2a2,2 0 0,1 2,2v2" /><path d="M21,17v2a2,2 0 0,1 -2,2h-2" /><path d="M7,21H5a2,2 0 0,1 -2,-2v-2" /><path d="M15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 15,12Z" /><path d="m16,16l-1.9,-1.9" /></svg>
+<text x="34" y="20.5" textLength="113" lengthAdjust="spacing" fill="#0b0b0c" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13">HOW IT WORKS</text>
+<g fill="#0b0b0c"></g>
+</svg>
