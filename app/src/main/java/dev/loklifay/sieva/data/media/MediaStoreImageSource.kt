@@ -2,6 +2,7 @@ package dev.loklifay.sieva.data.media
 
 import android.content.ContentUris
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import dev.loklifay.sieva.engine.GalleryImageSource
@@ -13,11 +14,7 @@ import kotlinx.coroutines.withContext
 /** Lists the gallery's images through MediaStore, applying the minimum size in the query. */
 class MediaStoreImageSource(private val context: Context) : GalleryImageSource {
     override suspend fun images(minSizeBytes: Long): List<GalleryImage> = withContext(Dispatchers.IO) {
-        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-        } else {
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-        }
+        val collection = imagesCollection()
         val projection = arrayOf(
             MediaStore.Images.Media._ID,
             MediaStore.Images.Media.DISPLAY_NAME,
@@ -37,13 +34,8 @@ class MediaStoreImageSource(private val context: Context) : GalleryImageSource {
 
         val results = ArrayList<GalleryImage>()
         // A null cursor means the provider is unavailable. An empty list would make callers prune user state.
-        val cursor = context.contentResolver.query(
-            collection,
-            projection,
-            selection,
-            arguments,
-            "${MediaStore.Images.Media.DATE_MODIFIED} DESC",
-        ) ?: error("MediaStore returned a null cursor for the images query")
+        val cursor = context.contentResolver.query(collection, projection, selection, arguments, null)
+            ?: error("MediaStore returned a null cursor for the images query")
         cursor.use {
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
             val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
@@ -86,19 +78,14 @@ class MediaStoreImageSource(private val context: Context) : GalleryImageSource {
     }
 
     override suspend fun albums(): List<GalleryAlbum> = withContext(Dispatchers.IO) {
-        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-        } else {
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-        }
+        val collection = imagesCollection()
         val projection = arrayOf(
             MediaStore.Images.Media._ID,
             MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
         )
 
         // MediaStore does not support GROUP BY. Rows arrive newest first, so the first id per bucket is the cover.
-        val counts = LinkedHashMap<String, Int>()
-        val covers = HashMap<String, String>()
+        val tallies = LinkedHashMap<String, AlbumTally>()
         val cursor = context.contentResolver.query(
             collection,
             projection,
@@ -111,15 +98,25 @@ class MediaStoreImageSource(private val context: Context) : GalleryImageSource {
             val bucketColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
             while (cursor.moveToNext()) {
                 val bucket = if (cursor.isNull(bucketColumn)) continue else cursor.getString(bucketColumn)
-                counts[bucket] = (counts[bucket] ?: 0) + 1
-                if (bucket !in covers) {
-                    covers[bucket] = ContentUris.withAppendedId(collection, cursor.getLong(idColumn)).toString()
+                val tally = tallies.getOrPut(bucket) {
+                    AlbumTally(ContentUris.withAppendedId(collection, cursor.getLong(idColumn)).toString())
                 }
+                tally.count++
             }
         }
-        counts.entries
-            .map { (name, count) -> GalleryAlbum(name, count, covers[name]) }
+        tallies.entries
+            .map { (name, tally) -> GalleryAlbum(name, tally.count, tally.cover) }
             .sortedByDescending { it.count }
+    }
+
+    private fun imagesCollection(): Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    } else {
+        MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    }
+
+    private class AlbumTally(val cover: String) {
+        var count = 0
     }
 }
 

@@ -5,6 +5,7 @@ import dev.loklifay.sieva.engine.model.GalleryImage
 
 /** The scanner's list of images. */
 interface GalleryImageSource {
+    /** Images of at least [minSizeBytes], in no particular order. */
     suspend fun images(minSizeBytes: Long): List<GalleryImage>
 
     suspend fun albums(): List<GalleryAlbum>
