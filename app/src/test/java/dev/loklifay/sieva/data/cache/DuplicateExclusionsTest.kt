@@ -62,6 +62,16 @@ class DuplicateExclusionsTest {
     }
 
     @Test
+    fun `clear deletes a temp file left by an interrupted write`(@TempDir dir: File) {
+        val temp = File(dir, "duplicate-exclusions.bin.tmp")
+        temp.writeBytes(byteArrayOf(1, 2, 3))
+
+        DuplicateExclusions(dir).clear()
+
+        assertFalse(temp.exists())
+    }
+
+    @Test
     fun `corrections made before the first load are merged with the file`(@TempDir dir: File) {
         DuplicateExclusions(dir).apply {
             denyPair(1L, 2L)

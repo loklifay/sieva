@@ -87,6 +87,16 @@ class ScanCacheTest {
     }
 
     @Test
+    fun `disabling the cache deletes a temp file left by an interrupted write`() {
+        val temp = File(dir, "scan-hash-cache.bin.tmp")
+        temp.writeBytes(byteArrayOf(1, 2, 3))
+
+        ScanCache(dir).setEnabled(false)
+
+        assertFalse(temp.exists())
+    }
+
+    @Test
     fun `retainOnly drops entries for ids no longer present`() {
         val cache = ScanCache(dir)
         cache.putContentHash(image(1), "a")

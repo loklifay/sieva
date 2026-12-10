@@ -17,7 +17,7 @@ internal class CorruptStoreException(message: String) : IOException(message)
  * never a torn mix. The temp name is fixed, so callers must serialize writes to the same file.
  */
 internal fun File.writeAtomically(write: (DataOutputStream) -> Unit) {
-    val temp = File(parentFile, "$name.tmp")
+    val temp = atomicTempFile()
     try {
         parentFile?.mkdirs()
         FileOutputStream(temp).use { stream ->
@@ -34,6 +34,15 @@ internal fun File.writeAtomically(write: (DataOutputStream) -> Unit) {
     } finally {
         temp.delete()
     }
+}
+
+internal fun File.atomicTempFile(): File = File(parentFile, "$name.tmp")
+
+/** Deletes this file and a temp left by an interrupted [writeAtomically]. Returns false if either remains. */
+internal fun File.deleteWithTemp(): Boolean {
+    val temp = atomicTempFile()
+    val deleted = delete() || !exists()
+    return (temp.delete() || !temp.exists()) && deleted
 }
 
 internal fun requireFormat(condition: Boolean, message: () -> String) {

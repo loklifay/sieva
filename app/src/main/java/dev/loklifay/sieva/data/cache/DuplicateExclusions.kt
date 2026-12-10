@@ -64,8 +64,7 @@ class DuplicateExclusions(private val directory: File) : ExclusionRules {
             deniedPairs.clear()
             hiddenGroups.clear()
             loaded = true
-            val file = file()
-            if (!file.delete() && file.exists()) SievaLog.w("exclusions file could not be deleted")
+            if (!file().deleteWithTemp()) SievaLog.w("exclusions file could not be deleted")
         }
     }
 

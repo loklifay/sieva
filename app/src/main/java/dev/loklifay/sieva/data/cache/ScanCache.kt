@@ -86,8 +86,7 @@ class ScanCache(private val directory: File) {
         synchronized(lock) {
             map.clear()
             loaded = true
-            val file = file()
-            if (!file.delete() && file.exists()) SievaLog.w("scan cache file could not be deleted")
+            if (!file().deleteWithTemp()) SievaLog.w("scan cache file could not be deleted")
         }
     }
 
