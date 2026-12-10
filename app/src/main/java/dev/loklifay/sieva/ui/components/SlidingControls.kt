@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.loklifay.sieva.ui.theme.Spacing
 import dev.loklifay.sieva.ui.theme.sieva
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -114,7 +115,8 @@ fun RulerPicker(
     val high = range.last.toFloat()
 
     LaunchedEffect(value) {
-        if (!dragging && position.value.roundToInt() != value) {
+        // Compared with the target so a settle already heading to value is not restarted.
+        if (!dragging && position.targetValue.roundToInt() != value) {
             position.animateTo(value.coerceIn(range).toFloat(), spring(stiffness = Spring.StiffnessMediumLow))
         }
     }
@@ -130,7 +132,7 @@ fun RulerPicker(
 
     val settleAt: (Float) -> Unit = { target ->
         val snapped = target.roundToInt().coerceIn(range)
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             position.animateTo(snapped.toFloat(), spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow))
         }
         currentOnChange(snapped)
