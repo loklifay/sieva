@@ -35,7 +35,9 @@ class ScanCache(private val directory: File) {
         ) = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram)
     }
 
-    private val map = ConcurrentHashMap<Long, Entry>()
+    // Replaced rather than cleared: ConcurrentHashMap.clear() misses entries while concurrent inserts resize it.
+    @Volatile
+    private var map = ConcurrentHashMap<Long, Entry>()
     private val lock = Any()
 
     // Set only after the whole file is in the map, so the lock-free fast path never sees a partial load.
@@ -59,10 +61,8 @@ class ScanCache(private val directory: File) {
     fun getPerceptualHash(image: GalleryImage): PerceptualHash? =
         if (enabled) valid(image)?.pHash?.let { PerceptualHash(it.copyOf()) } else null
 
-    fun putPerceptualHash(image: GalleryImage, hash: PerceptualHash) {
-        val bits = hash.bits.copyOf()
-        update(image) { it.copy(pHash = bits) }
-    }
+    fun putPerceptualHash(image: GalleryImage, hash: PerceptualHash) =
+        update(image) { it.copy(pHash = hash.bits.copyOf()) }
 
     fun getPixelDigest(image: GalleryImage): String? = if (enabled) valid(image)?.pixelDigest else null
 
@@ -70,10 +70,8 @@ class ScanCache(private val directory: File) {
 
     fun getColorHistogram(image: GalleryImage): IntArray? = if (enabled) valid(image)?.histogram?.copyOf() else null
 
-    fun putColorHistogram(image: GalleryImage, histogram: IntArray) {
-        val bins = histogram.copyOf()
-        update(image) { it.copy(histogram = bins) }
-    }
+    fun putColorHistogram(image: GalleryImage, histogram: IntArray) =
+        update(image) { it.copy(histogram = histogram.copyOf()) }
 
     /** Drops entries for files no longer in the gallery. */
     fun retainOnly(currentIds: Set<Long>) {
@@ -84,7 +82,7 @@ class ScanCache(private val directory: File) {
     /** Forgets everything and removes the on-disk file. */
     fun clear() {
         synchronized(lock) {
-            map.clear()
+            map = ConcurrentHashMap()
             loaded = true
             if (!file().deleteWithTemp()) SievaLog.w("scan cache file could not be deleted")
         }
@@ -188,9 +186,12 @@ class ScanCache(private val directory: File) {
     private fun update(image: GalleryImage, change: (Entry) -> Entry) {
         if (!enabled) return
         ensureLoaded()
-        map.compute(image.id) { _, existing ->
+        val target = map
+        target.compute(image.id) { _, existing ->
             change(existing?.takeIf { it.matches(image) } ?: Entry(image.dateModifiedSeconds, image.sizeBytes))
         }
+        // A map read after a disable's swap must see the flag down, so the write cannot outlive the clear().
+        if (!enabled) target.remove(image.id)
     }
 
     private fun file(): File = File(directory, FILE_NAME)

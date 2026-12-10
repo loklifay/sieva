@@ -12,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.DataOutputStream
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 class ScanCacheTest {
@@ -194,6 +195,40 @@ class ScanCacheTest {
     }
 
     @Test
+    fun `a write racing a disable never survives it`() {
+        repeat(RACES) {
+            val cache = ScanCache(dir)
+            val writing = CountDownLatch(4)
+            val stop = AtomicBoolean(false)
+            val writers = (0 until 4).map { worker ->
+                thread {
+                    var i = 0L
+                    while (!stop.get()) {
+                        val img = image(worker * WRITES_PER_WORKER + i % WRITES_PER_WORKER)
+                        cache.putContentHash(img, "c")
+                        cache.putColorHistogram(img, IntArray(64))
+                        if (i++ == 0L) writing.countDown()
+                    }
+                }
+            }
+            writing.await()
+            cache.setEnabled(false)
+            stop.set(true)
+            writers.forEach { it.join() }
+            cache.setEnabled(true)
+
+            repeat(4 * WRITES_PER_WORKER) { id ->
+                assertNull(cache.getContentHash(image(id.toLong())))
+                assertNull(cache.getColorHistogram(image(id.toLong())))
+            }
+            cache.persist()
+            assertNull(ScanCache(dir).getContentHash(image(0)))
+            assertEquals(HEADER_BYTES, File(dir, "scan-hash-cache.bin").length())
+            cache.clear()
+        }
+    }
+
+    @Test
     fun `a truncated file starts empty`() {
         val cache = ScanCache(dir)
         cache.putContentHash(image(1), "abc")
@@ -258,5 +293,7 @@ class ScanCacheTest {
         const val ENTRIES_PER_WORKER = 200
         const val PERSISTS = 20
         const val RACES = 50
+        const val WRITES_PER_WORKER = 50
+        const val HEADER_BYTES = 8L
     }
 }
