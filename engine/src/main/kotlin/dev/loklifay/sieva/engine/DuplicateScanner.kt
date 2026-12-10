@@ -194,8 +194,10 @@ class DuplicateScanner(
         onProgress: (ScanProgress) -> Unit,
     ): Formed? {
         if (neighbors.size < 2) return null
-        val all = neighbors.map { hashed[it.first].first }
-        if (neighbors.all { it.second == 0 } && samePixels(all, onProgress)) {
+        val digests = HashMap<Long, String>()
+        if (neighbors.all { it.second == 0 } &&
+            samePixels(neighbors.map { hashed[it.first].first }, digests, onProgress)
+        ) {
             return Formed(neighbors.map { it.first }, MatchKind.PIXELS, PERCENT, hidden = false)
         }
 
@@ -210,7 +212,7 @@ class DuplicateScanner(
         // The full set failed the pixel check, but the subset left by an exclusion may pass.
         val subsetPixels = members.size < neighbors.size &&
             members.all { it.second == 0 } &&
-            samePixels(groupImages, onProgress)
+            samePixels(groupImages, digests, onProgress)
         return if (subsetPixels) {
             Formed(indices, MatchKind.PIXELS, PERCENT, hidden = false)
         } else {
@@ -220,18 +222,28 @@ class DuplicateScanner(
         }
     }
 
-    /** True when every member has the same dimensions and decoded-pixel digest. Stops at the first mismatch. */
-    private suspend fun samePixels(images: List<GalleryImage>, onProgress: (ScanProgress) -> Unit): Boolean {
+    /**
+     * True when every member has the same dimensions and decoded-pixel digest. Stops at the first mismatch.
+     * Only successful reads are cached in [digests], so a failed one is retried.
+     */
+    private suspend fun samePixels(
+        images: List<GalleryImage>,
+        digests: MutableMap<Long, String>,
+        onProgress: (ScanProgress) -> Unit,
+    ): Boolean {
         val first = images.first()
         if (images.any { it.width != first.width || it.height != first.height }) return false
         onProgress(ScanProgress(ScanPhase.VERIFYING, 0, 1))
-        val reference = reader.pixelDigest(first) ?: return false
+        val reference = pixelDigest(first, digests) ?: return false
         for (index in 1 until images.size) {
             coroutineContext.ensureActive()
-            if (reader.pixelDigest(images[index]) != reference) return false
+            if (pixelDigest(images[index], digests) != reference) return false
         }
         return true
     }
+
+    private suspend fun pixelDigest(image: GalleryImage, digests: MutableMap<Long, String>): String? =
+        digests[image.id] ?: reader.pixelDigest(image)?.also { digests[image.id] = it }
 
     private fun emitGroup(
         groups: MutableList<DuplicateGroup>,

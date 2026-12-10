@@ -21,6 +21,7 @@ class DuplicateEngineTest {
         val pixels: Map<Long, String> = emptyMap(),
         val histograms: Map<Long, IntArray> = emptyMap(),
         val phashes: Map<Long, PerceptualHash> = emptyMap(),
+        val pixelsFailOnce: Set<Long> = emptySet(),
     ) : ImageContentReader {
         val pixelReads = ConcurrentLinkedQueue<Long>()
 
@@ -28,8 +29,9 @@ class DuplicateEngineTest {
         override suspend fun perceptualHash(image: GalleryImage) =
             phashes[image.id] ?: grids[image.id]?.let { PerceptualHasher.hash(it) }
         override suspend fun pixelDigest(image: GalleryImage): String? {
+            val firstRead = image.id !in pixelReads
             pixelReads.add(image.id)
-            return pixels[image.id]
+            return if (firstRead && image.id in pixelsFailOnce) null else pixels[image.id]
         }
         override suspend fun colorHistogram(image: GalleryImage) = histograms[image.id]
     }
@@ -431,12 +433,13 @@ class DuplicateEngineTest {
     @Test
     fun `a denied copy leaves a pixel-identical rest labelled pixels`() = runTest {
         // 1 matches the representative 3 by pHash but not by pixels, and the user split 1 from 3.
+        val reader = FakeReader(
+            grids = (1L..3L).associateWith { gradientGrid() },
+            pixels = mapOf(3L to "same", 2L to "same", 1L to "other"),
+        )
         val scanner = DuplicateScanner(
             ListImageSource(listOf(image(1, 1000), image(2, 2000), image(3, 3000))),
-            FakeReader(
-                grids = (1L..3L).associateWith { gradientGrid() },
-                pixels = mapOf(3L to "same", 2L to "same", 1L to "other"),
-            ),
+            reader,
             FakeExclusions(denied = setOf(3L to 1L)),
         )
 
@@ -444,6 +447,27 @@ class DuplicateEngineTest {
 
         assertEquals(listOf(listOf(3L, 2L)), ids(groups))
         assertEquals(MatchKind.PIXELS, groups.single().matchKind)
+        assertEquals(listOf(3L, 2L, 1L), reader.pixelReads.toList())
+    }
+
+    @Test
+    fun `a pixel digest that fails once is read again for the subset`() = runTest {
+        val reader = FakeReader(
+            grids = (1L..3L).associateWith { gradientGrid() },
+            pixels = mapOf(3L to "same", 2L to "same", 1L to "other"),
+            pixelsFailOnce = setOf(2L),
+        )
+        val scanner = DuplicateScanner(
+            ListImageSource(listOf(image(1, 1000), image(2, 2000), image(3, 3000))),
+            reader,
+            FakeExclusions(denied = setOf(3L to 1L)),
+        )
+
+        val groups = scanner.scan(similar90) {}.groups
+
+        assertEquals(listOf(listOf(3L, 2L)), ids(groups))
+        assertEquals(MatchKind.PIXELS, groups.single().matchKind)
+        assertEquals(listOf(3L, 2L, 2L), reader.pixelReads.toList())
     }
 
     @Test
