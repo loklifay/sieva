@@ -270,6 +270,51 @@ class ScanCacheTest {
     }
 
     @Test
+    fun `a histogram with a negative bin is rejected`() {
+        writeCacheFile { output ->
+            output.writeInt(CACHE_MAGIC)
+            output.writeInt(1)
+            output.writeLong(1)
+            output.writeLong(100)
+            output.writeLong(2000)
+            output.writeByte(1 or 8)
+            output.writeUTF("abc")
+            output.writeInt(64)
+            repeat(64) { output.writeInt(if (it == 5) -1 else 0) }
+        }
+
+        assertNull(ScanCache(dir).getContentHash(image(1)))
+    }
+
+    @Test
+    fun `a file listing an id twice is rejected`() {
+        writeCacheFile { output ->
+            output.writeInt(CACHE_MAGIC)
+            output.writeInt(2)
+            repeat(2) {
+                output.writeLong(1)
+                output.writeLong(100)
+                output.writeLong(2000)
+                output.writeByte(1)
+                output.writeUTF("abc")
+            }
+        }
+
+        assertNull(ScanCache(dir).getContentHash(image(1)))
+    }
+
+    @Test
+    fun `bytes after the declared entries are rejected`() {
+        val seed = ScanCache(dir)
+        seed.putContentHash(image(1), "abc")
+        seed.persist()
+        assertEquals("abc", ScanCache(dir).getContentHash(image(1)))
+        File(dir, "scan-hash-cache.bin").appendBytes(byteArrayOf(0))
+
+        assertNull(ScanCache(dir).getContentHash(image(1)))
+    }
+
+    @Test
     fun `unknown entry flags are rejected`() {
         writeCacheFile { output ->
             output.writeInt(CACHE_MAGIC)

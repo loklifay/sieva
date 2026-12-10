@@ -140,15 +140,19 @@ class ScanCache(private val directory: File) {
             val pHash = if (flags and FLAG_PHASH != 0) LongArray(PerceptualHash.WORDS) { input.readLong() } else null
             val pixelDigest = if (flags and FLAG_PIXELS != 0) input.readUTF() else null
             val histogram = if (flags and FLAG_HISTOGRAM != 0) readHistogram(input) else null
-            entries[id] = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram)
+            val entry = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram)
+            requireFormat(entries.put(id, entry) == null) { "scan cache: duplicate id $id" }
         }
+        requireFormat(input.read() == -1) { "scan cache: trailing bytes after $count entries" }
         return entries
     }
 
     private fun readHistogram(input: DataInputStream): IntArray {
         val bins = input.readInt()
         requireFormat(bins == ColorHistogram.SIZE) { "scan cache: histogram of $bins bins" }
-        return IntArray(bins) { input.readInt() }
+        return IntArray(bins) {
+            input.readInt().also { requireFormat(it >= 0) { "scan cache: negative histogram bin $it" } }
+        }
     }
 
     private fun write(output: DataOutputStream, snapshot: List<Pair<Long, Entry>>) {
