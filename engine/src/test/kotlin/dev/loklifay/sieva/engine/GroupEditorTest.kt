@@ -11,9 +11,6 @@ import org.junit.jupiter.api.Test
 
 class GroupEditorTest {
 
-    private fun image(id: Long, size: Long, width: Int = 100, height: Int = 100) =
-        GalleryImage(id, "id://$id", "$id.jpg", size, width, height, 0, null)
-
     private fun group(kind: MatchKind, vararg images: Pair<GalleryImage, Boolean>) =
         DuplicateGroup(1, images.map { DuplicateImage(it.first, it.second) }, kind, 100)
 

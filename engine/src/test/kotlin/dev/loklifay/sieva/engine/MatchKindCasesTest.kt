@@ -1,6 +1,5 @@
 package dev.loklifay.sieva.engine
 
-import dev.loklifay.sieva.engine.model.GalleryAlbum
 import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
@@ -17,11 +16,6 @@ import kotlin.random.Random
 class MatchKindCasesTest {
     private val side = PerceptualHasher.INPUT_SIDE
 
-    private class Source(private val items: List<GalleryImage>) : GalleryImageSource {
-        override suspend fun images(minSizeBytes: Long) = items
-        override suspend fun albums() = emptyList<GalleryAlbum>()
-    }
-
     private class Reader(
         private val grids: Map<Long, FloatArray>,
         private val pixels: Map<Long, String>,
@@ -31,8 +25,6 @@ class MatchKindCasesTest {
         override suspend fun pixelDigest(image: GalleryImage) = pixels[image.id]
         override suspend fun colorHistogram(image: GalleryImage): IntArray? = null
     }
-
-    private fun image(id: Long, size: Long = 1_000) = GalleryImage(id, "id://$id", "$id.jpg", size, 100, 100, 0, null)
 
     /** Waves plus fixed texture: on a smooth grid any noise flips most pHash bits. */
     private fun scene(): FloatArray {
@@ -49,7 +41,7 @@ class MatchKindCasesTest {
         grids: Map<Long, FloatArray>,
         pixels: Map<Long, String>,
         threshold: Int = 90,
-    ) = DuplicateScanner(Source(grids.keys.map { image(it) }), Reader(grids, pixels))
+    ) = DuplicateScanner(ListImageSource(grids.keys.map { image(it) }), Reader(grids, pixels))
         .scan(ScanSettings(method = HashMethod.PERCEPTUAL, similarityThreshold = threshold, minFileSizeBytes = 0)) {}
         .groups
 

@@ -1,14 +1,10 @@
 package dev.loklifay.sieva.engine
 
-import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.engine.model.MatchKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class BestImageSelectorTest {
-
-    private fun image(id: Long, size: Long, width: Int = 100, height: Int = 100) =
-        GalleryImage(id, "id://$id", "$id.jpg", size, width, height, 0, null)
 
     @Test
     fun `identical content keeps the smallest file, the first on a tie`() {

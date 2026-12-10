@@ -15,14 +15,6 @@ import java.util.concurrent.ConcurrentLinkedQueue
 
 class DuplicateEngineTest {
 
-    private fun image(id: Long, size: Long, width: Int = 100, height: Int = 100) =
-        GalleryImage(id, "id://$id", "$id.jpg", size, width, height, 0, null)
-
-    private class FakeSource(private val items: List<GalleryImage>) : GalleryImageSource {
-        override suspend fun images(minSizeBytes: Long) = items.filter { it.sizeBytes >= minSizeBytes }
-        override suspend fun albums() = emptyList<dev.loklifay.sieva.engine.model.GalleryAlbum>()
-    }
-
     private class FakeReader(
         val hashes: Map<Long, String> = emptyMap(),
         val grids: Map<Long, FloatArray> = emptyMap(),
@@ -101,7 +93,7 @@ class DuplicateEngineTest {
         val b = image(2, 1000)
         val c = image(3, 2000)
         val scanner = DuplicateScanner(
-            FakeSource(listOf(a, b, c)),
+            ListImageSource(listOf(a, b, c)),
             FakeReader(hashes = mapOf(1L to "x", 2L to "x", 3L to "y")),
         )
 
@@ -119,7 +111,7 @@ class DuplicateEngineTest {
         val big = image(3, 300 * 1_024)
         val bigTwin = image(4, 300 * 1_024)
         val scanner = DuplicateScanner(
-            FakeSource(listOf(small, smallTwin, big, bigTwin)),
+            ListImageSource(listOf(small, smallTwin, big, bigTwin)),
             FakeReader(hashes = mapOf(1L to "s", 2L to "s", 3L to "b", 4L to "b")),
         )
 
@@ -140,7 +132,7 @@ class DuplicateEngineTest {
         val c = image(3, 1000).copy(bucketName = "Screenshots")
         val d = image(4, 1000).copy(bucketName = "Screenshots")
         val scanner = DuplicateScanner(
-            FakeSource(listOf(a, b, c, d)),
+            ListImageSource(listOf(a, b, c, d)),
             FakeReader(hashes = mapOf(1L to "x", 2L to "x", 3L to "y", 4L to "y")),
         )
 
@@ -163,7 +155,7 @@ class DuplicateEngineTest {
         val c = image(3, 1000).copy(bucketName = "Screenshots")
         val d = image(4, 1000).copy(bucketName = "Screenshots")
         val scanner = DuplicateScanner(
-            FakeSource(listOf(a, b, c, d)),
+            ListImageSource(listOf(a, b, c, d)),
             FakeReader(hashes = mapOf(1L to "x", 2L to "x", 3L to "y", 4L to "y")),
         )
 
@@ -184,7 +176,7 @@ class DuplicateEngineTest {
         val small = image(1, 1000, width = 100, height = 100)
         val large = image(2, 1200, width = 200, height = 200)
         val scanner = DuplicateScanner(
-            FakeSource(listOf(small, large)),
+            ListImageSource(listOf(small, large)),
             FakeReader(
                 grids = mapOf(1L to gradientGrid(), 2L to gradientGrid()),
                 pixels = mapOf(1L to "p1", 2L to "p2"),
@@ -205,7 +197,7 @@ class DuplicateEngineTest {
         val a = image(1, 1000)
         val b = image(2, 2000)
         val scanner = DuplicateScanner(
-            FakeSource(listOf(a, b)),
+            ListImageSource(listOf(a, b)),
             FakeReader(
                 grids = mapOf(1L to gradientGrid(), 2L to gradientGrid()),
                 pixels = mapOf(1L to "same", 2L to "same"),
@@ -226,7 +218,7 @@ class DuplicateEngineTest {
         val b = image(2, 1000)
         val c = image(3, 1000)
         val scanner = DuplicateScanner(
-            FakeSource(listOf(a, b, c)),
+            ListImageSource(listOf(a, b, c)),
             // 2L has no content hash.
             FakeReader(hashes = mapOf(1L to "x", 3L to "x")),
         )
@@ -244,7 +236,7 @@ class DuplicateEngineTest {
         val a = image(1, 1000)
         val b = image(2, 1000)
         val scanner = DuplicateScanner(
-            FakeSource(listOf(a, b)),
+            ListImageSource(listOf(a, b)),
             FakeReader(grids = mapOf(1L to gradientGrid(), 2L to gradientGrid())),
             FakeExclusions(denied = setOf(1L to 2L)),
         )
@@ -261,7 +253,7 @@ class DuplicateEngineTest {
         val a = image(1, 1000)
         val b = image(2, 1000)
         val scanner = DuplicateScanner(
-            FakeSource(listOf(a, b)),
+            ListImageSource(listOf(a, b)),
             FakeReader(
                 grids = mapOf(1L to gradientGrid(), 2L to gradientGrid()),
                 histograms = mapOf(1L to histogramOf(200, 0, 0), 2L to histogramOf(0, 0, 200)),
@@ -282,7 +274,7 @@ class DuplicateEngineTest {
         val a = image(1, 1000)
         val b = image(2, 1000)
         val scanner = DuplicateScanner(
-            FakeSource(listOf(a, b)),
+            ListImageSource(listOf(a, b)),
             FakeReader(
                 grids = mapOf(1L to gradientGrid(), 2L to gradientGrid()),
                 histograms = mapOf(1L to histogramOf(200, 0, 0), 2L to histogramOf(200, 0, 0)),
@@ -302,7 +294,7 @@ class DuplicateEngineTest {
         val a = image(1, 1000)
         val b = image(2, 1000)
         val scanner = DuplicateScanner(
-            FakeSource(listOf(a, b)),
+            ListImageSource(listOf(a, b)),
             FakeReader(
                 grids = mapOf(1L to gradientGrid(), 2L to gradientGrid()),
                 pixels = mapOf(1L to "p", 2L to "q"),
@@ -321,7 +313,7 @@ class DuplicateEngineTest {
     fun `similarity reports the farthest pair, not the farthest from the representative`() = runTest {
         // Radius at 90% is 25 bits. The look-alikes are 20 bits from representative 3 and 40 from each other.
         val scanner = DuplicateScanner(
-            FakeSource(listOf(image(1, 1000), image(2, 1000), image(3, 1000))),
+            ListImageSource(listOf(image(1, 1000), image(2, 1000), image(3, 1000))),
             FakeReader(
                 phashes = mapOf(
                     3L to hashWithBits(IntRange.EMPTY),
@@ -354,7 +346,7 @@ class DuplicateEngineTest {
             phashes = mapOf(1L to hashWithBits(IntRange.EMPTY), 2L to hashWithBits(0..19), 3L to hashWithBits(0..39)),
         )
         for (order in listOf(images, images.reversed(), listOf(images[1], images[0], images[2]))) {
-            val groups = DuplicateScanner(FakeSource(order), reader).scan(similar90) {}.groups
+            val groups = DuplicateScanner(ListImageSource(order), reader).scan(similar90) {}.groups
             assertEquals(listOf(listOf(3L, 2L)), ids(groups), "source order ${order.map { it.id }}")
         }
     }
@@ -370,7 +362,7 @@ class DuplicateEngineTest {
             phashes = mapOf(1L to hashWithBits(IntRange.EMPTY), 2L to hashWithBits(0..19), 3L to hashWithBits(0..39)),
         )
 
-        val groups = DuplicateScanner(FakeSource(images.reversed()), reader).scan(similar90) {}.groups
+        val groups = DuplicateScanner(ListImageSource(images.reversed()), reader).scan(similar90) {}.groups
 
         assertEquals(listOf(listOf(1L, 2L)), ids(groups))
     }
@@ -378,7 +370,7 @@ class DuplicateEngineTest {
     @Test
     fun `equal digests at different dimensions are similar, not pixels`() = runTest {
         val scanner = DuplicateScanner(
-            FakeSource(listOf(image(1, 1000, 100, 100), image(2, 2000, 200, 200))),
+            ListImageSource(listOf(image(1, 1000, 100, 100), image(2, 2000, 200, 200))),
             FakeReader(
                 grids = mapOf(1L to gradientGrid(), 2L to gradientGrid()),
                 pixels = mapOf(1L to "same", 2L to "same"),
@@ -396,7 +388,7 @@ class DuplicateEngineTest {
             grids = (1L..4L).associateWith { gradientGrid() },
             pixels = mapOf(4L to "p", 3L to "q", 2L to "p", 1L to "p"),
         )
-        val scanner = DuplicateScanner(FakeSource((1L..4L).map { image(it, 1000) }), reader)
+        val scanner = DuplicateScanner(ListImageSource((1L..4L).map { image(it, 1000) }), reader)
 
         val groups = scanner.scan(similar90) {}.groups
 
@@ -407,7 +399,7 @@ class DuplicateEngineTest {
     @Test
     fun `a hidden group still surfaces once its copies are pixel-identical`() = runTest {
         val scanner = DuplicateScanner(
-            FakeSource(listOf(image(1, 1000), image(2, 2000))),
+            ListImageSource(listOf(image(1, 1000), image(2, 2000))),
             FakeReader(
                 grids = mapOf(1L to gradientGrid(), 2L to gradientGrid()),
                 pixels = mapOf(1L to "same", 2L to "same"),
@@ -423,7 +415,7 @@ class DuplicateEngineTest {
     @Test
     fun `a denied pair still groups once its copies are pixel-identical`() = runTest {
         val scanner = DuplicateScanner(
-            FakeSource(listOf(image(1, 1000), image(2, 2000))),
+            ListImageSource(listOf(image(1, 1000), image(2, 2000))),
             FakeReader(
                 grids = mapOf(1L to gradientGrid(), 2L to gradientGrid()),
                 pixels = mapOf(1L to "same", 2L to "same"),
@@ -440,7 +432,7 @@ class DuplicateEngineTest {
     fun `a denied copy leaves a pixel-identical rest labelled pixels`() = runTest {
         // 1 matches the representative 3 by pHash but not by pixels, and the user split 1 from 3.
         val scanner = DuplicateScanner(
-            FakeSource(listOf(image(1, 1000), image(2, 2000), image(3, 3000))),
+            ListImageSource(listOf(image(1, 1000), image(2, 2000), image(3, 3000))),
             FakeReader(
                 grids = (1L..3L).associateWith { gradientGrid() },
                 pixels = mapOf(3L to "same", 2L to "same", 1L to "other"),
@@ -463,7 +455,7 @@ class DuplicateEngineTest {
     @Test
     fun `parallelism below one is refused`() {
         assertThrows(IllegalArgumentException::class.java) {
-            DuplicateScanner(FakeSource(emptyList()), FakeReader(), parallelism = 0)
+            DuplicateScanner(ListImageSource(emptyList()), FakeReader(), parallelism = 0)
         }
     }
 }
