@@ -67,6 +67,7 @@ import dev.loklifay.sieva.scan.ScanState
 import dev.loklifay.sieva.scan.SelectionSummary
 import dev.loklifay.sieva.scan.selectionSummary
 import dev.loklifay.sieva.ui.components.ActionSheet
+import dev.loklifay.sieva.ui.components.BackButton
 import dev.loklifay.sieva.ui.components.groupCardItems
 import dev.loklifay.sieva.ui.components.mirroredInRtl
 import dev.loklifay.sieva.ui.components.SheetAction
@@ -231,13 +232,7 @@ private fun TopBar(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painterResource(LucideR.drawable.lucide_ic_arrow_left),
-                contentDescription = stringResource(R.string.action_back),
-                modifier = Modifier.mirroredInRtl(),
-            )
-        }
+        BackButton(onBack)
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.results_title), style = MaterialTheme.typography.titleLarge)
             if (groups.isNotEmpty()) {

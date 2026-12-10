@@ -24,13 +24,18 @@ fun BackTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier)
         modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painterResource(LucideR.drawable.lucide_ic_arrow_left),
-                contentDescription = stringResource(R.string.action_back),
-                modifier = Modifier.mirroredInRtl(),
-            )
-        }
+        BackButton(onBack)
         Text(title, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onBack, modifier = modifier) {
+        Icon(
+            painterResource(LucideR.drawable.lucide_ic_arrow_left),
+            contentDescription = stringResource(R.string.action_back),
+            modifier = Modifier.mirroredInRtl(),
+        )
     }
 }
