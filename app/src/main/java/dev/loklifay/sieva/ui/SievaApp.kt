@@ -83,8 +83,7 @@ fun SievaApp(
     ) {
         composable<ScanRoute> {
             ScanSetupScreen(
-                onStart = { navController.navigate(ScanningRoute) { launchSingleTop = true } },
-                onShowProgress = { navController.navigate(ScanningRoute) { launchSingleTop = true } },
+                onOpenProgress = { navController.navigate(ScanningRoute) { launchSingleTop = true } },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
             )
         }
@@ -123,9 +122,10 @@ fun SievaApp(
             popEnterTransition = { fadeIn(tween(MOTION)) },
             popExitTransition = { fadeOut(tween(MOTION)) },
         ) { entry ->
+            val route = entry.toRoute<ViewerRoute>()
             ViewerScreen(
-                groupId = entry.toRoute<ViewerRoute>().groupId,
-                imageId = entry.toRoute<ViewerRoute>().imageId,
+                groupId = route.groupId,
+                imageId = route.imageId,
                 onBack = { navController.popBackStack() },
             )
         }

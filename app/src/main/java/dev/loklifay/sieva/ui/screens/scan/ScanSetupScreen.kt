@@ -94,8 +94,7 @@ import dev.loklifay.sieva.util.GalleryPermission
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanSetupScreen(
-    onStart: () -> Unit,
-    onShowProgress: () -> Unit,
+    onOpenProgress: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: ScanSetupViewModel = hiltViewModel(),
 ) {
@@ -191,15 +190,13 @@ fun ScanSetupScreen(
                 Button(
                     enabled = scanRunning || loadedSettings != null,
                     onClick = {
-                        if (scanRunning) {
-                            onShowProgress()
-                        } else {
+                        if (!scanRunning) {
                             // Drops focus first so a number still being typed is committed before the scan reads it.
                             focusManager.clearFocus(force = true)
                             requestNotificationsIfNeeded()
                             viewModel.start()
-                            onStart()
                         }
+                        onOpenProgress()
                     },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(Radius.xl),
