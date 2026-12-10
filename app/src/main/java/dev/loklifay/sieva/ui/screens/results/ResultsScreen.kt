@@ -111,9 +111,10 @@ fun ResultsScreen(
 
     // Android 8-9: the write grant is requested here. The OS grants it silently when reading is already allowed.
     var awaitingWrite by remember { mutableStateOf<SelectionSummary?>(null) }
-    val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        awaitingWrite?.let(viewModel::delete)
+    val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val pending = awaitingWrite
         awaitingWrite = null
+        if (granted && pending != null) viewModel.delete(pending)
     }
 
     // The confirmed snapshot and a retry from the snackbar both start here, behind the same write check.
