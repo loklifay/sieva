@@ -16,6 +16,13 @@ import kotlin.random.Random
 class XxHash64Test {
 
     @Test
+    fun `a non-positive stream buffer is refused`() = runTest {
+        val failure = runCatching { XxHash64().update(ByteArrayInputStream(ByteArray(4)), bufferSize = 0) }
+
+        assertTrue(failure.exceptionOrNull() is IllegalArgumentException, "$failure")
+    }
+
+    @Test
     fun `empty input matches the reference vector`() {
         // Canonical XXH64 test vector for the empty input with seed 0.
         assertEquals(0xEF46DB3751D8E999uL.toLong(), XxHash64.hash(ByteArray(0)))

@@ -109,6 +109,7 @@ class XxHash64(private val seed: Long = 0L) {
 
     /** Feeds [input] to its end, checking for cancellation before every chunk. */
     suspend fun update(input: InputStream, bufferSize: Int = DEFAULT_STREAM_BUFFER): XxHash64 {
+        require(bufferSize > 0) { "bufferSize must be positive: $bufferSize" }
         val buffer = ByteArray(bufferSize)
         while (true) {
             currentCoroutineContext().ensureActive()
