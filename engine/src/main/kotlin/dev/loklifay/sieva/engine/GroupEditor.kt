@@ -13,11 +13,7 @@ object GroupEditor {
             when {
                 kept.size == group.images.size -> group
                 kept.size < 2 -> null
-                else -> {
-                    val images = kept.map { it.image }
-                    val bestIndex = BestImageSelector.bestIndex(images, group.matchKind)
-                    group.copy(images = kept.mapIndexed { index, image -> image.copy(isBest = index == bestIndex) })
-                }
+                else -> group.copy(images = BestImageSelector.mark(kept.map { it.image }, group.matchKind))
             }
         }
 }

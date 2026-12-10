@@ -1,5 +1,6 @@
 package dev.loklifay.sieva.engine
 
+import dev.loklifay.sieva.engine.model.DuplicateImage
 import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.engine.model.MatchKind
 
@@ -16,5 +17,10 @@ object BestImageSelector {
             MatchKind.SIMILAR ->
                 images.indices.maxWith(compareBy({ images[it].pixels }, { images[it].sizeBytes }))
         }
+    }
+
+    fun mark(images: List<GalleryImage>, kind: MatchKind): List<DuplicateImage> {
+        val best = bestIndex(images, kind)
+        return images.mapIndexed { index, image -> DuplicateImage(image, index == best) }
     }
 }

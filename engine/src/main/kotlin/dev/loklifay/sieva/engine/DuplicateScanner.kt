@@ -1,7 +1,6 @@
 package dev.loklifay.sieva.engine
 
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
 import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
@@ -77,7 +76,7 @@ class DuplicateScanner(
         if (wantSimilar) {
             val remaining = all.filter { it.id !in taken }
             nextId = collectSimilar(
-                remaining, settings.similarityThreshold, taken, groups, nextId, skip, colorGate, onProgress,
+                remaining, settings.similarityThreshold, groups, nextId, skip, colorGate, onProgress,
             )
         }
 
@@ -115,7 +114,8 @@ class DuplicateScanner(
             .groupBy { it.sizeBytes to hashes[it.id] }
             .filterValues { it.size > 1 }
         for (imgs in byContent.values) {
-            id = emitGroup(groups, id, imgs, MatchKind.EXACT, PERCENT, taken)
+            id = emitGroup(groups, id, imgs, MatchKind.EXACT, PERCENT)
+            imgs.forEach { taken.add(it.id) }
         }
         return id
     }
@@ -123,7 +123,6 @@ class DuplicateScanner(
     private suspend fun collectSimilar(
         remaining: List<GalleryImage>,
         threshold: Int,
-        taken: HashSet<Long>,
         groups: MutableList<DuplicateGroup>,
         startId: Int,
         skip: SkipTracker,
@@ -173,7 +172,7 @@ class DuplicateScanner(
                 formed.members.forEach { used[it] = true }
                 // Hidden members are still consumed so a changed subset does not re-form the group.
                 if (!formed.hidden) {
-                    id = emitGroup(groups, id, formed.members.map { images[it] }, formed.kind, formed.similarity, taken)
+                    id = emitGroup(groups, id, formed.members.map { images[it] }, formed.kind, formed.similarity)
                 }
             }
         }
@@ -240,12 +239,8 @@ class DuplicateScanner(
         imgs: List<GalleryImage>,
         kind: MatchKind,
         similarity: Int,
-        taken: HashSet<Long>,
     ): Int {
-        val bestIndex = BestImageSelector.bestIndex(imgs, kind)
-        val images = imgs.mapIndexed { index, image -> DuplicateImage(image, index == bestIndex) }
-        groups.add(DuplicateGroup(id, images, kind, similarity))
-        imgs.forEach { taken.add(it.id) }
+        groups.add(DuplicateGroup(id, BestImageSelector.mark(imgs, kind), kind, similarity))
         return id + 1
     }
 
