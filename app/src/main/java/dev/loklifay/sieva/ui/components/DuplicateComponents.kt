@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
@@ -279,18 +278,21 @@ fun LazyListScope.groupCardItems(
     onNotDuplicate: (Long) -> Unit,
     spacedFromPrevious: Boolean,
 ) {
-    val rows = group.images.chunked(TILES_PER_ROW)
+    val images = group.images
+    val rowCount = (images.size + TILES_PER_ROW - 1) / TILES_PER_ROW
 
     item(key = "g${group.id}-h", contentType = "group-header") {
         GroupHeaderItem(group, spacedFromPrevious, onOpen, onKeepNewest, onKeepOldest, onHide)
     }
 
-    itemsIndexed(
-        rows,
-        key = { index, _ -> "g${group.id}-r$index" },
-        contentType = { _, _ -> "group-row" },
-    ) { index, rowItems ->
-        GroupRowItem(group, rowItems, selectedIds, index == rows.lastIndex, onToggle, onOpen, onNotDuplicate)
+    items(
+        rowCount,
+        key = { index -> "g${group.id}-r$index" },
+        contentType = { "group-row" },
+    ) { index ->
+        val from = index * TILES_PER_ROW
+        val rowItems = images.subList(from, minOf(from + TILES_PER_ROW, images.size))
+        GroupRowItem(group, rowItems, selectedIds, index == rowCount - 1, onToggle, onOpen, onNotDuplicate)
     }
 }
 

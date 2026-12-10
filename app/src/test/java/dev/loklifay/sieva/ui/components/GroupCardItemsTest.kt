@@ -8,6 +8,7 @@ import dev.loklifay.sieva.engine.model.DuplicateImage
 import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.ui.theme.SievaTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,9 +41,7 @@ class GroupCardItemsTest {
         similarityPercent = 100,
     )
 
-    @Test
-    fun `a group of 500 copies composes only the visible rows`() {
-        val group = group(500)
+    private fun setGroup(group: DuplicateGroup) {
         rule.setContent {
             SievaTheme {
                 LazyColumn {
@@ -61,7 +60,26 @@ class GroupCardItemsTest {
             }
         }
         rule.waitForIdle()
-        val tiles = rule.onAllNodesWithTag(DUPLICATE_TILE_TAG).fetchSemanticsNodes().size
+    }
+
+    private fun tileCount() = rule.onAllNodesWithTag(DUPLICATE_TILE_TAG).fetchSemanticsNodes().size
+
+    @Test
+    fun `a group of 500 copies composes only the visible rows`() {
+        setGroup(group(500))
+        val tiles = tileCount()
         assertTrue("composed $tiles tiles", tiles in 1..60)
+    }
+
+    @Test
+    fun `a group of 4 copies shows every copy`() {
+        setGroup(group(4))
+        assertEquals(4, tileCount())
+    }
+
+    @Test
+    fun `a group of 7 copies shows every copy`() {
+        setGroup(group(7))
+        assertEquals(7, tileCount())
     }
 }
