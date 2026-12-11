@@ -44,14 +44,19 @@ class ScanCache(private val directory: File) {
     @Volatile
     private var loaded = false
 
+    // Null until the setting is known: the cache then neither reads, writes nor deletes anything.
     @Volatile
-    private var enabled = true
+    private var policy: Boolean? = null
 
-    /** Switching off clears memory and deletes the file. */
+    private val enabled: Boolean get() = policy == true
+
+    /** Applies the user's setting. Only an explicit off clears memory and deletes the file. */
     fun setEnabled(value: Boolean) {
-        if (enabled == value) return
-        enabled = value
-        if (!value) clear()
+        synchronized(lock) {
+            if (policy == value) return
+            policy = value
+            if (!value) clear()
+        }
     }
 
     fun getContentHash(image: GalleryImage): String? = if (enabled) valid(image)?.contentHash else null
@@ -93,7 +98,8 @@ class ScanCache(private val directory: File) {
         if (loaded) return
         synchronized(lock) {
             if (loaded) return
-            map.putAll(readFile())
+            // Still empty here: writers wait in ensureLoaded and retainOnly skips an unloaded cache.
+            map = readFile() ?: ConcurrentHashMap()
             loaded = true
         }
     }
@@ -111,25 +117,25 @@ class ScanCache(private val directory: File) {
         }
     }
 
-    private fun readFile(): Map<Long, Entry> {
+    private fun readFile(): ConcurrentHashMap<Long, Entry>? {
         val file = file()
-        if (!file.exists()) return emptyMap()
+        if (!file.exists()) return null
         return try {
             DataInputStream(file.inputStream().buffered()).use { read(it, file.length()) }
         } catch (e: IOException) {
             // Only a cache: the next scan rebuilds it.
             SievaLog.w("scan cache unreadable; starting empty", e)
-            emptyMap()
+            null
         }
     }
 
-    private fun read(input: DataInputStream, length: Long): Map<Long, Entry> {
+    private fun read(input: DataInputStream, length: Long): ConcurrentHashMap<Long, Entry> {
         requireFormat(input.readInt() == MAGIC) { "scan cache: bad magic" }
         val count = input.readInt()
         requireFormat(count >= 0 && count.toLong() * MIN_ENTRY_BYTES <= length - HEADER_BYTES) {
             "scan cache: $count entries do not fit in $length bytes"
         }
-        val entries = HashMap<Long, Entry>(count)
+        val entries = ConcurrentHashMap<Long, Entry>(count)
         repeat(count) {
             val id = input.readLong()
             val dateModified = input.readLong()

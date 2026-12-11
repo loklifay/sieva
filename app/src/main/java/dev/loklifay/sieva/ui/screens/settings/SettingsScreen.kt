@@ -80,8 +80,9 @@ class SettingsViewModel @Inject constructor(
     val themeMode: StateFlow<ThemeMode> = settings.themeMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
 
-    val cacheEnabled: StateFlow<Boolean> = settings.cacheEnabled
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    /** Null until the setting is read: a failed read is retried, and the switch is not offered meanwhile. */
+    val cacheEnabled: StateFlow<Boolean?> = settings.cacheEnabled
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val colorGateEnabled: StateFlow<Boolean> = settings.colorGateEnabled
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -211,7 +212,9 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_cache),
                         hint = stringResource(R.string.settings_cache_hint),
                         iconRes = LucideR.drawable.lucide_ic_database_zap,
-                        checked = cacheEnabled,
+                        // Drawn at the default while unread, so a normal open changes only the enabled look.
+                        checked = cacheEnabled ?: true,
+                        enabled = cacheEnabled != null,
                         onCheckedChange = viewModel::setCacheEnabled,
                     )
                 }
@@ -336,13 +339,19 @@ private fun SwitchRow(
     iconRes: Int,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
 ) {
     PanelRow(
         iconRes = iconRes,
         title = title,
         hint = hint,
-        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
-    ) { Switch(checked = checked, onCheckedChange = null) }
+        modifier = Modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onCheckedChange,
+        ),
+    ) { Switch(checked = checked, onCheckedChange = null, enabled = enabled) }
 }
 
 private val ICON_PREVIEW = 36.dp

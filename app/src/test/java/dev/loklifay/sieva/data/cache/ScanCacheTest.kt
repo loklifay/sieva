@@ -23,9 +23,32 @@ class ScanCacheTest {
     private fun image(id: Long, dateModified: Long = 100, size: Long = 2000) =
         GalleryImage(id, "id://$id", "$id.jpg", size, 100, 100, dateModified, null)
 
+    private fun enabledCache() = ScanCache(dir).apply { setEnabled(true) }
+
+    @Test
+    fun `before the setting is known the cache neither reads, writes nor deletes`() {
+        enabledCache().apply {
+            putContentHash(image(1), "abc")
+            persist()
+        }
+        val file = File(dir, "scan-hash-cache.bin")
+        val stored = file.readBytes()
+
+        val cache = ScanCache(dir)
+        assertNull(cache.getContentHash(image(1)))
+        cache.putContentHash(image(2), "def")
+        cache.retainOnly(emptySet())
+        cache.persist()
+        assertArrayEquals(stored, file.readBytes())
+
+        cache.setEnabled(true)
+        assertEquals("abc", cache.getContentHash(image(1)))
+        assertNull(cache.getContentHash(image(2)))
+    }
+
     @Test
     fun `stores and returns a content hash for an unchanged file`() {
-        val cache = ScanCache(dir)
+        val cache = enabledCache()
         val img = image(1)
         assertNull(cache.getContentHash(img))
         cache.putContentHash(img, "abc")
@@ -34,7 +57,7 @@ class ScanCacheTest {
 
     @Test
     fun `a changed file invalidates its cached hash`() {
-        val cache = ScanCache(dir)
+        val cache = enabledCache()
         cache.putContentHash(image(1, dateModified = 100, size = 2000), "abc")
 
         assertNull(cache.getContentHash(image(1, dateModified = 200, size = 2000)))
@@ -43,7 +66,7 @@ class ScanCacheTest {
 
     @Test
     fun `survives persist and reload`() {
-        val first = ScanCache(dir)
+        val first = enabledCache()
         val img = image(1)
         first.putContentHash(img, "abc")
         first.putPixelDigest(img, "pix")
@@ -51,7 +74,7 @@ class ScanCacheTest {
         first.putPerceptualHash(img, PerceptualHash(bits))
         first.persist()
 
-        val second = ScanCache(dir)
+        val second = enabledCache()
         assertEquals("abc", second.getContentHash(img))
         assertEquals("pix", second.getPixelDigest(img))
         assertArrayEquals(bits, second.getPerceptualHash(img)?.bits)
@@ -59,20 +82,20 @@ class ScanCacheTest {
 
     @Test
     fun `caches a colour histogram across persist and reload`() {
-        val first = ScanCache(dir)
+        val first = enabledCache()
         val img = image(1)
         val histogram = IntArray(64) { it }
         first.putColorHistogram(img, histogram)
         assertArrayEquals(histogram, first.getColorHistogram(img))
         first.persist()
 
-        val second = ScanCache(dir)
+        val second = enabledCache()
         assertArrayEquals(histogram, second.getColorHistogram(img))
     }
 
     @Test
     fun `disabling the cache clears it, deletes the file, and stops storing`() {
-        val cache = ScanCache(dir)
+        val cache = enabledCache()
         cache.putContentHash(image(1), "abc")
         cache.persist()
         val file = File(dir, "scan-hash-cache.bin")
@@ -99,7 +122,7 @@ class ScanCacheTest {
 
     @Test
     fun `retainOnly drops entries for ids no longer present`() {
-        val cache = ScanCache(dir)
+        val cache = enabledCache()
         cache.putContentHash(image(1), "a")
         cache.putContentHash(image(2), "b")
 
@@ -111,18 +134,18 @@ class ScanCacheTest {
 
     @Test
     fun `persist before any load is a no-op and does not erase the file`() {
-        val seed = ScanCache(dir)
+        val seed = enabledCache()
         seed.putContentHash(image(1), "abc")
         seed.persist()
 
-        ScanCache(dir).persist()
+        enabledCache().persist()
 
-        assertEquals("abc", ScanCache(dir).getContentHash(image(1)))
+        assertEquals("abc", enabledCache().getContentHash(image(1)))
     }
 
     @Test
     fun `concurrent persists and updates leave a readable file with every entry`() {
-        val cache = ScanCache(dir)
+        val cache = enabledCache()
         val start = CountDownLatch(1)
         val writers = (0 until 4).map { worker ->
             thread {
@@ -145,7 +168,7 @@ class ScanCacheTest {
         (writers + persisters).forEach { it.join() }
         cache.persist()
 
-        val reloaded = ScanCache(dir)
+        val reloaded = enabledCache()
         repeat(4 * ENTRIES_PER_WORKER) { id ->
             val i = id % ENTRIES_PER_WORKER
             val img = image(id.toLong())
@@ -159,7 +182,7 @@ class ScanCacheTest {
     @Test
     fun `a clear racing a persist never brings the cleared entries back`() {
         repeat(RACES) {
-            val cache = ScanCache(dir)
+            val cache = enabledCache()
             cache.putContentHash(image(1), "abc")
             cache.persist()
             cache.putContentHash(image(2), "def")
@@ -171,7 +194,7 @@ class ScanCacheTest {
             persister.join()
             clearer.join()
 
-            val reloaded = ScanCache(dir)
+            val reloaded = enabledCache()
             assertNull(reloaded.getContentHash(image(1)))
             assertNull(reloaded.getContentHash(image(2)))
         }
@@ -180,7 +203,7 @@ class ScanCacheTest {
     @Test
     fun `disabling during a persist leaves no file behind`() {
         repeat(RACES) {
-            val cache = ScanCache(dir)
+            val cache = enabledCache()
             cache.putContentHash(image(1), "abc")
 
             val start = CountDownLatch(1)
@@ -197,7 +220,7 @@ class ScanCacheTest {
     @Test
     fun `a write racing a disable never survives it`() {
         repeat(RACES) {
-            val cache = ScanCache(dir)
+            val cache = enabledCache()
             val writing = CountDownLatch(4)
             val stop = AtomicBoolean(false)
             val writers = (0 until 4).map { worker ->
@@ -222,22 +245,54 @@ class ScanCacheTest {
                 assertNull(cache.getColorHistogram(image(id.toLong())))
             }
             cache.persist()
-            assertNull(ScanCache(dir).getContentHash(image(0)))
+            assertNull(enabledCache().getContentHash(image(0)))
             assertEquals(HEADER_BYTES, File(dir, "scan-hash-cache.bin").length())
             cache.clear()
         }
     }
 
     @Test
+    fun `a clear before the first load is not undone by loading`() {
+        enabledCache().apply {
+            putContentHash(image(1), "abc")
+            persist()
+        }
+
+        val cache = enabledCache()
+        cache.clear()
+        cache.ensureLoaded()
+
+        assertNull(cache.getContentHash(image(1)))
+        assertFalse(File(dir, "scan-hash-cache.bin").exists())
+    }
+
+    @Test
+    fun `a loaded cache takes updates and persists them with the loaded entries`() {
+        enabledCache().apply {
+            putContentHash(image(1), "abc")
+            persist()
+        }
+
+        enabledCache().apply {
+            putContentHash(image(2), "def")
+            persist()
+        }
+
+        val reloaded = enabledCache()
+        assertEquals("abc", reloaded.getContentHash(image(1)))
+        assertEquals("def", reloaded.getContentHash(image(2)))
+    }
+
+    @Test
     fun `a truncated file starts empty`() {
-        val cache = ScanCache(dir)
+        val cache = enabledCache()
         cache.putContentHash(image(1), "abc")
         cache.putColorHistogram(image(1), IntArray(64))
         cache.persist()
         val file = File(dir, "scan-hash-cache.bin")
         file.writeBytes(file.readBytes().copyOf(file.length().toInt() - 10))
 
-        val reloaded = ScanCache(dir)
+        val reloaded = enabledCache()
         assertNull(reloaded.getContentHash(image(1)))
         reloaded.putContentHash(image(2), "def")
         assertEquals("def", reloaded.getContentHash(image(2)))
@@ -250,7 +305,7 @@ class ScanCacheTest {
             output.writeInt(Int.MAX_VALUE)
         }
 
-        assertNull(ScanCache(dir).getContentHash(image(1)))
+        assertNull(enabledCache().getContentHash(image(1)))
     }
 
     @Test
@@ -266,7 +321,7 @@ class ScanCacheTest {
             output.writeInt(Int.MAX_VALUE)
         }
 
-        assertNull(ScanCache(dir).getContentHash(image(1)))
+        assertNull(enabledCache().getContentHash(image(1)))
     }
 
     @Test
@@ -283,7 +338,7 @@ class ScanCacheTest {
             repeat(64) { output.writeInt(if (it == 5) -1 else 0) }
         }
 
-        assertNull(ScanCache(dir).getContentHash(image(1)))
+        assertNull(enabledCache().getContentHash(image(1)))
     }
 
     @Test
@@ -300,18 +355,18 @@ class ScanCacheTest {
             }
         }
 
-        assertNull(ScanCache(dir).getContentHash(image(1)))
+        assertNull(enabledCache().getContentHash(image(1)))
     }
 
     @Test
     fun `bytes after the declared entries are rejected`() {
-        val seed = ScanCache(dir)
+        val seed = enabledCache()
         seed.putContentHash(image(1), "abc")
         seed.persist()
-        assertEquals("abc", ScanCache(dir).getContentHash(image(1)))
+        assertEquals("abc", enabledCache().getContentHash(image(1)))
         File(dir, "scan-hash-cache.bin").appendBytes(byteArrayOf(0))
 
-        assertNull(ScanCache(dir).getContentHash(image(1)))
+        assertNull(enabledCache().getContentHash(image(1)))
     }
 
     @Test
@@ -326,7 +381,7 @@ class ScanCacheTest {
             output.writeUTF("abc")
         }
 
-        assertNull(ScanCache(dir).getContentHash(image(1)))
+        assertNull(enabledCache().getContentHash(image(1)))
     }
 
     private fun writeCacheFile(write: (DataOutputStream) -> Unit) {
