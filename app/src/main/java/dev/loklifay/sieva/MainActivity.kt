@@ -25,15 +25,19 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var scanController: ScanController
 
-    // Set by a scan notification. SievaApp routes by the scan's state and clears it.
+    // Set by a scan notification and saved until SievaApp has routed by the scan's state and cleared it.
     private val openScan = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // A recreation keeps the same intent and must not navigate again.
-        if (savedInstanceState == null) consumeOpenScan(intent)
+        // A recreation keeps the same intent and must not navigate again, only finish a pending route.
+        if (savedInstanceState == null) {
+            consumeOpenScan(intent)
+        } else {
+            openScan.value = savedInstanceState.getBoolean(KEY_OPEN_SCAN)
+        }
         setContent {
             val themeViewModel: ThemeViewModel = hiltViewModel()
             val mode by themeViewModel.mode.collectAsStateWithLifecycle()
@@ -52,6 +56,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_OPEN_SCAN, openScan.value)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -62,5 +71,9 @@ class MainActivity : AppCompatActivity() {
         if (intent?.getBooleanExtra(ScanService.EXTRA_OPEN_SCAN, false) != true) return
         intent.removeExtra(ScanService.EXTRA_OPEN_SCAN)
         openScan.value = true
+    }
+
+    private companion object {
+        const val KEY_OPEN_SCAN = "open_scan"
     }
 }

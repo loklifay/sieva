@@ -31,6 +31,8 @@
     </plurals>
     <string name="scan_start">اسکن گالری</string>
     <string name="scan_show_progress">نمایش پیشرفت</string>
+    <string name="scan_show_results">نمایش نتایج</string>
+    <string name="scan_show_error">نمایش خطا</string>
 
     <string name="settings_title">تنظیمات</string>
     <string name="settings_appearance">ظاهر</string>
@@ -71,6 +73,7 @@
         <item quantity="other">%1$d عکس</item>
     </plurals>
     <string name="albums_empty">آلبومی پیدا نشد</string>
+    <string name="albums_missing">در گالری نیست</string>
     <string name="albums_done">تمام</string>
     <string name="albums_clear">بازنشانی</string>
 

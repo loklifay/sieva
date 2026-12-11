@@ -21,6 +21,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,14 +74,21 @@ private val TypedSizeInput = InputTransformation { if (!isTypedSize(asCharSequen
  * A tap on the number turns it into a field. Done or leaving the field applies it.
  */
 @Composable
-internal fun MinSizePicker(bytes: Long, onChange: (Long) -> Unit, modifier: Modifier = Modifier) {
-    var lastUnit by remember { mutableStateOf(SizeUnit.KB) }
+internal fun MinSizePicker(
+    bytes: Long,
+    onChange: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    onRollingChange: (Boolean) -> Unit = {},
+) {
+    var lastUnit by rememberSaveable { mutableStateOf(SizeUnit.KB) }
     val size = wheelSizeOf(bytes, lastUnit)
     SideEffect { if (size.number > 0) lastUnit = size.unit }
     val numbers = remember(size.number) { wheelNumbers(size.number) }
     val units = listOf(stringResource(R.string.scan_unit_kb), stringResource(R.string.scan_unit_mb))
-    var editing by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     val label = stringResource(R.string.scan_min_size)
+    var numberRolling by remember { mutableStateOf(false) }
+    var unitRolling by remember { mutableStateOf(false) }
 
     Box(modifier) {
         Box(
@@ -101,6 +109,10 @@ internal fun MinSizePicker(bytes: Long, onChange: (Long) -> Unit, modifier: Modi
                     minWidth = NUMBER_MIN_WIDTH,
                     onSelectedClick = { editing = true },
                     onSelectedClickLabel = stringResource(R.string.scan_min_size_type),
+                    onRollingChange = {
+                        numberRolling = it
+                        onRollingChange(numberRolling || unitRolling)
+                    },
                 )
                 if (editing) {
                     TypedSize(
@@ -131,6 +143,10 @@ internal fun MinSizePicker(bytes: Long, onChange: (Long) -> Unit, modifier: Modi
                 },
                 label = label,
                 enabled = size.number > 0,
+                onRollingChange = {
+                    unitRolling = it
+                    onRollingChange(numberRolling || unitRolling)
+                },
             )
         }
     }

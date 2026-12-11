@@ -59,6 +59,9 @@ data class AlbumSelection(
     /** Switches include/exclude. Choosing [Mode.ALL] drops the chosen buckets. */
     fun withMode(newMode: Mode): AlbumSelection =
         copy(mode = newMode, buckets = if (newMode == Mode.ALL) emptySet() else buckets)
+
+    /** Chosen buckets absent from [available], sorted. */
+    fun missingFrom(available: Collection<String>): List<String> = (buckets - available.toSet()).sorted()
 }
 
 /** One image as MediaStore reports it. `uri` is an opaque content-uri string so the engine has no Android types. */

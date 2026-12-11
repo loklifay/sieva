@@ -84,6 +84,7 @@ fun SievaApp(
         composable<ScanRoute> {
             ScanSetupScreen(
                 onOpenProgress = { navController.navigate(ScanningRoute) { launchSingleTop = true } },
+                onOpenResults = { navController.openOverSetup(ResultsRoute) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
             )
         }

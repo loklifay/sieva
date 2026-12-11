@@ -37,6 +37,8 @@
     </plurals>
     <string name="scan_start">Сканировать галерею</string>
     <string name="scan_show_progress">Показать прогресс</string>
+    <string name="scan_show_results">Показать результаты</string>
+    <string name="scan_show_error">Показать ошибку</string>
 
     <!-- Настройки -->
     <string name="settings_title">Настройки</string>
@@ -81,6 +83,7 @@
         <item quantity="other">%1$d фото</item>
     </plurals>
     <string name="albums_empty">Альбомы не найдены</string>
+    <string name="albums_missing">Нет в галерее</string>
     <string name="albums_done">Готово</string>
     <string name="albums_clear">Сбросить</string>
 

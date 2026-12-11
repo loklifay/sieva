@@ -15,9 +15,15 @@ import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -39,11 +45,18 @@ class ScanSetupViewModel @Inject constructor(
 
     private var albumsJob: Job? = null
 
-    /** While a scan runs, the primary action shows its progress instead of starting another one. */
-    val scanState: StateFlow<ScanState> get() = controller.state
+    /** Changes only when a scan starts or ends, so progress does not recompose the screen. */
+    val lastScan: StateFlow<LastScan> = controller.state
+        .map { it.toLastScan() }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, controller.state.value.toLastScan())
 
     init {
-        viewModelScope.launch { _settings.value = settingsRepository.scanSettings.first() }
+        viewModelScope.launch {
+            _settings.value = settingsRepository.scanSettings.first()
+            // Saved on every edit so a process death keeps them. The conflated flow skips intermediate ruler steps.
+            _settings.filterNotNull().drop(1).collect { settingsRepository.save(it) }
+        }
     }
 
     private fun edit(transform: (ScanSettings) -> ScanSettings) = _settings.update { it?.let(transform) }
@@ -82,7 +95,16 @@ class ScanSetupViewModel @Inject constructor(
 
     fun start() {
         val current = _settings.value ?: return
-        viewModelScope.launch { settingsRepository.save(current) }
         controller.start(current)
     }
+}
+
+/** What the setup screen offers besides a new scan: the running one, its results or its error. */
+enum class LastScan { IDLE, RUNNING, DONE, ERROR }
+
+private fun ScanState.toLastScan(): LastScan = when (this) {
+    is ScanState.Idle -> LastScan.IDLE
+    is ScanState.Scanning -> LastScan.RUNNING
+    is ScanState.Done -> LastScan.DONE
+    is ScanState.Error -> LastScan.ERROR
 }

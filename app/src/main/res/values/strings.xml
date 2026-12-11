@@ -34,6 +34,8 @@
     </plurals>
     <string name="scan_start">Scan gallery</string>
     <string name="scan_show_progress">Show progress</string>
+    <string name="scan_show_results">Show results</string>
+    <string name="scan_show_error">Show error</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -77,6 +79,7 @@
         <item quantity="other">%1$d photos</item>
     </plurals>
     <string name="albums_empty">No albums found</string>
+    <string name="albums_missing">Not in the gallery</string>
     <string name="albums_done">Done</string>
     <string name="albums_clear">Reset</string>
 

@@ -31,6 +31,8 @@
     </plurals>
     <string name="scan_start">गैलरी स्कैन करें</string>
     <string name="scan_show_progress">प्रगति देखें</string>
+    <string name="scan_show_results">परिणाम देखें</string>
+    <string name="scan_show_error">त्रुटि देखें</string>
 
     <string name="settings_title">सेटिंग</string>
     <string name="settings_appearance">रूप</string>
@@ -71,6 +73,7 @@
         <item quantity="other">%1$d फ़ोटो</item>
     </plurals>
     <string name="albums_empty">कोई एल्बम नहीं मिला</string>
+    <string name="albums_missing">गैलरी में नहीं</string>
     <string name="albums_done">हो गया</string>
     <string name="albums_clear">रीसेट करें</string>
 

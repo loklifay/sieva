@@ -29,6 +29,8 @@
     </plurals>
     <string name="scan_start">扫描图库</string>
     <string name="scan_show_progress">查看进度</string>
+    <string name="scan_show_results">查看结果</string>
+    <string name="scan_show_error">查看错误</string>
 
     <string name="settings_title">设置</string>
     <string name="settings_appearance">外观</string>
@@ -68,6 +70,7 @@
         <item quantity="other">%1$d 张照片</item>
     </plurals>
     <string name="albums_empty">未找到相册</string>
+    <string name="albums_missing">不在图库中</string>
     <string name="albums_done">完成</string>
     <string name="albums_clear">重置</string>
 

@@ -29,6 +29,8 @@
     </plurals>
     <string name="scan_start">갤러리 스캔</string>
     <string name="scan_show_progress">진행 상황 보기</string>
+    <string name="scan_show_results">결과 보기</string>
+    <string name="scan_show_error">오류 보기</string>
 
     <string name="settings_title">설정</string>
     <string name="settings_appearance">모양</string>
@@ -68,6 +70,7 @@
         <item quantity="other">사진 %1$d장</item>
     </plurals>
     <string name="albums_empty">앨범이 없습니다</string>
+    <string name="albums_missing">갤러리에 없음</string>
     <string name="albums_done">완료</string>
     <string name="albums_clear">초기화</string>
 

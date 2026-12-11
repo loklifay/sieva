@@ -29,6 +29,8 @@
     </plurals>
     <string name="scan_start">ギャラリーをスキャン</string>
     <string name="scan_show_progress">進行状況を表示</string>
+    <string name="scan_show_results">結果を表示</string>
+    <string name="scan_show_error">エラーを表示</string>
 
     <string name="settings_title">設定</string>
     <string name="settings_appearance">外観</string>
@@ -68,6 +70,7 @@
         <item quantity="other">%1$d 枚</item>
     </plurals>
     <string name="albums_empty">アルバムが見つかりません</string>
+    <string name="albums_missing">ギャラリーにありません</string>
     <string name="albums_done">完了</string>
     <string name="albums_clear">リセット</string>
 

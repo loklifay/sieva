@@ -53,6 +53,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,7 +79,6 @@ import dev.loklifay.sieva.engine.model.AlbumSelection
 import dev.loklifay.sieva.engine.model.GalleryAlbum
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.ScanSettings
-import dev.loklifay.sieva.scan.ScanState
 import dev.loklifay.sieva.ui.components.OptionCard
 import dev.loklifay.sieva.ui.components.Panel
 import dev.loklifay.sieva.ui.components.PanelDivider
@@ -90,18 +92,22 @@ import dev.loklifay.sieva.ui.theme.Spacing
 import dev.loklifay.sieva.ui.theme.sieva
 import dev.loklifay.sieva.util.GalleryAccess
 import dev.loklifay.sieva.util.GalleryPermission
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanSetupScreen(
     onOpenProgress: () -> Unit,
+    onOpenResults: () -> Unit,
     onOpenSettings: () -> Unit,
     viewModel: ScanSetupViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     var access by remember { mutableStateOf(GalleryPermission.access(context)) }
-    var showAlbumSheet by remember { mutableStateOf(false) }
-    var showMethodSheet by remember { mutableStateOf(false) }
+    var showAlbumSheet by rememberSaveable { mutableStateOf(false) }
+    var showMethodSheet by rememberSaveable { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -130,9 +136,17 @@ fun ScanSetupScreen(
     }
 
     val loadedSettings by viewModel.settings.collectAsStateWithLifecycle()
-    val scanState by viewModel.scanState.collectAsStateWithLifecycle()
-    val scanRunning = scanState is ScanState.Scanning
+    val lastScan by viewModel.lastScan.collectAsStateWithLifecycle()
+    val scanRunning = lastScan == LastScan.RUNNING
     val focusManager = LocalFocusManager.current
+    var sizeRolling by remember { mutableStateOf(false) }
+    var pendingStart by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    val startScan = {
+        requestNotificationsIfNeeded()
+        viewModel.start()
+        onOpenProgress()
+    }
 
     val openAppSettings = {
         context.startActivity(
@@ -177,6 +191,7 @@ fun ScanSetupScreen(
                             onOpenMethod = { showMethodSheet = true },
                             onThreshold = viewModel::setThreshold,
                             onMinSize = viewModel::setMinFileSize,
+                            onSizeRolling = { sizeRolling = it },
                             onOpenAlbums = { showAlbumSheet = true },
                         )
                         }
@@ -187,16 +202,27 @@ fun ScanSetupScreen(
 
             if (access != GalleryAccess.NONE) {
                 Spacer(Modifier.height(Spacing.md))
+                LastScanButton(lastScan = lastScan, onOpenResults = onOpenResults, onOpenError = onOpenProgress)
                 Button(
                     enabled = scanRunning || loadedSettings != null,
                     onClick = {
-                        if (!scanRunning) {
-                            // Drops focus first so a number still being typed is committed before the scan reads it.
-                            focusManager.clearFocus(force = true)
-                            requestNotificationsIfNeeded()
-                            viewModel.start()
+                        when {
+                            scanRunning -> onOpenProgress()
+                            pendingStart?.isActive == true -> Unit
+                            else -> {
+                                // Drops focus so a number still being typed is committed before the scan reads it.
+                                focusManager.clearFocus(force = true)
+                                if (sizeRolling) {
+                                    pendingStart = scope.launch {
+                                        // A rolling wheel commits its value only once it settles.
+                                        snapshotFlow { sizeRolling }.first { !it }
+                                        startScan()
+                                    }
+                                } else {
+                                    startScan()
+                                }
+                            }
                         }
-                        onOpenProgress()
                     },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(Radius.xl),
@@ -247,6 +273,23 @@ fun ScanSetupScreen(
     }
 }
 
+/** Keeps a finished scan reachable from the home screen: its results, or its error with a retry. */
+@Composable
+private fun LastScanButton(lastScan: LastScan, onOpenResults: () -> Unit, onOpenError: () -> Unit) {
+    val (label, onClick) = when (lastScan) {
+        LastScan.DONE -> R.string.scan_show_results to onOpenResults
+        LastScan.ERROR -> R.string.scan_show_error to onOpenError
+        LastScan.IDLE, LastScan.RUNNING -> return
+    }
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.sm).height(50.dp),
+        shape = RoundedCornerShape(Radius.xl),
+    ) {
+        Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
 @Composable
 private fun Header(onOpenSettings: () -> Unit) {
     Column {
@@ -286,6 +329,7 @@ private fun ScanForm(
     onOpenMethod: () -> Unit,
     onThreshold: (Int) -> Unit,
     onMinSize: (Long) -> Unit,
+    onSizeRolling: (Boolean) -> Unit,
     onOpenAlbums: () -> Unit,
 ) {
     val resources = LocalContext.current.resources
@@ -336,7 +380,7 @@ private fun ScanForm(
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.size(Spacing.md))
-            MinSizePicker(bytes = settings.minFileSizeBytes, onChange = onMinSize)
+            MinSizePicker(bytes = settings.minFileSizeBytes, onChange = onMinSize, onRollingChange = onSizeRolling)
         }
         PanelDivider()
         ValueRow(
@@ -470,29 +514,84 @@ private fun AlbumList(albums: List<GalleryAlbum>?, selection: AlbumSelection, on
             Modifier.fillMaxWidth().padding(Spacing.xxl),
             contentAlignment = Alignment.Center,
         ) { CircularProgressIndicator() }
-        albums.isEmpty() -> Text(
-            stringResource(R.string.albums_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.sieva.textMuted,
-            modifier = Modifier.padding(vertical = Spacing.lg),
-        )
-        else -> LazyColumn(
-            modifier = Modifier.height(360.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        ) {
-            items(albums, key = { it.name }) { album ->
-                AlbumItem(
-                    album = album,
-                    selected = album.name in selection.buckets,
-                    onClick = { onToggle(album.name) },
-                )
+        else -> {
+            // Never pruned automatically: a partial access grant or a failed query also hides albums.
+            val missing = remember(selection, albums) { selection.missingFrom(albums.map { it.name }) }
+            if (albums.isEmpty() && missing.isEmpty()) AlbumsEmpty() else LazyColumn(
+                modifier = Modifier.height(360.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                items(missing, key = { it }) { name ->
+                    MissingAlbumItem(name = name, onClick = { onToggle(name) })
+                }
+                items(albums, key = { it.name }) { album ->
+                    AlbumItem(
+                        album = album,
+                        selected = album.name in selection.buckets,
+                        onClick = { onToggle(album.name) },
+                    )
+                }
+                if (albums.isEmpty()) item { AlbumsEmpty() }
             }
         }
     }
 }
 
 @Composable
+private fun AlbumsEmpty() {
+    Text(
+        stringResource(R.string.albums_empty),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.sieva.textMuted,
+        modifier = Modifier.padding(vertical = Spacing.lg),
+    )
+}
+
+@Composable
 private fun AlbumItem(album: GalleryAlbum, selected: Boolean, onClick: () -> Unit) {
+    AlbumRow(
+        name = album.name,
+        detail = pluralStringResource(R.plurals.albums_count, album.count, album.count),
+        selected = selected,
+        onClick = onClick,
+    ) { modifier ->
+        AsyncImage(
+            model = album.coverUri,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
+    }
+}
+
+/** A chosen album the gallery no longer reports, kept so it can be unchosen. */
+@Composable
+private fun MissingAlbumItem(name: String, onClick: () -> Unit) {
+    AlbumRow(
+        name = name,
+        detail = stringResource(R.string.albums_missing),
+        selected = true,
+        onClick = onClick,
+    ) { modifier ->
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Icon(
+                painterResource(LucideR.drawable.lucide_ic_folder_x),
+                contentDescription = null,
+                tint = MaterialTheme.sieva.textMuted,
+                modifier = Modifier.size(PanelIconSize),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AlbumRow(
+    name: String,
+    detail: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    cover: @Composable (Modifier) -> Unit,
+) {
     val sieva = MaterialTheme.sieva
     Row(
         Modifier
@@ -502,11 +601,8 @@ private fun AlbumItem(album: GalleryAlbum, selected: Boolean, onClick: () -> Uni
             .padding(vertical = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            model = album.coverUri,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
+        cover(
+            Modifier
                 .size(44.dp)
                 .clip(RoundedCornerShape(Radius.md))
                 .background(sieva.surfaceSunken),
@@ -514,13 +610,13 @@ private fun AlbumItem(album: GalleryAlbum, selected: Boolean, onClick: () -> Uni
         Spacer(Modifier.size(Spacing.md))
         Column(Modifier.weight(1f)) {
             Text(
-                album.name,
+                name,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                pluralStringResource(R.plurals.albums_count, album.count, album.count),
+                detail,
                 style = MaterialTheme.typography.labelSmall,
                 color = sieva.textMuted,
             )

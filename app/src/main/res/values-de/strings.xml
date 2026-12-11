@@ -31,6 +31,8 @@
     </plurals>
     <string name="scan_start">Galerie durchsuchen</string>
     <string name="scan_show_progress">Fortschritt anzeigen</string>
+    <string name="scan_show_results">Ergebnisse anzeigen</string>
+    <string name="scan_show_error">Fehler anzeigen</string>
 
     <string name="settings_title">Einstellungen</string>
     <string name="settings_appearance">Darstellung</string>
@@ -71,6 +73,7 @@
         <item quantity="other">%1$d Fotos</item>
     </plurals>
     <string name="albums_empty">Keine Alben gefunden</string>
+    <string name="albums_missing">Nicht in der Galerie</string>
     <string name="albums_done">Fertig</string>
     <string name="albums_clear">Zurücksetzen</string>
 

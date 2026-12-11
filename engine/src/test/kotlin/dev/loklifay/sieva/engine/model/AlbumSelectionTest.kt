@@ -60,6 +60,15 @@ class AlbumSelectionTest {
     }
 
     @Test
+    fun `missing buckets are the chosen ones absent from the gallery, sorted`() {
+        val selection = AlbumSelection(AlbumSelection.Mode.INCLUDE, setOf("Trips", "Camera", "Old", "Archive"))
+        assertEquals(listOf("Archive", "Old", "Trips"), selection.missingFrom(listOf("Camera", "Screenshots")))
+        assertEquals(emptyList<String>(), selection.missingFrom(listOf("Archive", "Camera", "Old", "Trips")))
+        assertEquals(listOf("Archive", "Camera", "Old", "Trips"), selection.missingFrom(emptyList()))
+        assertEquals(emptyList<String>(), AlbumSelection().missingFrom(emptyList()))
+    }
+
+    @Test
     fun `an empty include or exclude set allows the whole gallery`() {
         for (mode in listOf(AlbumSelection.Mode.INCLUDE, AlbumSelection.Mode.EXCLUDE)) {
             val selection = AlbumSelection(mode, emptySet())

@@ -5,14 +5,22 @@ import dev.loklifay.sieva.engine.GalleryImageSource
 import dev.loklifay.sieva.engine.model.GalleryAlbum
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.ScanSettings
+import app.cash.turbine.test
+import dev.loklifay.sieva.engine.model.ScanPhase
+import dev.loklifay.sieva.engine.model.ScanProgress
 import dev.loklifay.sieva.scan.ScanController
+import dev.loklifay.sieva.scan.ScanState
 import io.mockk.coEvery
+import io.mockk.Runs
+import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -29,7 +37,9 @@ import org.junit.jupiter.api.Test
 class ScanSetupViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val images = mockk<GalleryImageSource>()
-    private val repository = mockk<SettingsRepository>()
+    private val repository = mockk<SettingsRepository> { coEvery { save(any()) } just Runs }
+    private val scanState = MutableStateFlow<ScanState>(ScanState.Idle)
+    private val controller = mockk<ScanController> { every { state } returns scanState }
 
     @BeforeEach
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -37,7 +47,7 @@ class ScanSetupViewModelTest {
     @AfterEach
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = ScanSetupViewModel(repository, mockk<ScanController>(), images)
+    private fun viewModel() = ScanSetupViewModel(repository, controller, images)
 
     @Test
     fun `settings are null until stored ones arrive and edits before that are ignored`() = runTest(dispatcher) {
@@ -58,6 +68,19 @@ class ScanSetupViewModelTest {
     }
 
     @Test
+    fun `an edit is saved without starting a scan and the loaded settings are not written back`() =
+        runTest(dispatcher) {
+            every { repository.scanSettings } returns flowOf(ScanSettings())
+            val model = viewModel()
+            advanceUntilIdle()
+            coVerify(exactly = 0) { repository.save(any()) }
+
+            model.setThreshold(70)
+            advanceUntilIdle()
+            coVerify(exactly = 1) { repository.save(ScanSettings(similarityThreshold = 70)) }
+        }
+
+    @Test
     fun `reopening the album list reloads it`() = runTest(dispatcher) {
         every { repository.scanSettings } returns flowOf(ScanSettings())
         val first = listOf(GalleryAlbum("A", 1, null))
@@ -75,5 +98,32 @@ class ScanSetupViewModelTest {
         gate.complete(emptyList())
         advanceUntilIdle()
         assertEquals(emptyList<GalleryAlbum>(), model.albums.value)
+    }
+
+    @Test
+    fun `last scan changes only when a scan starts or ends, not on progress`() = runTest(dispatcher) {
+        every { repository.scanSettings } returns flowOf(ScanSettings())
+        val model = viewModel()
+        model.lastScan.test {
+            assertEquals(LastScan.IDLE, awaitItem())
+            scanState.value = ScanState.Scanning(ScanProgress.IDLE)
+            assertEquals(LastScan.RUNNING, awaitItem())
+            (1..5).forEach { scanState.value = ScanState.Scanning(ScanProgress(ScanPhase.HASHING, it, 5)) }
+            scanState.value = ScanState.Done(emptyList())
+            assertEquals(LastScan.DONE, awaitItem())
+            scanState.value = ScanState.Done(emptyList(), skipped = emptyList())
+            scanState.value = ScanState.Scanning(ScanProgress.IDLE, run = 2)
+            assertEquals(LastScan.RUNNING, awaitItem())
+            scanState.value = ScanState.Error
+            assertEquals(LastScan.ERROR, awaitItem())
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `last scan starts from the controller's current state`() = runTest(dispatcher) {
+        every { repository.scanSettings } returns flowOf(ScanSettings())
+        scanState.value = ScanState.Done(emptyList())
+        assertEquals(LastScan.DONE, viewModel().lastScan.value)
     }
 }
