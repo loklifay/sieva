@@ -37,7 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -187,14 +189,16 @@ fun SettingsScreen(
                     ) {
                         IconOption(
                             label = stringResource(R.string.app_icon_light),
-                            previewRes = R.drawable.ic_icon_preview_light,
+                            foregroundRes = R.drawable.ic_launcher_fg,
+                            background = colorResource(R.color.ic_launcher_bg_light),
                             selected = appIcon == AppIcon.LIGHT,
                             onClick = { viewModel.setAppIcon(AppIcon.LIGHT) },
                         )
                         Spacer(Modifier.width(Spacing.sm))
                         IconOption(
                             label = stringResource(R.string.app_icon_dark),
-                            previewRes = R.drawable.ic_icon_preview_dark,
+                            foregroundRes = R.drawable.ic_launcher_dark_fg,
+                            background = colorResource(R.color.ic_launcher_bg_dark),
                             selected = appIcon == AppIcon.DARK,
                             onClick = { viewModel.setAppIcon(AppIcon.DARK) },
                         )
@@ -277,7 +281,13 @@ private fun Footer() {
 
 /** One launcher icon to pick, small, with a check badge when chosen. */
 @Composable
-private fun IconOption(label: String, previewRes: Int, selected: Boolean, onClick: () -> Unit) {
+private fun IconOption(
+    label: String,
+    foregroundRes: Int,
+    background: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
     val shape = RoundedCornerShape(Radius.md)
     Box(
         Modifier
@@ -285,12 +295,13 @@ private fun IconOption(label: String, previewRes: Int, selected: Boolean, onClic
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
     ) {
         Image(
-            painter = painterResource(previewRes),
+            painter = painterResource(foregroundRes),
             contentDescription = label,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(ICON_PREVIEW)
                 .clip(shape)
+                .background(background)
                 .border(
                     width = if (selected) 2.dp else 1.dp,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.sieva.border,
