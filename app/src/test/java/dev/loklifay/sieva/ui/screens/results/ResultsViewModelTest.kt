@@ -1,65 +1,84 @@
 package dev.loklifay.sieva.ui.screens.results
 
-import dev.loklifay.sieva.scan.DeleteStep
-import dev.loklifay.sieva.scan.DeleteTarget
+import android.content.IntentSender
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.loklifay.sieva.scan.ConfirmResult
+import dev.loklifay.sieva.scan.DeletionCoordinator
+import dev.loklifay.sieva.scan.DeletionState
 import dev.loklifay.sieva.scan.ScanController
-import dev.loklifay.sieva.scan.SelectionSummary
-import io.mockk.coEvery
-import io.mockk.every
+import dev.loklifay.sieva.scan.answer
+import dev.loklifay.sieva.scan.groupIds
+import dev.loklifay.sieva.scan.systemDeleter
+import dev.loklifay.sieva.scan.testGroup
+import dev.loklifay.sieva.scan.testUri
+import dev.loklifay.sieva.scan.withDeletion
 import io.mockk.mockk
-import kotlinx.coroutines.Dispatchers
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResultsViewModelTest {
+    @TempDir
+    lateinit var dir: File
+
     private val dispatcher = StandardTestDispatcher()
-    private val controller = mockk<ScanController>(relaxed = true)
+    private val sender = mockk<IntentSender>()
+    private val groups = listOf(testGroup(1, listOf(1, 2, 3)), testGroup(2, listOf(4, 5, 6)))
 
-    @BeforeEach
-    fun setUp() {
-        Dispatchers.setMain(dispatcher)
-        every { controller.trashSupported } returns true
-    }
-
-    @AfterEach
-    fun tearDown() = Dispatchers.resetMain()
-
-    private val snapshot = SelectionSummary(
-        targets = listOf(1L, 2L, 3L).map { DeleteTarget(it, "content://m/$it") },
-        bytes = 3_000,
-        wipedGroups = 0,
-    )
+    private fun viewModel(store: ViewModelStore, controller: ScanController, coordinator: DeletionCoordinator) =
+        ViewModelProvider.create(
+            store,
+            viewModelFactory { initializer { ResultsViewModel(controller, coordinator, mockk()) } },
+        ).get(ResultsViewModel::class)
 
     @Test
-    fun `a failed deletion offers to retry only the photos still on the device`() = runTest(dispatcher) {
-        coEvery { controller.startDeletion(snapshot, any()) } returns DeleteStep.Finished(setOf(2L), failed = true)
-        val viewModel = ResultsViewModel(controller)
+    fun `retry keeps the mode of the confirmed snapshot when the switch changed`() = runTest(dispatcher) {
+        val deleter = systemDeleter(sender)
+        withDeletion(dir, dispatcher, groups, deleter) { controller, coordinator ->
+            val viewModel = viewModel(ViewModelStore(), controller, coordinator)
+            controller.toggle(2)
+            viewModel.setPermanent(false)
+            viewModel.requestDelete()
+            viewModel.confirmDelete((viewModel.deletionState.value as DeletionState.Confirming).session)
+            advanceUntilIdle()
+            coordinator.answer(ConfirmResult.FAILED_TO_OPEN)
+            advanceUntilIdle()
 
-        viewModel.delete(snapshot)
-        val event = viewModel.events.first() as ResultsEvent.DeleteFailed
+            viewModel.setPermanent(true)
+            viewModel.retryDelete((viewModel.deletionState.value as DeletionState.Failed).session)
+            advanceUntilIdle()
 
-        assertEquals(listOf(1L, 3L), event.retry?.targets?.map { it.id })
+            verify(exactly = 2) { deleter.createRequest(listOf(testUri(2)), false) }
+            verify(exactly = 0) { deleter.createRequest(any(), true) }
+        }
     }
 
     @Test
-    fun `nothing is left to retry when every photo is already gone`() = runTest(dispatcher) {
-        coEvery { controller.startDeletion(snapshot, any()) } returns
-            DeleteStep.Finished(setOf(1L, 2L, 3L), failed = true)
-        val viewModel = ResultsViewModel(controller)
+    fun `a deletion confirmed on a screen that is then left still applies its result`() = runTest(dispatcher) {
+        withDeletion(dir, dispatcher, groups, systemDeleter(sender)) { controller, coordinator ->
+            val store = ViewModelStore()
+            val viewModel = viewModel(store, controller, coordinator)
+            controller.toggle(2)
+            viewModel.requestDelete()
+            viewModel.confirmDelete((viewModel.deletionState.value as DeletionState.Confirming).session)
+            store.clear()
+            advanceUntilIdle()
 
-        viewModel.delete(snapshot)
-        val event = viewModel.events.first() as ResultsEvent.DeleteFailed
-
-        assertNull(event.retry)
+            assertTrue(coordinator.state.value is DeletionState.AwaitingSystem)
+            coordinator.answer(ConfirmResult.CONFIRMED)
+            advanceUntilIdle()
+            assertEquals(listOf(listOf(1L, 3L), listOf(4L, 5L, 6L)), controller.groupIds())
+        }
     }
 }

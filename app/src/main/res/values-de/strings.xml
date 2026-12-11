@@ -112,9 +112,11 @@
     <string name="skipped_body">Sie sind nicht in den Ergebnissen enthalten. Eine Datei kann beschädigt sein, noch aus der Cloud geladen werden oder in einem Format vorliegen, das dieses Gerät nicht dekodieren kann.</string>
     <string name="skipped_copy">Liste kopieren</string>
     <string name="skipped_copied">Kopiert</string>
+    <string name="skipped_no_viewer">Keine App kann diese Datei öffnen</string>
     <string name="results_empty_title">Keine Duplikate gefunden</string>
     <string name="results_empty_body">Ihre Galerie ist aufgeräumt. Nichts zu entfernen.</string>
-    <string name="results_rescan">Erneut suchen</string>
+    <string name="results_empty_body_incomplete">Unter den lesbaren Dateien gibt es keine Duplikate.</string>
+    <string name="results_rescan">Neue Suche</string>
     <string name="results_bulk_title">Schnellaktionen</string>
     <string name="bulk_keep_newest">In jeder Gruppe das neueste behalten</string>
     <string name="bulk_keep_oldest">In jeder Gruppe das älteste behalten</string>
@@ -160,17 +162,31 @@
         <item quantity="other">%1$d Gruppen würden vollständig gelöscht — von diesen Aufnahmen bliebe keine Kopie übrig.</item>
     </plurals>
     <string name="delete_failed">Das System konnte das Löschen nicht starten. Versuche es erneut.</string>
+    <string name="exclusions_not_saved">Korrektur nicht gespeichert. Sie geht verloren, wenn die App geschlossen wird.</string>
+    <plurals name="delete_refused">
+        <item quantity="one">%1$d Foto konnte nicht gelöscht werden.</item>
+        <item quantity="other">%1$d Fotos konnten nicht gelöscht werden.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">%1$d weiteres ausgewähltes Foto wartet noch auf das Löschen.</item>
+        <item quantity="other">%1$d weitere ausgewählte Fotos warten noch auf das Löschen.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">%1$d weiteres löschen</item>
+        <item quantity="other">%1$d weitere löschen</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Zum Löschen markiert</string>
 
     <string name="viewer_difference">Unterschied</string>
     <string name="viewer_difference_hint">Dunkle Bereiche sind identisch, helle unterscheiden sich.</string>
     <string name="viewer_difference_failed">Die Fotos konnten nicht zum Vergleich geladen werden.</string>
     <string name="viewer_fit">Einpassen</string>
+    <string name="viewer_zoom_in">Vergrößern</string>
     <string name="viewer_vs_best">vs. beste Kopie</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">Beste der Gruppe</string>
     <string name="viewer_mark_delete">Zum Löschen markieren</string>
-    <string name="viewer_delete_best">Beste Kopie löschen</string>
+    <string name="viewer_delete_best">Beste Kopie zum Löschen markieren</string>
     <string name="viewer_unmark">Diese Kopie behalten</string>
     <string name="viewer_favorite">In Favoriten</string>
 

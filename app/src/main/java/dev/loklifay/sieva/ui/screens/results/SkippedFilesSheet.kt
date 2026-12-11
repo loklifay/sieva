@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -163,16 +164,20 @@ private fun SkippedRow(image: GalleryImage) {
 }
 
 /**
- * Hands the file to the system's image viewer. Another app may decode what Sieva could not.
+ * Hands the file to the system's image viewer, or says why it can't. Another app may decode what Sieva could not.
  * The MediaStore content URI carries the read grant.
  */
-private fun openInViewer(context: Context, image: GalleryImage) {
+internal fun openInViewer(context: Context, image: GalleryImage): Boolean {
     val intent = Intent(Intent.ACTION_VIEW)
         .setDataAndType(Uri.parse(image.uri), "image/*")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     try {
         context.startActivity(intent)
+        return true
     } catch (e: ActivityNotFoundException) {
         SievaLog.w("No app can view ${image.displayName}", e)
+        // A toast, not a snackbar: the results screen's snackbar host sits under this sheet's window.
+        Toast.makeText(context, R.string.skipped_no_viewer, Toast.LENGTH_SHORT).show()
+        return false
     }
 }

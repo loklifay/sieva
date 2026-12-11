@@ -122,9 +122,11 @@
     <string name="skipped_body">They are left out of the results. A file may be damaged, still downloading from the cloud, or in a format this device can\'t decode.</string>
     <string name="skipped_copy">Copy the list</string>
     <string name="skipped_copied">Copied</string>
+    <string name="skipped_no_viewer">No app can open this file</string>
     <string name="results_empty_title">No duplicates found</string>
     <string name="results_empty_body">Your gallery is clean. Nothing to remove.</string>
-    <string name="results_rescan">Scan again</string>
+    <string name="results_empty_body_incomplete">No duplicates among the files that could be read.</string>
+    <string name="results_rescan">New scan</string>
     <string name="results_bulk_title">Quick actions</string>
     <string name="bulk_keep_newest">Keep newest in every group</string>
     <string name="bulk_keep_oldest">Keep oldest in every group</string>
@@ -172,6 +174,19 @@
         <item quantity="other">%1$d groups would be erased entirely — no copy of those shots would remain.</item>
     </plurals>
     <string name="delete_failed">The system couldn\'t start the deletion. Try again.</string>
+    <string name="exclusions_not_saved">Correction not saved. It will be lost when the app closes.</string>
+    <plurals name="delete_refused">
+        <item quantity="one">%1$d photo couldn\'t be deleted.</item>
+        <item quantity="other">%1$d photos couldn\'t be deleted.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">%1$d more selected photo is waiting to be deleted.</item>
+        <item quantity="other">%1$d more selected photos are waiting to be deleted.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">Delete %1$d more</item>
+        <item quantity="other">Delete %1$d more</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Marked for deletion</string>
 
     <!-- Fullscreen comparison viewer -->

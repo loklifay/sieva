@@ -106,9 +106,11 @@
     <string name="skipped_body">これらは結果から除外されています。ファイルが破損している、クラウドからのダウンロードが終わっていない、またはこの端末でデコードできない形式である可能性があります。</string>
     <string name="skipped_copy">リストをコピー</string>
     <string name="skipped_copied">コピーしました</string>
+    <string name="skipped_no_viewer">このファイルを開けるアプリがありません</string>
     <string name="results_empty_title">重複は見つかりませんでした</string>
     <string name="results_empty_body">ギャラリーはきれいです。削除するものはありません。</string>
-    <string name="results_rescan">もう一度スキャン</string>
+    <string name="results_empty_body_incomplete">読み取れたファイルの中に重複はありません。</string>
+    <string name="results_rescan">新しくスキャン</string>
     <string name="results_bulk_title">クイック操作</string>
     <string name="bulk_keep_newest">各グループで最新のものを残す</string>
     <string name="bulk_keep_oldest">各グループで最も古いものを残す</string>
@@ -148,17 +150,28 @@
         <item quantity="other">%1$d グループが丸ごと削除され、その写真のコピーは 1 枚も残りません。</item>
     </plurals>
     <string name="delete_failed">システムが削除を開始できませんでした。もう一度お試しください。</string>
+    <string name="exclusions_not_saved">修正を保存できませんでした。アプリを閉じると失われます。</string>
+    <plurals name="delete_refused">
+        <item quantity="other">%1$d 枚の写真を削除できませんでした。</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="other">選択した写真があと %1$d 枚、削除を待っています。</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="other">あと %1$d 枚を削除</item>
+    </plurals>
     <string name="tile_marked_for_deletion">削除対象</string>
 
     <string name="viewer_difference">差分</string>
     <string name="viewer_difference_hint">暗い部分は同一、明るい部分は異なります。</string>
     <string name="viewer_difference_failed">比較する写真を読み込めませんでした。</string>
     <string name="viewer_fit">全体表示</string>
+    <string name="viewer_zoom_in">拡大</string>
     <string name="viewer_vs_best">最良と比較</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">グループで最良</string>
     <string name="viewer_mark_delete">削除対象にする</string>
-    <string name="viewer_delete_best">最良のコピーを削除</string>
+    <string name="viewer_delete_best">最良のコピーを削除対象にする</string>
     <string name="viewer_unmark">このコピーを残す</string>
     <string name="viewer_favorite">お気に入り</string>
 

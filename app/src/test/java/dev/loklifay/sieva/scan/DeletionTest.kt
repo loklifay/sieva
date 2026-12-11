@@ -58,6 +58,16 @@ class DeletionTest {
     }
 
     @Test
+    fun `batches split the selection and warn about a group in the batch that takes its last copy`() {
+        val groups = listOf(group(1, 1, 2, 3), group(2, 4, 5))
+        val batches = deletionBatches(groups, setOf(1, 2, 3, 4, 5), limit = 2)
+
+        assertEquals(listOf(listOf(1L, 2L), listOf(3L, 4L), listOf(5L)), batches.map { b -> b.targets.map { it.id } })
+        assertEquals(listOf(0, 1, 1), batches.map { it.wipedGroups })
+        assertEquals(listOf(3_000L, 7_000L, 5_000L), batches.map { it.bytes })
+    }
+
+    @Test
     fun `trash exists only from Android 11 and is forced permanent below`() {
         val legacy = PhotoDeleter(mockk(), sdkInt = SDK_Q)
         assertFalse(legacy.trashSupported)
@@ -87,7 +97,7 @@ class DeletionTest {
         val session = DeleteSession(deleter, targets(1, 2), permanent = false)
         session.start()
 
-        assertEquals(DeleteStep.Finished(emptySet()), session.onResult(ConfirmResult.CANCELLED))
+        assertEquals(DeleteStep.Finished(emptySet(), DeleteEnd.CANCELLED), session.onResult(ConfirmResult.CANCELLED))
     }
 
     @Test
@@ -95,7 +105,10 @@ class DeletionTest {
         val deleter = systemDeleter()
         every { deleter.createRequest(any(), any()) } throws IllegalArgumentException("too many")
 
-        assertEquals(DeleteStep.Finished(emptySet(), failed = true), DeleteSession(deleter, targets(1), true).start())
+        assertEquals(
+            DeleteStep.Finished(emptySet(), DeleteEnd.NOT_STARTED),
+            DeleteSession(deleter, targets(1), true).start(),
+        )
     }
 
     @Test
@@ -105,7 +118,10 @@ class DeletionTest {
         val session = DeleteSession(deleter, targets(1), permanent = true)
         session.start()
 
-        assertEquals(DeleteStep.Finished(emptySet(), failed = true), session.onResult(ConfirmResult.FAILED_TO_OPEN))
+        assertEquals(
+            DeleteStep.Finished(emptySet(), DeleteEnd.NOT_STARTED),
+            session.onResult(ConfirmResult.FAILED_TO_OPEN),
+        )
     }
 
     @Test
@@ -118,7 +134,7 @@ class DeletionTest {
         val session = DeleteSession(deleter, targets(1, 2, 3), permanent = true)
 
         assertEquals(DeleteStep.Confirm(sender), session.start())
-        assertEquals(DeleteStep.Finished(setOf(1L, 2L)), session.onResult(ConfirmResult.CONFIRMED))
+        assertEquals(DeleteStep.Finished(setOf(1L, 2L), DeleteEnd.REFUSED), session.onResult(ConfirmResult.CONFIRMED))
         verify(exactly = 2) { deleter.deleteOne(uri(2)) }
     }
 
@@ -131,23 +147,35 @@ class DeletionTest {
         val session = DeleteSession(deleter, targets(1, 2, 3), permanent = true)
         session.start()
 
-        assertEquals(DeleteStep.Finished(setOf(1L)), session.onResult(ConfirmResult.CANCELLED))
+        assertEquals(DeleteStep.Finished(setOf(1L), DeleteEnd.CANCELLED), session.onResult(ConfirmResult.CANCELLED))
         verify(exactly = 0) { deleter.deleteOne(uri(3)) }
     }
 
     @Test
-    fun `a direct delete reports only the photos actually removed`() {
+    fun `a direct delete reports a refusal even after a success`() {
         val deleter = legacyDeleter(
-            uri(1) to listOf(SingleDelete.NotDeleted),
-            uri(2) to listOf(SingleDelete.Deleted),
+            uri(1) to listOf(SingleDelete.Deleted),
+            uri(2) to listOf(SingleDelete.NotDeleted),
         )
-        assertEquals(DeleteStep.Finished(setOf(2L)), DeleteSession(deleter, targets(1, 2), true).start())
+        assertEquals(
+            DeleteStep.Finished(setOf(1L), DeleteEnd.REFUSED),
+            DeleteSession(deleter, targets(1, 2), true).start(),
+        )
     }
 
     @Test
-    fun `a direct delete that removes nothing is a failure`() {
+    fun `a direct delete that removes every photo completes`() {
+        val deleter = legacyDeleter(uri(1) to listOf(SingleDelete.Deleted), uri(2) to listOf(SingleDelete.Deleted))
+        assertEquals(DeleteStep.Finished(setOf(1L, 2L)), DeleteSession(deleter, targets(1, 2), true).start())
+    }
+
+    @Test
+    fun `a direct delete that removes nothing is refused`() {
         val deleter = legacyDeleter(uri(1) to listOf(SingleDelete.NotDeleted))
-        assertEquals(DeleteStep.Finished(emptySet(), failed = true), DeleteSession(deleter, targets(1), true).start())
+        assertEquals(
+            DeleteStep.Finished(emptySet(), DeleteEnd.REFUSED),
+            DeleteSession(deleter, targets(1), true).start(),
+        )
     }
 
     private fun systemDeleter(): PhotoDeleter = mockk {

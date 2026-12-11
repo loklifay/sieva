@@ -112,9 +112,11 @@
     <string name="skipped_body">Bunlar sonuçlara dahil edilmedi. Dosya bozuk olabilir, hâlâ buluttan indiriliyor olabilir ya da bu cihazın çözemediği bir biçimde olabilir.</string>
     <string name="skipped_copy">Listeyi kopyala</string>
     <string name="skipped_copied">Kopyalandı</string>
+    <string name="skipped_no_viewer">Bu dosyayı açabilecek uygulama yok</string>
     <string name="results_empty_title">Yinelenen bulunamadı</string>
     <string name="results_empty_body">Galeriniz temiz. Silinecek bir şey yok.</string>
-    <string name="results_rescan">Yeniden tara</string>
+    <string name="results_empty_body_incomplete">Okunabilen dosyalar arasında yinelenen yok.</string>
+    <string name="results_rescan">Yeni tarama</string>
     <string name="results_bulk_title">Hızlı işlemler</string>
     <string name="bulk_keep_newest">Her grupta en yeniyi tut</string>
     <string name="bulk_keep_oldest">Her grupta en eskiyi tut</string>
@@ -160,17 +162,31 @@
         <item quantity="other">%1$d grup tamamen silinecek — o karelerden hiçbir kopya kalmayacak.</item>
     </plurals>
     <string name="delete_failed">Sistem silme işlemini başlatamadı. Tekrar deneyin.</string>
+    <string name="exclusions_not_saved">Düzeltme kaydedilmedi. Uygulama kapandığında kaybolacak.</string>
+    <plurals name="delete_refused">
+        <item quantity="one">%1$d fotoğraf silinemedi.</item>
+        <item quantity="other">%1$d fotoğraf silinemedi.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">Seçilen %1$d fotoğraf daha silinmeyi bekliyor.</item>
+        <item quantity="other">Seçilen %1$d fotoğraf daha silinmeyi bekliyor.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">%1$d tane daha sil</item>
+        <item quantity="other">%1$d tane daha sil</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Silmek için işaretlendi</string>
 
     <string name="viewer_difference">Fark</string>
     <string name="viewer_difference_hint">Koyu alanlar aynı, açık alanlar farklı.</string>
     <string name="viewer_difference_failed">Karşılaştırma için fotoğraflar yüklenemedi.</string>
     <string name="viewer_fit">Sığdır</string>
+    <string name="viewer_zoom_in">Yakınlaştır</string>
     <string name="viewer_vs_best">en iyiye göre</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">Gruptaki en iyi</string>
     <string name="viewer_mark_delete">Silmek için işaretle</string>
-    <string name="viewer_delete_best">En iyi kopyayı sil</string>
+    <string name="viewer_delete_best">En iyi kopyayı silmek için işaretle</string>
     <string name="viewer_unmark">Bu kopyayı tut</string>
     <string name="viewer_favorite">Favorilerde</string>
 

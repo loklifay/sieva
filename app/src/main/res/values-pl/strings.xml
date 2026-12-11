@@ -124,9 +124,11 @@
     <string name="skipped_body">Nie zostały uwzględnione w wynikach. Plik może być uszkodzony, wciąż pobierany z chmury lub zapisany w formacie, którego to urządzenie nie potrafi zdekodować.</string>
     <string name="skipped_copy">Kopiuj listę</string>
     <string name="skipped_copied">Skopiowano</string>
+    <string name="skipped_no_viewer">Żadna aplikacja nie może otworzyć tego pliku</string>
     <string name="results_empty_title">Nie znaleziono duplikatów</string>
     <string name="results_empty_body">Galeria jest czysta. Nie ma czego usuwać.</string>
-    <string name="results_rescan">Skanuj ponownie</string>
+    <string name="results_empty_body_incomplete">Wśród odczytanych plików nie ma duplikatów.</string>
+    <string name="results_rescan">Nowe skanowanie</string>
     <string name="results_bulk_title">Szybkie akcje</string>
     <string name="bulk_keep_newest">Zachowaj najnowsze w każdej grupie</string>
     <string name="bulk_keep_oldest">Zachowaj najstarsze w każdej grupie</string>
@@ -184,17 +186,37 @@
         <item quantity="other">%1$d grupy zniknie w całości — nie zostanie żadna kopia tych ujęć.</item>
     </plurals>
     <string name="delete_failed">System nie mógł rozpocząć usuwania. Spróbuj ponownie.</string>
+    <string name="exclusions_not_saved">Nie zapisano poprawki. Zostanie utracona po zamknięciu aplikacji.</string>
+    <plurals name="delete_refused">
+        <item quantity="one">Nie udało się usunąć %1$d zdjęcia.</item>
+        <item quantity="few">Nie udało się usunąć %1$d zdjęć.</item>
+        <item quantity="many">Nie udało się usunąć %1$d zdjęć.</item>
+        <item quantity="other">Nie udało się usunąć %1$d zdjęcia.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">Jeszcze %1$d zaznaczone zdjęcie czeka na usunięcie.</item>
+        <item quantity="few">Jeszcze %1$d zaznaczone zdjęcia czekają na usunięcie.</item>
+        <item quantity="many">Jeszcze %1$d zaznaczonych zdjęć czeka na usunięcie.</item>
+        <item quantity="other">Jeszcze %1$d zaznaczonego zdjęcia czeka na usunięcie.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">Usuń jeszcze %1$d</item>
+        <item quantity="few">Usuń jeszcze %1$d</item>
+        <item quantity="many">Usuń jeszcze %1$d</item>
+        <item quantity="other">Usuń jeszcze %1$d</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Oznaczone do usunięcia</string>
 
     <string name="viewer_difference">Różnica</string>
     <string name="viewer_difference_hint">Ciemne obszary są identyczne, jasne się różnią.</string>
     <string name="viewer_difference_failed">Nie udało się wczytać zdjęć do porównania.</string>
     <string name="viewer_fit">Dopasuj</string>
+    <string name="viewer_zoom_in">Powiększ</string>
     <string name="viewer_vs_best">względem najlepszego</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">Najlepsze w grupie</string>
     <string name="viewer_mark_delete">Oznacz do usunięcia</string>
-    <string name="viewer_delete_best">Usuń najlepszą kopię</string>
+    <string name="viewer_delete_best">Oznacz najlepszą kopię do usunięcia</string>
     <string name="viewer_unmark">Zachowaj tę kopię</string>
     <string name="viewer_favorite">W ulubionych</string>
 

@@ -118,9 +118,11 @@
     <string name="skipped_body">Ficam de fora dos resultados. Um ficheiro pode estar danificado, ainda a ser transferido da nuvem ou num formato que este dispositivo não consegue descodificar.</string>
     <string name="skipped_copy">Copiar a lista</string>
     <string name="skipped_copied">Copiado</string>
+    <string name="skipped_no_viewer">Nenhuma aplicação consegue abrir este ficheiro</string>
     <string name="results_empty_title">Nenhum duplicado encontrado</string>
     <string name="results_empty_body">A sua galeria está limpa. Nada a remover.</string>
-    <string name="results_rescan">Analisar novamente</string>
+    <string name="results_empty_body_incomplete">Não há duplicados entre os ficheiros que foi possível ler.</string>
+    <string name="results_rescan">Nova análise</string>
     <string name="results_bulk_title">Ações rápidas</string>
     <string name="bulk_keep_newest">Manter a mais recente em cada grupo</string>
     <string name="bulk_keep_oldest">Manter a mais antiga em cada grupo</string>
@@ -172,17 +174,34 @@
         <item quantity="other">%1$d grupos seriam apagados por completo — não restaria nenhuma cópia dessas fotos.</item>
     </plurals>
     <string name="delete_failed">O sistema não conseguiu iniciar a eliminação. Tente novamente.</string>
+    <string name="exclusions_not_saved">A correção não foi guardada. Será perdida quando a app fechar.</string>
+    <plurals name="delete_refused">
+        <item quantity="one">Não foi possível eliminar %1$d foto.</item>
+        <item quantity="many">Não foi possível eliminar %1$d fotos.</item>
+        <item quantity="other">Não foi possível eliminar %1$d fotos.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">Falta eliminar %1$d foto selecionada.</item>
+        <item quantity="many">Faltam eliminar %1$d fotos selecionadas.</item>
+        <item quantity="other">Faltam eliminar %1$d fotos selecionadas.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">Eliminar mais %1$d</item>
+        <item quantity="many">Eliminar mais %1$d</item>
+        <item quantity="other">Eliminar mais %1$d</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Marcada para eliminar</string>
 
     <string name="viewer_difference">Diferença</string>
     <string name="viewer_difference_hint">As zonas escuras são idênticas; as claras diferem.</string>
     <string name="viewer_difference_failed">Não foi possível carregar as fotos para comparação.</string>
     <string name="viewer_fit">Ajustar</string>
+    <string name="viewer_zoom_in">Ampliar</string>
     <string name="viewer_vs_best">vs. a melhor</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">A melhor do grupo</string>
     <string name="viewer_mark_delete">Marcar para eliminar</string>
-    <string name="viewer_delete_best">Eliminar a melhor cópia</string>
+    <string name="viewer_delete_best">Marcar a melhor cópia para eliminar</string>
     <string name="viewer_unmark">Manter esta cópia</string>
     <string name="viewer_favorite">Nos favoritos</string>
 

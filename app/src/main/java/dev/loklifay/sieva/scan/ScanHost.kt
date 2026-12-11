@@ -10,18 +10,23 @@ import dev.loklifay.sieva.util.GalleryAccess
 import dev.loklifay.sieva.util.GalleryPermission
 import javax.inject.Inject
 
-/** What [ScanController] needs from Android. A seam for JVM tests. */
+/** What [ScanController] and [DeletionCoordinator] need from Android. A seam for JVM tests. */
 interface ScanHost {
     /** Starts the foreground service for a running scan. */
     fun startService()
 
     fun galleryAccess(): GalleryAccess
+
+    /** The runtime permission deleting still needs, or null when none is missing. */
+    fun missingDeletePermission(): String?
 }
 
 class AndroidScanHost @Inject constructor(@ApplicationContext private val context: Context) : ScanHost {
     override fun startService() = ScanService.start(context)
 
     override fun galleryAccess(): GalleryAccess = GalleryPermission.access(context)
+
+    override fun missingDeletePermission(): String? = GalleryPermission.missingForDelete(context)
 }
 
 @Module

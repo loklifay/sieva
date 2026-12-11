@@ -6,8 +6,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.w3c.dom.Element
 import java.io.File
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
@@ -42,6 +44,17 @@ class StringResourcesTest {
         (0 until childNodes.length).map { childNodes.item(it) }.filterIsInstance<Element>()
 
     private fun arguments(text: String): List<String> = FORMAT_ARGUMENT.findAll(text).map { it.value }.sorted().toList()
+
+    private fun sampleArguments(text: String): Array<Any> {
+        val types = FORMAT_ARGUMENT.findAll(text).associate { it.groupValues[1].toInt() to it.groupValues[2] }
+        return (1..(types.keys.maxOrNull() ?: 0)).map { index ->
+            when (types[index]) {
+                "s" -> "text"
+                "d" -> 1
+                else -> error("argument %$index is missing in \"$text\"")
+            }
+        }.toTypedArray()
+    }
 
     private fun translations(): List<File> = res.listFiles { dir -> dir.name.startsWith("values-") }.orEmpty()
         .map { File(it, "strings.xml") }
@@ -81,6 +94,35 @@ class StringResourcesTest {
         }
     }
 
+    @TestFactory
+    fun `each string formats with the English argument types`(): List<DynamicTest> {
+        val base = load(File(res, "values/strings.xml"))
+        val files = listOf("en" to File(res, "values/strings.xml")) + translations().map { it.qualifier() to it }
+        return files.map { (language, file) ->
+            DynamicTest.dynamicTest(language) {
+                val locale = Locale.forLanguageTag(language)
+                load(file).forEach { (name, entry) ->
+                    val items = when (entry) {
+                        is Entry.Text -> mapOf(name to entry.value)
+                        is Entry.Plural -> entry.items.mapKeys { (quantity, _) -> "$name/$quantity" }
+                    }
+                    val english = when (val baseEntry = base.getValue(name)) {
+                        is Entry.Text -> baseEntry.value
+                        is Entry.Plural -> baseEntry.items.getValue("other")
+                    }
+                    val arguments = sampleArguments(english)
+                    items.forEach { (key, text) ->
+                        assertDoesNotThrow("$language/$key: \"$text\" does not format") {
+                            String.format(locale, text, *arguments)
+                        }
+                        val stray = text.replace("%%", "").replace(FORMAT_ARGUMENT, "")
+                        assertTrue('%' !in stray, "$language/$key: unescaped % in \"$text\"")
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun `the system language picker offers exactly the translated languages`() {
         val config = DocumentBuilderFactory.newInstance().newDocumentBuilder()
@@ -104,7 +146,7 @@ class StringResourcesTest {
     }
 
     private companion object {
-        val FORMAT_ARGUMENT = Regex("""%\d+\$[sd]""")
+        val FORMAT_ARGUMENT = Regex("""%(\d+)\$([sd])""")
 
         // CLDR cardinal categories, which Android's getQuantityString selects from.
         val PLURAL_CATEGORIES: Map<String, Set<String>> = mapOf(

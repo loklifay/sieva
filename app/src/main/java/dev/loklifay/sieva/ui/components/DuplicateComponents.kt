@@ -30,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -379,6 +380,9 @@ private fun GroupRowItem(
     // The split-out correction applies only to look-alikes. Exact and pixel matches are objective.
     val isSimilar = group.matchKind == MatchKind.SIMILAR
     var tileMenuId by remember { mutableStateOf<Long?>(null) }
+    // Rows are keyed by index, so an edit to the group can move the sheet's photo out of this row.
+    val menuTarget = tileMenuId?.takeIf { id -> isSimilar && rowItems.any { it.image.id == id } }
+    LaunchedEffect(menuTarget) { if (menuTarget == null) tileMenuId = null }
     Row(
         Modifier
             .fillMaxWidth()
@@ -401,7 +405,7 @@ private fun GroupRowItem(
         }
         repeat(TILES_PER_ROW - rowItems.size) { Box(Modifier.weight(1f)) }
     }
-    tileMenuId?.let { imageId ->
+    menuTarget?.let { imageId ->
         ActionSheet(
             title = stringResource(R.string.group_actions_title),
             onDismiss = { tileMenuId = null },

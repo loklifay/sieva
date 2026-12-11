@@ -4,6 +4,7 @@ import android.content.Context
 import dev.loklifay.sieva.data.cache.CachingContentReader
 import dev.loklifay.sieva.data.cache.DuplicateExclusions
 import dev.loklifay.sieva.data.cache.ScanCache
+import dev.loklifay.sieva.data.media.GalleryIds
 import dev.loklifay.sieva.data.media.MediaStoreContentReader
 import dev.loklifay.sieva.data.media.MediaStoreImageSource
 import dev.loklifay.sieva.data.media.PhotoDeleter
@@ -29,8 +30,14 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun galleryImageSource(@ApplicationContext context: Context): GalleryImageSource =
+    fun mediaStoreImageSource(@ApplicationContext context: Context): MediaStoreImageSource =
         MediaStoreImageSource(context)
+
+    @Provides
+    fun galleryImageSource(source: MediaStoreImageSource): GalleryImageSource = source
+
+    @Provides
+    fun galleryIds(source: MediaStoreImageSource): GalleryIds = source
 
     @Provides
     @Singleton

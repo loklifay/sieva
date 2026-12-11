@@ -9,6 +9,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Resources
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -20,6 +22,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.loklifay.sieva.MainActivity
 import dev.loklifay.sieva.R
 import dev.loklifay.sieva.engine.model.DuplicateGroup
+import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.engine.model.ScanPhase
 import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +50,7 @@ class ScanService : Service() {
     private var observer: Job? = null
     private var finished = false
     private var shownProgress: Pair<Int, ScanPhase>? = null
+    private var runIntents: RunIntents? = null
 
     // Below Android 13 AppCompat applies the in-app language to activities only.
     override fun attachBaseContext(base: Context) {
@@ -63,14 +67,19 @@ class ScanService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_CANCEL) {
-            controller.cancel()
-            finish(result = null)
+            val run = intent.getLongExtra(EXTRA_RUN, NO_RUN)
+            if (run != NO_RUN && controller.cancel(run)) {
+                finish(result = null)
+            } else if (observer?.isActive != true) {
+                stopSelf()
+            }
             return START_NOT_STICKY
         }
         // A new scan makes the previous run's result notification stale.
         notifications.cancel(RESULT_ID)
         finished = false
         shownProgress = null
+        (controller.state.value as? ScanState.Scanning)?.let { intentsFor(it.run) }
         if (!startForegroundCompat(progressNotification(0, getString(R.string.scanning_phase_scanning)))) {
             stopSelf()
             return START_NOT_STICKY
@@ -87,7 +96,7 @@ class ScanService : Service() {
             controller.state.collect { state ->
                 when (state) {
                     is ScanState.Scanning -> onProgress(state)
-                    is ScanState.Done -> finish(resultNotification(state.groups))
+                    is ScanState.Done -> finish(resultNotification(state))
                     is ScanState.Error -> finish(errorNotification())
                     is ScanState.Idle -> finish(result = null)
                 }
@@ -97,6 +106,10 @@ class ScanService : Service() {
 
     private fun onProgress(state: ScanState.Scanning) {
         if (finished) return
+        if (runIntents?.run != state.run) {
+            intentsFor(state.run)
+            shownProgress = null
+        }
         val shown = (state.overall * PERCENT).toInt() to state.progress.phase
         if (shown != shownProgress) {
             shownProgress = shown
@@ -108,13 +121,15 @@ class ScanService : Service() {
     /** Android 15+: the dataSync time budget is spent. The service must stop within seconds. */
     override fun onTimeout(startId: Int, fgsType: Int) {
         SievaLog.w("scan service timed out (type $fgsType), stopping the scan")
-        controller.cancel()
+        (controller.state.value as? ScanState.Scanning)?.let { controller.cancel(it.run) }
         finish(result = null)
     }
 
     private fun finish(result: Notification?) {
         if (finished) return
         finished = true
+        runIntents?.cancel?.cancel()
+        runIntents = null
         releaseWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
         if (result != null) notifications.notify(RESULT_ID, result)
@@ -161,37 +176,33 @@ class ScanService : Service() {
         wakeLock = null
     }
 
-    private fun progressNotification(percent: Int, phase: String): Notification =
-        NotificationCompat.Builder(this, CHANNEL_PROGRESS)
+    private fun progressNotification(percent: Int, phase: String): Notification {
+        val intents = runIntents
+        return NotificationCompat.Builder(this, CHANNEL_PROGRESS)
             .setSmallIcon(LucideR.drawable.lucide_ic_scan_search)
             .setContentTitle(getString(R.string.notif_scanning_title))
             .setContentText(phase)
             .setProgress(PERCENT, percent, percent <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setContentIntent(openScanIntent())
-            .addAction(0, getString(R.string.scanning_cancel), cancelIntent())
+            .setContentIntent(intents?.open ?: openScanIntent())
+            .apply { if (intents != null) addAction(0, getString(R.string.scanning_cancel), intents.cancel) }
             .build()
+    }
 
-    private fun resultNotification(groups: List<DuplicateGroup>): Notification {
-        val duplicates = groups.sumOf { it.images.size - 1 }
-        val text = if (groups.isEmpty()) {
-            getString(R.string.notif_done_none)
-        } else {
-            getString(
-                R.string.notif_done_text,
-                resources.getQuantityString(R.plurals.results_groups, groups.size, groups.size),
-                resources.getQuantityString(R.plurals.results_duplicates, duplicates, duplicates),
-            )
-        }
-        return NotificationCompat.Builder(this, CHANNEL_RESULT)
+    private fun intentsFor(run: Long) {
+        runIntents?.cancel?.cancel()
+        runIntents = RunIntents(run, openScanIntent(), cancelIntent(run))
+    }
+
+    private fun resultNotification(done: ScanState.Done): Notification =
+        NotificationCompat.Builder(this, CHANNEL_RESULT)
             .setSmallIcon(LucideR.drawable.lucide_ic_circle_check)
             .setContentTitle(getString(R.string.notif_done_title))
-            .setContentText(text)
+            .setContentText(doneText(resources, done.groups, done.skipped))
             .setAutoCancel(true)
             .setContentIntent(openScanIntent())
             .build()
-    }
 
     private fun errorNotification(): Notification =
         NotificationCompat.Builder(this, CHANNEL_RESULT)
@@ -215,10 +226,17 @@ class ScanService : Service() {
         )
     }
 
-    private fun cancelIntent(): PendingIntent {
-        val intent = Intent(this, ScanService::class.java).apply { action = ACTION_CANCEL }
+    // The run in the data keeps each run's PendingIntent distinct: extras do not count in its identity.
+    private fun cancelIntent(run: Long): PendingIntent {
+        val intent = Intent(this, ScanService::class.java).apply {
+            action = ACTION_CANCEL
+            data = Uri.fromParts(RUN_SCHEME, run.toString(), null)
+            putExtra(EXTRA_RUN, run)
+        }
         return PendingIntent.getService(this, REQ_CANCEL, intent, PendingIntent.FLAG_IMMUTABLE)
     }
+
+    private class RunIntents(val run: Long, val open: PendingIntent, val cancel: PendingIntent)
 
     private fun createChannels() {
         val progress = NotificationChannel(
@@ -243,6 +261,26 @@ class ScanService : Service() {
         const val ACTION_CANCEL = "dev.loklifay.sieva.action.CANCEL_SCAN"
         const val EXTRA_OPEN_SCAN = "dev.loklifay.sieva.extra.OPEN_SCAN"
 
+        /** The completion line. Unread files are counted even when nothing was found: "none" is not "all checked". */
+        internal fun doneText(resources: Resources, groups: List<DuplicateGroup>, skipped: List<GalleryImage>): String {
+            val duplicates = groups.sumOf { it.images.size - 1 }
+            val found = if (groups.isEmpty()) {
+                resources.getString(R.string.notif_done_none)
+            } else {
+                resources.getString(
+                    R.string.notif_done_text,
+                    resources.getQuantityString(R.plurals.results_groups, groups.size, groups.size),
+                    resources.getQuantityString(R.plurals.results_duplicates, duplicates, duplicates),
+                )
+            }
+            if (skipped.isEmpty()) return found
+            return resources.getString(
+                R.string.notif_done_text,
+                found,
+                resources.getQuantityString(R.plurals.results_skipped, skipped.size, skipped.size),
+            )
+        }
+
         /** Starts the foreground scan service. [ScanController.start] calls it after setting up the run. */
         fun start(context: Context) {
             val intent = Intent(context, ScanService::class.java).apply { action = ACTION_START }
@@ -260,6 +298,9 @@ class ScanService : Service() {
         private const val RESULT_ID = 1002
         private const val REQ_OPEN = 1
         private const val REQ_CANCEL = 3
+        private const val EXTRA_RUN = "dev.loklifay.sieva.extra.RUN"
+        private const val RUN_SCHEME = "sieva-scan-run"
+        private const val NO_RUN = -1L
         private const val PERCENT = 100
         private const val WAKELOCK_TAG = "Sieva::ScanWakeLock"
 

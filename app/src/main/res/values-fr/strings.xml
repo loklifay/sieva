@@ -118,9 +118,11 @@
     <string name="skipped_body">Ils sont exclus des résultats. Un fichier peut être endommagé, encore en cours de téléchargement depuis le cloud, ou dans un format que cet appareil ne sait pas décoder.</string>
     <string name="skipped_copy">Copier la liste</string>
     <string name="skipped_copied">Copié</string>
+    <string name="skipped_no_viewer">Aucune application ne peut ouvrir ce fichier</string>
     <string name="results_empty_title">Aucun doublon trouvé</string>
     <string name="results_empty_body">Votre galerie est propre. Rien à supprimer.</string>
-    <string name="results_rescan">Relancer l\'analyse</string>
+    <string name="results_empty_body_incomplete">Aucun doublon parmi les fichiers lisibles.</string>
+    <string name="results_rescan">Nouvelle analyse</string>
     <string name="results_bulk_title">Actions rapides</string>
     <string name="bulk_keep_newest">Garder la plus récente de chaque groupe</string>
     <string name="bulk_keep_oldest">Garder la plus ancienne de chaque groupe</string>
@@ -172,17 +174,34 @@
         <item quantity="other">%1$d groupes seraient entièrement effacés — il ne resterait aucune copie de ces clichés.</item>
     </plurals>
     <string name="delete_failed">Le système n\'a pas pu lancer la suppression. Réessayez.</string>
+    <string name="exclusions_not_saved">Correction non enregistrée. Elle sera perdue à la fermeture de l\'app.</string>
+    <plurals name="delete_refused">
+        <item quantity="one">Impossible de supprimer %1$d photo.</item>
+        <item quantity="many">Impossible de supprimer %1$d photos.</item>
+        <item quantity="other">Impossible de supprimer %1$d photos.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">%1$d autre photo sélectionnée attend encore d\'être supprimée.</item>
+        <item quantity="many">%1$d autres photos sélectionnées attendent encore d\'être supprimées.</item>
+        <item quantity="other">%1$d autres photos sélectionnées attendent encore d\'être supprimées.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">Supprimer %1$d de plus</item>
+        <item quantity="many">Supprimer %1$d de plus</item>
+        <item quantity="other">Supprimer %1$d de plus</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Marquée pour suppression</string>
 
     <string name="viewer_difference">Différence</string>
     <string name="viewer_difference_hint">Les zones sombres sont identiques, les zones claires diffèrent.</string>
     <string name="viewer_difference_failed">Impossible de charger les photos pour la comparaison.</string>
     <string name="viewer_fit">Ajuster</string>
+    <string name="viewer_zoom_in">Zoomer</string>
     <string name="viewer_vs_best">vs meilleure copie</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">Meilleure du groupe</string>
     <string name="viewer_mark_delete">Marquer pour suppression</string>
-    <string name="viewer_delete_best">Supprimer la meilleure copie</string>
+    <string name="viewer_delete_best">Marquer la meilleure copie à supprimer</string>
     <string name="viewer_unmark">Garder cette copie</string>
     <string name="viewer_favorite">Dans les favoris</string>
 

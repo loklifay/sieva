@@ -136,9 +136,11 @@
     <string name="skipped_body">استُبعدت من النتائج. قد يكون الملف تالفًا، أو ما زال يُنزَّل من السحابة، أو بتنسيق لا يستطيع هذا الجهاز فك ترميزه.</string>
     <string name="skipped_copy">نسخ القائمة</string>
     <string name="skipped_copied">تم النسخ</string>
+    <string name="skipped_no_viewer">لا يوجد تطبيق يمكنه فتح هذا الملف</string>
     <string name="results_empty_title">لم يُعثر على مكررات</string>
     <string name="results_empty_body">معرضك نظيف. لا شيء لإزالته.</string>
-    <string name="results_rescan">الفحص مجددًا</string>
+    <string name="results_empty_body_incomplete">لا توجد مكررات بين الملفات التي أمكنت قراءتها.</string>
+    <string name="results_rescan">فحص جديد</string>
     <string name="results_bulk_title">إجراءات سريعة</string>
     <string name="bulk_keep_newest">الإبقاء على الأحدث في كل مجموعة</string>
     <string name="bulk_keep_oldest">الإبقاء على الأقدم في كل مجموعة</string>
@@ -208,17 +210,43 @@
         <item quantity="other">ستُمحى %1$d مجموعة بالكامل — لن تبقى أي نسخة من تلك اللقطات.</item>
     </plurals>
     <string name="delete_failed">تعذّر على النظام بدء الحذف. حاول مرة أخرى.</string>
+    <string name="exclusions_not_saved">لم يُحفظ التصحيح. سيُفقد عند إغلاق التطبيق.</string>
+    <plurals name="delete_refused">
+        <item quantity="zero">تعذّر حذف %1$d صورة.</item>
+        <item quantity="one">تعذّر حذف %1$d صورة.</item>
+        <item quantity="two">تعذّر حذف %1$d صورتين.</item>
+        <item quantity="few">تعذّر حذف %1$d صور.</item>
+        <item quantity="many">تعذّر حذف %1$d صورةً.</item>
+        <item quantity="other">تعذّر حذف %1$d صورة.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="zero">لا تزال %1$d صورة محدّدة بانتظار الحذف.</item>
+        <item quantity="one">لا تزال %1$d صورة محدّدة بانتظار الحذف.</item>
+        <item quantity="two">لا تزال %1$d صورتان محدّدتان بانتظار الحذف.</item>
+        <item quantity="few">لا تزال %1$d صور محدّدة بانتظار الحذف.</item>
+        <item quantity="many">لا تزال %1$d صورةً محدّدة بانتظار الحذف.</item>
+        <item quantity="other">لا تزال %1$d صورة محدّدة بانتظار الحذف.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="zero">حذف %1$d أخرى</item>
+        <item quantity="one">حذف %1$d أخرى</item>
+        <item quantity="two">حذف %1$d أخرى</item>
+        <item quantity="few">حذف %1$d أخرى</item>
+        <item quantity="many">حذف %1$d أخرى</item>
+        <item quantity="other">حذف %1$d أخرى</item>
+    </plurals>
     <string name="tile_marked_for_deletion">محدّدة للحذف</string>
 
     <string name="viewer_difference">الفرق</string>
     <string name="viewer_difference_hint">المناطق الداكنة متطابقة، والفاتحة مختلفة.</string>
     <string name="viewer_difference_failed">تعذّر تحميل الصور للمقارنة.</string>
     <string name="viewer_fit">ملاءمة</string>
+    <string name="viewer_zoom_in">تكبير</string>
     <string name="viewer_vs_best">مقارنةً بالأفضل</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">الأفضل في المجموعة</string>
     <string name="viewer_mark_delete">تحديد للحذف</string>
-    <string name="viewer_delete_best">حذف أفضل نسخة</string>
+    <string name="viewer_delete_best">تحديد أفضل نسخة للحذف</string>
     <string name="viewer_unmark">الإبقاء على هذه النسخة</string>
     <string name="viewer_favorite">في المفضلة</string>
 

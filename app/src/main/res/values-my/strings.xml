@@ -106,9 +106,11 @@
     <string name="skipped_body">၎င်းတို့ကို ရလဒ်များတွင် မထည့်ထားပါ။ ဖိုင် ပျက်စီးနေခြင်း၊ cloud မှ ဒေါင်းလုဒ် လုပ်နေဆဲ ဖြစ်ခြင်း သို့မဟုတ် ဤစက်က ဖတ်၍ မရသော ဖော်မတ် ဖြစ်ခြင်း ဖြစ်နိုင်သည်။</string>
     <string name="skipped_copy">စာရင်းကို ကူးယူရန်</string>
     <string name="skipped_copied">ကူးယူပြီး</string>
+    <string name="skipped_no_viewer">ဤဖိုင်ကို ဖွင့်နိုင်သော အက်ပ် မရှိပါ</string>
     <string name="results_empty_title">ထပ်နေသောပုံ မတွေ့ပါ</string>
     <string name="results_empty_body">သင့်ဂယ်လရီ သန့်ရှင်းနေသည်။ ဖျက်စရာ မရှိပါ။</string>
-    <string name="results_rescan">ထပ်မံ စကင်ဖတ်ရန်</string>
+    <string name="results_empty_body_incomplete">ဖတ်နိုင်သော ဖိုင်များထဲတွင် ထပ်နေသောပုံ မရှိပါ။</string>
+    <string name="results_rescan">အသစ် စကင်ဖတ်ရန်</string>
     <string name="results_bulk_title">အမြန် လုပ်ဆောင်ချက်များ</string>
     <string name="bulk_keep_newest">အုပ်စုတိုင်းတွင် အသစ်ဆုံးကို ထားရန်</string>
     <string name="bulk_keep_oldest">အုပ်စုတိုင်းတွင် အဟောင်းဆုံးကို ထားရန်</string>
@@ -148,17 +150,28 @@
         <item quantity="other">အုပ်စု %1$d စု လုံးဝ ပျောက်သွားမည် — ထိုပုံများ၏ မိတ္တူ တစ်ခုမျှ ကျန်တော့မည် မဟုတ်ပါ။</item>
     </plurals>
     <string name="delete_failed">စနစ်က ဖျက်ခြင်းကို စတင်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="exclusions_not_saved">ပြင်ဆင်ချက်ကို မသိမ်းနိုင်ပါ။ အက်ပ်ကို ပိတ်လိုက်လျှင် ပျောက်သွားပါမည်။</string>
+    <plurals name="delete_refused">
+        <item quantity="other">ဓာတ်ပုံ %1$d ပုံကို ဖျက်၍ မရပါ။</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="other">ရွေးထားသော ဓာတ်ပုံ %1$d ပုံ ဖျက်ရန် ကျန်နေသေးသည်။</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="other">နောက်ထပ် %1$d ပုံ ဖျက်မည်</item>
+    </plurals>
     <string name="tile_marked_for_deletion">ဖျက်ရန် မှတ်ထားသည်</string>
 
     <string name="viewer_difference">ကွာခြားချက်</string>
     <string name="viewer_difference_hint">အမှောင်ပိုင်းများ တူညီသည်၊ အလင်းပိုင်းများ ကွာခြားသည်။</string>
     <string name="viewer_difference_failed">နှိုင်းယှဉ်ရန် ဓာတ်ပုံများကို ဖွင့်၍မရပါ။</string>
     <string name="viewer_fit">ဘောင်ဝင်ရန်</string>
+    <string name="viewer_zoom_in">ချဲ့ကြည့်ရန်</string>
     <string name="viewer_vs_best">အကောင်းဆုံးနှင့် နှိုင်းယှဉ်</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">အုပ်စုတွင် အကောင်းဆုံး</string>
     <string name="viewer_mark_delete">ဖျက်ရန် မှတ်ထားရန်</string>
-    <string name="viewer_delete_best">အကောင်းဆုံးမိတ္တူကို ဖျက်ရန်</string>
+    <string name="viewer_delete_best">အကောင်းဆုံးမိတ္တူကို ဖျက်ရန် မှတ်ထားရန်</string>
     <string name="viewer_unmark">ဤမိတ္တူကို ထားရန်</string>
     <string name="viewer_favorite">အနှစ်သက်ဆုံးများတွင် ရှိသည်</string>
 

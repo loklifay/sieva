@@ -44,7 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -57,17 +57,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.composables.icons.lucide.R as LucideR
 import dev.loklifay.sieva.engine.model.DuplicateGroup
 import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.R
 import dev.loklifay.sieva.scan.ConfirmResult
+import dev.loklifay.sieva.scan.DeleteEnd
+import dev.loklifay.sieva.scan.DeletionState
 import dev.loklifay.sieva.scan.ScanState
-import dev.loklifay.sieva.scan.SelectionSummary
+import dev.loklifay.sieva.scan.isActive
 import dev.loklifay.sieva.scan.selectionSummary
 import dev.loklifay.sieva.ui.components.ActionSheet
 import dev.loklifay.sieva.ui.components.BackButton
+import dev.loklifay.sieva.ui.components.DropInaccessibleOnResume
 import dev.loklifay.sieva.ui.components.groupCardItems
 import dev.loklifay.sieva.ui.components.mirroredInRtl
 import dev.loklifay.sieva.ui.components.SheetAction
@@ -77,8 +83,7 @@ import dev.loklifay.sieva.ui.theme.Radius
 import dev.loklifay.sieva.ui.theme.sieva
 import dev.loklifay.sieva.ui.theme.Spacing
 import dev.loklifay.sieva.util.formatBytes
-import dev.loklifay.sieva.util.GalleryPermission
-import kotlinx.coroutines.launch
+import dev.loklifay.sieva.util.SievaLog
 
 @Composable
 fun ResultsScreen(
@@ -90,60 +95,37 @@ fun ResultsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val selected by viewModel.selected.collectAsStateWithLifecycle()
     val permanent by viewModel.permanent.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-
-    var pendingDelete by remember { mutableStateOf<SelectionSummary?>(null) }
+    val deletion by viewModel.deletionState.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
 
-    val deleteLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult(),
-    ) { result ->
-        viewModel.onSystemResult(
-            when {
-                result.resultCode == Activity.RESULT_OK -> ConfirmResult.CONFIRMED
-                // The contract reports a dialog that could not open as a cancel carrying the exception.
-                result.data?.hasExtra(ActivityResultContracts.StartIntentSenderForResult.EXTRA_SEND_INTENT_EXCEPTION) ==
-                    true -> ConfirmResult.FAILED_TO_OPEN
-                else -> ConfirmResult.CANCELLED
-            },
+    val deletionActions = remember(viewModel) {
+        DeletionActions(
+            markLaunched = viewModel::markLaunched,
+            onSystemResult = viewModel::onSystemResult,
+            onPermissionResult = viewModel::onPermissionResult,
+            retry = viewModel::retryDelete,
+            deleteDeferred = viewModel::deleteDeferred,
+            dismiss = viewModel::dismissDeletion,
         )
     }
+    DeletionEffects(deletion, deletionActions, snackbarHost)
+    DropInaccessibleOnResume(viewModel::dropInaccessible)
 
-    // Android 8-9: the write grant is requested here. The OS grants it silently when reading is already allowed.
-    var awaitingWrite by remember { mutableStateOf<SelectionSummary?>(null) }
-    val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val pending = awaitingWrite
-        awaitingWrite = null
-        if (granted && pending != null) viewModel.delete(pending)
-    }
-
-    // The confirmed snapshot and a retry from the snackbar both start here, behind the same write check.
-    fun startDelete(summary: SelectionSummary) {
-        val missing = GalleryPermission.missingForDelete(context)
-        if (missing == null) {
-            viewModel.delete(summary)
-        } else {
-            awaitingWrite = summary
-            writeLauncher.launch(missing)
-        }
-    }
-
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is ResultsEvent.LaunchConfirm ->
-                    deleteLauncher.launch(IntentSenderRequest.Builder(event.intentSender).build())
-                is ResultsEvent.DeleteFailed -> scope.launch {
-                    snackbarHost.currentSnackbarData?.dismiss()
-                    val result = snackbarHost.showSnackbar(
-                        message = context.getString(R.string.delete_failed),
-                        actionLabel = event.retry?.let { context.getString(R.string.action_retry) },
-                        duration = SnackbarDuration.Long,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) event.retry?.let(::startDelete)
-                }
-            }
+    val exclusionsUnsaved by viewModel.exclusionsUnsaved.collectAsStateWithLifecycle()
+    val deletionIdle = deletion == DeletionState.Idle
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Waits for an idle deletion: a new snackbar would dismiss a deletion message and its Retry.
+    LaunchedEffect(exclusionsUnsaved, deletionIdle) {
+        if (!exclusionsUnsaved || !deletionIdle) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            do {
+                val acted = snackbarHost.offer(
+                    context.getString(R.string.exclusions_not_saved),
+                    context.getString(R.string.action_retry),
+                )
+                if (!acted) viewModel.dismissExclusionsUnsaved()
+            } while (acted && !viewModel.retrySaveExclusions())
         }
     }
 
@@ -161,31 +143,34 @@ fun ResultsScreen(
                 onKeepOldestAll = viewModel::keepOldestAllGroups,
             )
 
-            if (groups.isEmpty()) {
-                EmptyState(onRescan = onRescan, modifier = Modifier.weight(1f))
-            } else {
-                Box(Modifier.weight(1f)) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.lg),
-                ) {
-                    groups.forEachIndexed { index, group ->
-                        groupCardItems(
-                            group = group,
-                            selectedIds = selected,
-                            onToggle = viewModel::toggle,
-                            onOpen = onOpenGroup,
-                            onKeepNewest = { viewModel.keepNewest(group.id) },
-                            onKeepOldest = { viewModel.keepOldest(group.id) },
-                            onHide = { viewModel.hideGroup(group.id) },
-                            onNotDuplicate = { imageId -> viewModel.notDuplicate(group.id, imageId) },
-                            spacedFromPrevious = index > 0,
-                        )
+            // The snackbar outlives the last group: a deletion that empties the results still reports here.
+            Box(Modifier.weight(1f)) {
+                if (groups.isEmpty()) {
+                    EmptyState(skippedCount = skipped.size, onRescan = onRescan, modifier = Modifier.fillMaxSize())
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.lg),
+                    ) {
+                        groups.forEachIndexed { index, group ->
+                            groupCardItems(
+                                group = group,
+                                selectedIds = selected,
+                                onToggle = viewModel::toggle,
+                                onOpen = onOpenGroup,
+                                onKeepNewest = { viewModel.keepNewest(group.id) },
+                                onKeepOldest = { viewModel.keepOldest(group.id) },
+                                onHide = { viewModel.hideGroup(group.id) },
+                                onNotDuplicate = { imageId -> viewModel.notDuplicate(group.id, imageId) },
+                                spacedFromPrevious = index > 0,
+                            )
+                        }
                     }
                 }
                 SnackbarHost(snackbarHost, Modifier.align(Alignment.BottomCenter)) { SievaSnackbar(it) }
-                }
+            }
 
+            if (groups.isNotEmpty()) {
                 val summary = remember(groups, selected) { selectionSummary(groups, selected) }
                 ActionBar(
                     selectedCount = summary.count,
@@ -194,25 +179,131 @@ fun ResultsScreen(
                     onPermanentChange = viewModel::setPermanent.takeIf { viewModel.trashSupported },
                     onSelectAllButBest = viewModel::selectAllButBest,
                     onClear = viewModel::clearSelection,
-                    onDelete = { pendingDelete = viewModel.deletionSummary() },
+                    deleteEnabled = !deletion.isActive,
+                    onDelete = viewModel::requestDelete,
                 )
             }
         }
     }
 
-    pendingDelete?.let { summary ->
+    (deletion as? DeletionState.Confirming)?.let { confirming ->
         DeleteConfirmDialog(
-            count = summary.count,
-            sizeText = formatBytes(context, summary.bytes),
-            permanent = permanent || !viewModel.trashSupported,
-            wipedGroups = summary.wipedGroups,
-            onConfirm = {
-                pendingDelete = null
-                startDelete(summary)
-            },
-            onDismiss = { pendingDelete = null },
+            count = confirming.summary.count,
+            sizeText = formatBytes(context, confirming.summary.bytes),
+            permanent = confirming.permanent,
+            wipedGroups = confirming.summary.wipedGroups,
+            onConfirm = { viewModel.confirmDelete(confirming.session) },
+            onDismiss = { viewModel.dismissDeletion(confirming.session) },
         )
     }
+}
+
+/**
+ * Carries out what [deletion] asks of the screen: system dialogs, the write permission and messages. Each starts
+ * only while the screen is resumed, and the step it answers is saved so a recreated Activity still matches it.
+ */
+@Composable
+private fun DeletionEffects(deletion: DeletionState, actions: DeletionActions, snackbarHost: SnackbarHostState) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // (session, step) of the launched dialog or prompt whose result is still due.
+    var launched by rememberSaveable { mutableStateOf<LongArray?>(null) }
+
+    fun takeLaunched(): LongArray? = launched.also {
+        launched = null
+        if (it == null) SievaLog.w("a deletion result arrived with no launched step")
+    }
+
+    val deleteLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        val step = takeLaunched() ?: return@rememberLauncherForActivityResult
+        val outcome = when {
+            result.resultCode == Activity.RESULT_OK -> ConfirmResult.CONFIRMED
+            // The contract reports a dialog that could not open as a cancel carrying the exception.
+            result.data?.hasExtra(ActivityResultContracts.StartIntentSenderForResult.EXTRA_SEND_INTENT_EXCEPTION) ==
+                true -> ConfirmResult.FAILED_TO_OPEN
+            else -> ConfirmResult.CANCELLED
+        }
+        actions.onSystemResult(step[0], step[1], outcome)
+    }
+
+    // Android 8-9: the OS grants the write permission silently when reading is already allowed.
+    val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val step = takeLaunched() ?: return@rememberLauncherForActivityResult
+        actions.onPermissionResult(step[0], step[1], granted)
+    }
+
+    LaunchedEffect(deletion) {
+        when (deletion) {
+            is DeletionState.AwaitingSystem -> if (deletion.launched) {
+                // A launch this screen did not record cannot deliver its result here.
+                if (!launched.matches(deletion.session, deletion.step)) {
+                    actions.onSystemResult(deletion.session, deletion.step, ConfirmResult.CANCELLED)
+                }
+            } else {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    if (actions.markLaunched(deletion.session, deletion.step)) {
+                        launched = longArrayOf(deletion.session, deletion.step)
+                        deleteLauncher.launch(IntentSenderRequest.Builder(deletion.intentSender).build())
+                    }
+                }
+            }
+            is DeletionState.AwaitingPermission -> if (deletion.launched) {
+                if (!launched.matches(deletion.session, deletion.step)) {
+                    actions.onPermissionResult(deletion.session, deletion.step, false)
+                }
+            } else {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    if (actions.markLaunched(deletion.session, deletion.step)) {
+                        launched = longArrayOf(deletion.session, deletion.step)
+                        writeLauncher.launch(deletion.permission)
+                    }
+                }
+            }
+            is DeletionState.Failed -> lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                val message = when (deletion.end) {
+                    DeleteEnd.REFUSED -> context.resources.getQuantityString(
+                        R.plurals.delete_refused,
+                        deletion.remaining,
+                        deletion.remaining,
+                    )
+                    else -> context.getString(R.string.delete_failed)
+                }
+                val acted = snackbarHost.offer(message, context.getString(R.string.action_retry))
+                if (acted) actions.retry(deletion.session) else actions.dismiss(deletion.session)
+            }
+            is DeletionState.Deferred -> lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                val resources = context.resources
+                val acted = snackbarHost.offer(
+                    resources.getQuantityString(R.plurals.delete_more_pending, deletion.total, deletion.total),
+                    resources.getQuantityString(R.plurals.delete_more_action, deletion.next, deletion.next),
+                )
+                if (acted) actions.deleteDeferred(deletion.session) else actions.dismiss(deletion.session)
+            }
+            DeletionState.Idle, is DeletionState.Confirming, is DeletionState.Working -> Unit
+        }
+    }
+}
+
+/** What [DeletionEffects] reports back, each call keyed by session and step. */
+private class DeletionActions(
+    val markLaunched: (Long, Long) -> Boolean,
+    val onSystemResult: (Long, Long, ConfirmResult) -> Unit,
+    val onPermissionResult: (Long, Long, Boolean) -> Unit,
+    val retry: (Long) -> Unit,
+    val deleteDeferred: (Long) -> Unit,
+    val dismiss: (Long) -> Unit,
+)
+
+private fun LongArray?.matches(session: Long, step: Long): Boolean =
+    this != null && this[0] == session && this[1] == step
+
+/** Shows one long snackbar with [action], replacing any other. True when the user tapped the action. */
+private suspend fun SnackbarHostState.offer(message: String, action: String): Boolean {
+    currentSnackbarData?.dismiss()
+    return showSnackbar(message, actionLabel = action, duration = SnackbarDuration.Long) ==
+        SnackbarResult.ActionPerformed
 }
 
 @Composable
@@ -282,7 +373,7 @@ private fun TopBar(
 }
 
 @Composable
-private fun EmptyState(onRescan: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EmptyState(skippedCount: Int, onRescan: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().padding(Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -300,8 +391,9 @@ private fun EmptyState(onRescan: () -> Unit, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
         )
+        val body = if (skippedCount > 0) R.string.results_empty_body_incomplete else R.string.results_empty_body
         Text(
-            stringResource(R.string.results_empty_body),
+            stringResource(body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = Spacing.sm),
@@ -309,7 +401,7 @@ private fun EmptyState(onRescan: () -> Unit, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(Spacing.xl))
         Button(onClick = onRescan, shape = RoundedCornerShape(Radius.xl)) {
             Icon(
-                painterResource(LucideR.drawable.lucide_ic_refresh_cw),
+                painterResource(LucideR.drawable.lucide_ic_scan_search),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
@@ -327,6 +419,7 @@ private fun ActionBar(
     onPermanentChange: ((Boolean) -> Unit)?,
     onSelectAllButBest: () -> Unit,
     onClear: () -> Unit,
+    deleteEnabled: Boolean,
     onDelete: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -378,7 +471,7 @@ private fun ActionBar(
         }
         Button(
             onClick = onDelete,
-            enabled = selectedCount > 0,
+            enabled = selectedCount > 0 && deleteEnabled,
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(Radius.lg),
             colors = ButtonDefaults.buttonColors(

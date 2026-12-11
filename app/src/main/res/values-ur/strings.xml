@@ -112,9 +112,11 @@
     <string name="skipped_body">انہیں نتائج سے باہر رکھا گیا ہے۔ ممکن ہے فائل خراب ہو، ابھی کلاؤڈ سے ڈاؤن لوڈ ہو رہی ہو، یا ایسے فارمیٹ میں ہو جسے یہ آلہ ڈی کوڈ نہیں کر سکتا۔</string>
     <string name="skipped_copy">فہرست نقل کریں</string>
     <string name="skipped_copied">نقل ہو گئی</string>
+    <string name="skipped_no_viewer">کوئی ایپ یہ فائل نہیں کھول سکتی</string>
     <string name="results_empty_title">کوئی ڈپلیکیٹ نہیں ملا</string>
     <string name="results_empty_body">آپ کی گیلری صاف ہے۔ ہٹانے کو کچھ نہیں۔</string>
-    <string name="results_rescan">دوبارہ اسکین کریں</string>
+    <string name="results_empty_body_incomplete">جو فائلیں پڑھی جا سکیں، ان میں کوئی ڈپلیکیٹ نہیں۔</string>
+    <string name="results_rescan">نیا اسکین</string>
     <string name="results_bulk_title">فوری کارروائیاں</string>
     <string name="bulk_keep_newest">ہر گروپ میں سب سے نئی رکھیں</string>
     <string name="bulk_keep_oldest">ہر گروپ میں سب سے پرانی رکھیں</string>
@@ -160,17 +162,31 @@
         <item quantity="other">%1$d گروپ پورے مٹ جائیں گے — ان تصاویر کی کوئی کاپی باقی نہیں رہے گی۔</item>
     </plurals>
     <string name="delete_failed">سسٹم حذف کرنا شروع نہیں کر سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="exclusions_not_saved">تصحیح محفوظ نہیں ہوئی۔ ایپ بند ہونے پر یہ ختم ہو جائے گی۔</string>
+    <plurals name="delete_refused">
+        <item quantity="one">%1$d تصویر حذف نہیں ہو سکی۔</item>
+        <item quantity="other">%1$d تصاویر حذف نہیں ہو سکیں۔</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">منتخب کردہ %1$d مزید تصویر ابھی حذف ہونا باقی ہے۔</item>
+        <item quantity="other">منتخب کردہ %1$d مزید تصاویر ابھی حذف ہونا باقی ہیں۔</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">مزید %1$d حذف کریں</item>
+        <item quantity="other">مزید %1$d حذف کریں</item>
+    </plurals>
     <string name="tile_marked_for_deletion">حذف کے لیے نشان زد</string>
 
     <string name="viewer_difference">فرق</string>
     <string name="viewer_difference_hint">تاریک حصے ایک جیسے ہیں، روشن حصے مختلف ہیں۔</string>
     <string name="viewer_difference_failed">موازنے کے لیے تصاویر لوڈ نہیں ہو سکیں۔</string>
     <string name="viewer_fit">فٹ</string>
+    <string name="viewer_zoom_in">بڑا کریں</string>
     <string name="viewer_vs_best">بہترین کے مقابلے میں</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">گروپ میں بہترین</string>
     <string name="viewer_mark_delete">حذف کے لیے نشان لگائیں</string>
-    <string name="viewer_delete_best">بہترین کاپی حذف کریں</string>
+    <string name="viewer_delete_best">بہترین کاپی کو حذف کے لیے نشان لگائیں</string>
     <string name="viewer_unmark">یہ کاپی رکھیں</string>
     <string name="viewer_favorite">پسندیدہ میں</string>
 

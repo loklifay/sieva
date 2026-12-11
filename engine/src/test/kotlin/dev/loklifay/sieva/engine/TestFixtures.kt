@@ -15,4 +15,5 @@ internal fun hashWithBits(set: IntRange): PerceptualHash {
 internal class ListImageSource(private val items: List<GalleryImage>) : GalleryImageSource {
     override suspend fun images(minSizeBytes: Long) = items.filter { it.sizeBytes >= minSizeBytes }
     override suspend fun albums() = emptyList<GalleryAlbum>()
+    override suspend fun favoriteIds(ids: Collection<Long>) = emptySet<Long>()
 }

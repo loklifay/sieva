@@ -50,7 +50,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ScanningViewModel @Inject constructor(private val controller: ScanController) : ViewModel() {
     val state = controller.state
-    fun cancel() = controller.cancel()
+    fun cancel(run: Long) = controller.cancel(run)
     fun retry() = controller.retry()
 }
 
@@ -64,11 +64,12 @@ fun ScanningScreen(
     val currentOnFinish by rememberUpdatedState(onFinish)
     val currentOnCancel by rememberUpdatedState(onCancel)
 
-    LaunchedEffect(state) {
-        when (state) {
-            is ScanState.Done -> currentOnFinish()
-            is ScanState.Idle -> currentOnCancel()
-            else -> Unit
+    val finished = state is ScanState.Done
+    val cancelled = state is ScanState.Idle
+    LaunchedEffect(finished, cancelled) {
+        when {
+            finished -> currentOnFinish()
+            cancelled -> currentOnCancel()
         }
     }
 
@@ -82,7 +83,9 @@ fun ScanningScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when (val current = state) {
-                is ScanState.Scanning -> ScanningBody(current.progress, current.overall, viewModel::cancel)
+                is ScanState.Scanning -> ScanningBody(current.progress, current.overall) {
+                    viewModel.cancel(current.run)
+                }
                 is ScanState.Error -> ErrorBody(onRetry = viewModel::retry, onBack = onCancel)
                 else -> Unit
             }

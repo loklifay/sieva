@@ -112,9 +112,11 @@
     <string name="skipped_body">इन्हें नतीजों में शामिल नहीं किया गया है। हो सकता है फ़ाइल खराब हो, अभी क्लाउड से डाउनलोड हो रही हो, या ऐसे फ़ॉर्मैट में हो जिसे यह डिवाइस डिकोड नहीं कर सकता।</string>
     <string name="skipped_copy">सूची कॉपी करें</string>
     <string name="skipped_copied">कॉपी हो गया</string>
+    <string name="skipped_no_viewer">इस फ़ाइल को खोलने वाला कोई ऐप नहीं है</string>
     <string name="results_empty_title">कोई डुप्लिकेट नहीं मिला</string>
     <string name="results_empty_body">आपकी गैलरी साफ़ है। हटाने के लिए कुछ नहीं है।</string>
-    <string name="results_rescan">फिर से स्कैन करें</string>
+    <string name="results_empty_body_incomplete">जो फ़ाइलें पढ़ी जा सकीं, उनमें कोई डुप्लिकेट नहीं है।</string>
+    <string name="results_rescan">नया स्कैन</string>
     <string name="results_bulk_title">झटपट कार्रवाइयाँ</string>
     <string name="bulk_keep_newest">हर समूह में सबसे नई रखें</string>
     <string name="bulk_keep_oldest">हर समूह में सबसे पुरानी रखें</string>
@@ -160,17 +162,31 @@
         <item quantity="other">%1$d समूह पूरे मिट जाएँगे — उन तस्वीरों की कोई कॉपी नहीं बचेगी।</item>
     </plurals>
     <string name="delete_failed">सिस्टम हटाना शुरू नहीं कर सका। फिर से कोशिश करें।</string>
+    <string name="exclusions_not_saved">सुधार सहेजा नहीं गया। ऐप बंद होने पर यह खो जाएगा।</string>
+    <plurals name="delete_refused">
+        <item quantity="one">%1$d फ़ोटो हटाई नहीं जा सकी।</item>
+        <item quantity="other">%1$d फ़ोटो हटाई नहीं जा सकीं।</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">चुनी गई %1$d और फ़ोटो अभी हटाई जानी बाकी है।</item>
+        <item quantity="other">चुनी गई %1$d और फ़ोटो अभी हटाई जानी बाकी हैं।</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">%1$d और हटाएँ</item>
+        <item quantity="other">%1$d और हटाएँ</item>
+    </plurals>
     <string name="tile_marked_for_deletion">हटाने के लिए चुनी गई</string>
 
     <string name="viewer_difference">अंतर</string>
     <string name="viewer_difference_hint">गहरे हिस्से एक जैसे हैं; चमकीले हिस्से अलग हैं।</string>
     <string name="viewer_difference_failed">तुलना के लिए फ़ोटो लोड नहीं हो सके।</string>
     <string name="viewer_fit">फ़िट करें</string>
+    <string name="viewer_zoom_in">ज़ूम इन करें</string>
     <string name="viewer_vs_best">सबसे अच्छी से तुलना</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">समूह में सबसे अच्छी</string>
     <string name="viewer_mark_delete">हटाने के लिए चुनें</string>
-    <string name="viewer_delete_best">सबसे अच्छी कॉपी हटाएँ</string>
+    <string name="viewer_delete_best">सबसे अच्छी कॉपी को हटाने के लिए चुनें</string>
     <string name="viewer_unmark">यह कॉपी रखें</string>
     <string name="viewer_favorite">पसंदीदा में है</string>
 

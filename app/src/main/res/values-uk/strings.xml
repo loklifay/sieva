@@ -124,9 +124,11 @@
     <string name="skipped_body">Їх не включено в результати. Файл може бути пошкоджений, ще не завантажений із хмари або записаний у форматі, який цей пристрій не вміє декодувати.</string>
     <string name="skipped_copy">Скопіювати список</string>
     <string name="skipped_copied">Скопійовано</string>
+    <string name="skipped_no_viewer">Немає застосунку, який може відкрити цей файл</string>
     <string name="results_empty_title">Дублікатів не знайдено</string>
     <string name="results_empty_body">Галерея чиста. Видаляти нічого.</string>
-    <string name="results_rescan">Сканувати знову</string>
+    <string name="results_empty_body_incomplete">Серед прочитаних файлів дублікатів немає.</string>
+    <string name="results_rescan">Нове сканування</string>
     <string name="results_bulk_title">Швидкі дії</string>
     <string name="bulk_keep_newest">Залишити найновіше в кожній групі</string>
     <string name="bulk_keep_oldest">Залишити найстаріше в кожній групі</string>
@@ -184,17 +186,37 @@
         <item quantity="other">%1$d групи зникнуть повністю — від цих знімків не залишиться жодної копії.</item>
     </plurals>
     <string name="delete_failed">Не вдалося запустити системне видалення. Спробуйте ще раз.</string>
+    <string name="exclusions_not_saved">Виправлення не збережено. Воно зникне після закриття застосунку.</string>
+    <plurals name="delete_refused">
+        <item quantity="one">Не вдалося видалити %1$d фото.</item>
+        <item quantity="few">Не вдалося видалити %1$d фото.</item>
+        <item quantity="many">Не вдалося видалити %1$d фото.</item>
+        <item quantity="other">Не вдалося видалити %1$d фото.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">Ще %1$d вибране фото чекає на видалення.</item>
+        <item quantity="few">Ще %1$d вибрані фото чекають на видалення.</item>
+        <item quantity="many">Ще %1$d вибраних фото чекають на видалення.</item>
+        <item quantity="other">Ще %1$d вибраного фото чекають на видалення.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">Видалити ще %1$d</item>
+        <item quantity="few">Видалити ще %1$d</item>
+        <item quantity="many">Видалити ще %1$d</item>
+        <item quantity="other">Видалити ще %1$d</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Позначено для видалення</string>
 
     <string name="viewer_difference">Різниця</string>
     <string name="viewer_difference_hint">Темне — збігається, світле — відрізняється.</string>
     <string name="viewer_difference_failed">Не вдалося завантажити фото для порівняння.</string>
     <string name="viewer_fit">Вписати</string>
+    <string name="viewer_zoom_in">Збільшити</string>
     <string name="viewer_vs_best">порівняно з найкращою</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">Найкраща в групі</string>
     <string name="viewer_mark_delete">Позначити для видалення</string>
-    <string name="viewer_delete_best">Видалити найкращу копію</string>
+    <string name="viewer_delete_best">Позначити найкращу копію на видалення</string>
     <string name="viewer_unmark">Залишити цю копію</string>
     <string name="viewer_favorite">В обраному</string>
 

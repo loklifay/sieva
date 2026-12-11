@@ -2,9 +2,12 @@ package dev.loklifay.sieva.data.media
 
 import android.content.ContentUris
 import android.content.Context
+import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
+import androidx.annotation.RequiresApi
 import dev.loklifay.sieva.engine.GalleryImageSource
 import dev.loklifay.sieva.engine.model.GalleryAlbum
 import dev.loklifay.sieva.engine.model.GalleryImage
@@ -12,7 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Lists the gallery's images through MediaStore, applying the minimum size in the query. */
-class MediaStoreImageSource(private val context: Context) : GalleryImageSource {
+class MediaStoreImageSource(private val context: Context) : GalleryImageSource, GalleryIds {
     override suspend fun images(minSizeBytes: Long): List<GalleryImage> = withContext(Dispatchers.IO) {
         val collection = imagesCollection()
         val projection = arrayOf(
@@ -109,6 +112,79 @@ class MediaStoreImageSource(private val context: Context) : GalleryImageSource {
             .sortedByDescending { it.count }
     }
 
+    override suspend fun favoriteIds(ids: Collection<Long>): Set<Long> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || ids.isEmpty()) return emptySet()
+        return withContext(Dispatchers.IO) {
+            val collection = imagesCollection()
+            val projection = arrayOf(MediaStore.Images.Media._ID)
+            val favourites = HashSet<Long>()
+            ids.distinct().chunked(FAVORITES_BATCH).forEach { batch ->
+                val selection = "${MediaStore.MediaColumns.IS_FAVORITE} = 1 AND " +
+                    "${MediaStore.Images.Media._ID} IN (${batch.joinToString(",") { "?" }})"
+                val arguments = batch.map { it.toString() }.toTypedArray()
+                val cursor = context.contentResolver.query(collection, projection, selection, arguments, null)
+                    ?: error("MediaStore returned a null cursor for the favourites query")
+                cursor.use {
+                    val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+                    while (cursor.moveToNext()) favourites.add(cursor.getLong(idColumn))
+                }
+            }
+            favourites
+        }
+    }
+
+    override suspend fun existingIds(): Set<Long> = withContext(Dispatchers.IO) {
+        val ids = HashSet<Long>()
+        queryEveryImage(arrayOf(MediaStore.Images.Media._ID)) { cursor ->
+            val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+            while (cursor.moveToNext()) ids.add(cursor.getLong(idColumn))
+        }
+        ids
+    }
+
+    override suspend fun existingPhotos(): Map<Long, PhotoFingerprint?> = withContext(Dispatchers.IO) {
+        val projection = arrayOf(
+            MediaStore.Images.Media._ID,
+            MediaStore.Images.Media.SIZE,
+            MediaStore.Images.Media.DATE_MODIFIED,
+            MediaStore.Images.Media.DISPLAY_NAME,
+        )
+        val photos = HashMap<Long, PhotoFingerprint?>()
+        queryEveryImage(projection) { cursor ->
+            val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+            val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
+            val modifiedColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
+            val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idColumn)
+                photos[id] = PhotoFingerprint(
+                    sizeBytes = cursor.getLong(sizeColumn),
+                    dateModifiedSeconds = cursor.getLong(modifiedColumn),
+                    // The fallback of images(), so a fingerprint taken from a GalleryImage compares equal.
+                    displayName = cursor.getString(nameColumn) ?: id.toString(),
+                )
+            }
+        }
+        photos
+    }
+
+    /** Runs [read] over every image row, trashed and pending ones included on Android 11+. */
+    private fun queryEveryImage(projection: Array<String>, read: (Cursor) -> Unit) {
+        val collection = imagesCollection()
+        val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.contentResolver.query(collection, projection, includeTrashedAndPending(), null)
+        } else {
+            context.contentResolver.query(collection, projection, null, null, null)
+        } ?: error("MediaStore returned a null cursor for the gallery listing")
+        cursor.use(read)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun includeTrashedAndPending(): Bundle = Bundle().apply {
+        putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
+        putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+    }
+
     private fun imagesCollection(): Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
     } else {
@@ -117,6 +193,11 @@ class MediaStoreImageSource(private val context: Context) : GalleryImageSource {
 
     private class AlbumTally(val cover: String) {
         var count = 0
+    }
+
+    private companion object {
+        // Below SQLite's default limit of 999 bound arguments.
+        const val FAVORITES_BATCH = 500
     }
 }
 

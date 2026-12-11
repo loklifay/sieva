@@ -112,9 +112,11 @@
     <string name="skipped_body">این فایل‌ها در نتایج نیامده‌اند. ممکن است فایل آسیب دیده باشد، هنوز در حال بارگیری از فضای ابری باشد، یا قالبی داشته باشد که این دستگاه نمی‌تواند رمزگشایی کند.</string>
     <string name="skipped_copy">رونوشت فهرست</string>
     <string name="skipped_copied">رونوشت شد</string>
+    <string name="skipped_no_viewer">هیچ برنامه‌ای نمی‌تواند این فایل را باز کند</string>
     <string name="results_empty_title">موردی تکراری پیدا نشد</string>
     <string name="results_empty_body">گالری شما تمیز است. چیزی برای حذف نیست.</string>
-    <string name="results_rescan">اسکن دوباره</string>
+    <string name="results_empty_body_incomplete">میان فایل‌هایی که خوانده شدند موردی تکراری نیست.</string>
+    <string name="results_rescan">اسکن جدید</string>
     <string name="results_bulk_title">کارهای سریع</string>
     <string name="bulk_keep_newest">نگه‌داشتن جدیدترین در هر گروه</string>
     <string name="bulk_keep_oldest">نگه‌داشتن قدیمی‌ترین در هر گروه</string>
@@ -160,17 +162,31 @@
         <item quantity="other">%1$d گروه کاملاً پاک می‌شوند — هیچ نسخه‌ای از آن عکس‌ها باقی نمی‌ماند.</item>
     </plurals>
     <string name="delete_failed">سیستم نتوانست حذف را آغاز کند. دوباره تلاش کنید.</string>
+    <string name="exclusions_not_saved">اصلاح ذخیره نشد. با بستن برنامه از بین می‌رود.</string>
+    <plurals name="delete_refused">
+        <item quantity="one">%1$d عکس حذف نشد.</item>
+        <item quantity="other">%1$d عکس حذف نشد.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">%1$d عکس انتخاب‌شده‌ی دیگر هنوز منتظر حذف است.</item>
+        <item quantity="other">%1$d عکس انتخاب‌شده‌ی دیگر هنوز منتظر حذف است.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">حذف %1$d مورد دیگر</item>
+        <item quantity="other">حذف %1$d مورد دیگر</item>
+    </plurals>
     <string name="tile_marked_for_deletion">علامت‌گذاری‌شده برای حذف</string>
 
     <string name="viewer_difference">تفاوت</string>
     <string name="viewer_difference_hint">نواحی تیره یکسان‌اند و نواحی روشن متفاوت.</string>
     <string name="viewer_difference_failed">بارگذاری عکس‌ها برای مقایسه ممکن نشد.</string>
     <string name="viewer_fit">متناسب</string>
+    <string name="viewer_zoom_in">بزرگ‌نمایی</string>
     <string name="viewer_vs_best">در برابر بهترین</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">بهترین در گروه</string>
     <string name="viewer_mark_delete">علامت‌گذاری برای حذف</string>
-    <string name="viewer_delete_best">حذف بهترین نسخه</string>
+    <string name="viewer_delete_best">علامت‌گذاری بهترین نسخه برای حذف</string>
     <string name="viewer_unmark">نگه‌داشتن این نسخه</string>
     <string name="viewer_favorite">در موارد دلخواه</string>
 

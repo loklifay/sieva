@@ -9,6 +9,9 @@ interface GalleryImageSource {
     suspend fun images(minSizeBytes: Long): List<GalleryImage>
 
     suspend fun albums(): List<GalleryAlbum>
+
+    /** Which of [ids] are favourites now. Empty where the platform has no favourites. */
+    suspend fun favoriteIds(ids: Collection<Long>): Set<Long>
 }
 
 /** Reads image content for the scanner. Every method returns null when the image cannot be read. */

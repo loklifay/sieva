@@ -106,9 +106,11 @@
     <string name="skipped_body">이 파일들은 결과에서 제외됩니다. 파일이 손상되었거나, 아직 클라우드에서 다운로드 중이거나, 이 기기에서 디코딩할 수 없는 형식일 수 있습니다.</string>
     <string name="skipped_copy">목록 복사</string>
     <string name="skipped_copied">복사했습니다</string>
+    <string name="skipped_no_viewer">이 파일을 열 수 있는 앱이 없습니다</string>
     <string name="results_empty_title">중복 사진이 없습니다</string>
     <string name="results_empty_body">갤러리가 깨끗합니다. 삭제할 것이 없습니다.</string>
-    <string name="results_rescan">다시 스캔</string>
+    <string name="results_empty_body_incomplete">읽을 수 있는 파일 중에는 중복 사진이 없습니다.</string>
+    <string name="results_rescan">새로 스캔</string>
     <string name="results_bulk_title">빠른 작업</string>
     <string name="bulk_keep_newest">모든 그룹에서 최신 사진 남기기</string>
     <string name="bulk_keep_oldest">모든 그룹에서 가장 오래된 사진 남기기</string>
@@ -148,17 +150,28 @@
         <item quantity="other">그룹 %1$d개가 통째로 삭제되어 해당 사진의 사본이 하나도 남지 않습니다.</item>
     </plurals>
     <string name="delete_failed">시스템에서 삭제를 시작하지 못했습니다. 다시 시도하세요.</string>
+    <string name="exclusions_not_saved">수정 사항을 저장하지 못했습니다. 앱을 닫으면 사라집니다.</string>
+    <plurals name="delete_refused">
+        <item quantity="other">사진 %1$d장을 삭제하지 못했습니다.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="other">선택한 사진 %1$d장이 아직 삭제를 기다리고 있습니다.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="other">%1$d장 더 삭제</item>
+    </plurals>
     <string name="tile_marked_for_deletion">삭제 표시됨</string>
 
     <string name="viewer_difference">차이</string>
     <string name="viewer_difference_hint">어두운 부분은 같고, 밝은 부분은 다릅니다.</string>
     <string name="viewer_difference_failed">비교할 사진을 불러오지 못했습니다.</string>
     <string name="viewer_fit">화면에 맞춤</string>
+    <string name="viewer_zoom_in">확대</string>
     <string name="viewer_vs_best">최상 사본과 비교</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">그룹 내 최상</string>
     <string name="viewer_mark_delete">삭제 표시</string>
-    <string name="viewer_delete_best">최상 사본 삭제</string>
+    <string name="viewer_delete_best">최상 사본에 삭제 표시</string>
     <string name="viewer_unmark">이 사본 남기기</string>
     <string name="viewer_favorite">즐겨찾기에 있음</string>
 

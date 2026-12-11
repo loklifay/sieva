@@ -2,14 +2,17 @@ package dev.loklifay.sieva.scan
 
 import dev.loklifay.sieva.data.cache.DuplicateExclusions
 import dev.loklifay.sieva.data.cache.ScanCache
+import dev.loklifay.sieva.data.media.GalleryIds
+import dev.loklifay.sieva.data.media.PhotoFingerprint
 import dev.loklifay.sieva.data.settings.SettingsRepository
 import dev.loklifay.sieva.engine.DuplicateScanner
 import dev.loklifay.sieva.engine.GalleryImageSource
-import dev.loklifay.sieva.data.media.PhotoDeleter
-import dev.loklifay.sieva.data.media.SingleDelete
+import dev.loklifay.sieva.engine.ImageContentReader
+import dev.loklifay.sieva.engine.PerceptualHash
 import dev.loklifay.sieva.engine.model.DuplicateGroup
 import dev.loklifay.sieva.engine.model.DuplicateImage
 import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanPhase
 import dev.loklifay.sieva.engine.model.ScanProgress
@@ -35,6 +38,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -42,6 +46,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 
 private typealias Run = suspend ((ScanProgress) -> Unit) -> ScanResult
 
@@ -52,8 +57,9 @@ class ScanControllerTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val scanner = mockk<DuplicateScanner>()
-    private val source = mockk<GalleryImageSource>()
+    private val source = mockk<GalleryImageSource> { coEvery { favoriteIds(any()) } returns emptySet() }
     private val settings = mockk<SettingsRepository>()
+    private var galleryIds = GalleryIds { emptySet() }
     private val host = FakeHost()
     private val runs = ArrayDeque<Run>()
 
@@ -66,13 +72,15 @@ class ScanControllerTest {
         }
 
         override fun galleryAccess(): GalleryAccess = access
+
+        override fun missingDeletePermission(): String? = null
     }
 
     private suspend fun TestScope.controller(
         cacheEnabled: Flow<Boolean> = flowOf(true),
         cache: ScanCache = ScanCache(dir),
         exclusions: DuplicateExclusions = DuplicateExclusions(dir),
-        deleter: PhotoDeleter = mockk(),
+        engine: DuplicateScanner = scanner,
         block: suspend TestScope.(ScanController) -> Unit,
     ) {
         every { settings.colorGateEnabled } returns flowOf(false)
@@ -81,7 +89,7 @@ class ScanControllerTest {
         val scope = CoroutineScope(SupervisorJob() + dispatcher)
         try {
             val controller = ScanController(
-                scanner, deleter, cache, exclusions, source, settings, host, scope, dispatcher,
+                engine, cache, exclusions, source, galleryIds, settings, host, scope, dispatcher,
             )
             block(controller)
         } finally {
@@ -180,6 +188,79 @@ class ScanControllerTest {
         }
     }
 
+    /** Hashing blocks on [gate] past cancellation, like a decode the coroutine cannot interrupt. */
+    private class GatedReader : ImageContentReader {
+        val gate = CompletableDeferred<Unit>()
+        val entered = AtomicInteger()
+        val inFlight = AtomicInteger()
+        val maxInFlight = AtomicInteger()
+
+        override suspend fun contentHash(image: GalleryImage): String? = null
+
+        override suspend fun perceptualHash(image: GalleryImage): PerceptualHash {
+            entered.incrementAndGet()
+            maxInFlight.accumulateAndGet(inFlight.incrementAndGet(), ::maxOf)
+            try {
+                withContext(NonCancellable) { gate.await() }
+            } finally {
+                inFlight.decrementAndGet()
+            }
+            return PerceptualHash(LongArray(PerceptualHash.WORDS) { image.id * it })
+        }
+
+        override suspend fun pixelDigest(image: GalleryImage): String? = null
+    }
+
+    private fun gatedScanner(reader: GatedReader): DuplicateScanner {
+        val images = mockk<GalleryImageSource> { coEvery { images(any()) } returns (1L..4L).map { image(it) } }
+        return DuplicateScanner(images, reader, parallelism = 2, cpuDispatcher = dispatcher)
+    }
+
+    private val perceptual = ScanSettings(method = HashMethod.PERCEPTUAL)
+
+    @Test
+    fun `a new scan waits for the stopped one to finish its blocking reads`() = runTest(dispatcher) {
+        val reader = GatedReader()
+        controller(engine = gatedScanner(reader)) { controller ->
+            controller.start(perceptual)
+            advanceUntilIdle()
+            assertEquals(2, reader.inFlight.get())
+
+            assertTrue(controller.cancel((controller.state.value as ScanState.Scanning).run))
+            controller.start(perceptual)
+            advanceUntilIdle()
+            assertEquals(2, reader.entered.get())
+
+            reader.gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(2, reader.maxInFlight.get())
+            assertEquals(6, reader.entered.get())
+            assertTrue(controller.state.value is ScanState.Done, "state was ${controller.state.value}")
+        }
+    }
+
+    @Test
+    fun `quick restarts run only the last scan, after the first one finishes`() = runTest(dispatcher) {
+        val reader = GatedReader()
+        controller(engine = gatedScanner(reader)) { controller ->
+            controller.start(perceptual)
+            advanceUntilIdle()
+            assertEquals(2, reader.inFlight.get())
+
+            repeat(3) {
+                controller.start(perceptual)
+                advanceUntilIdle()
+            }
+            assertEquals(2, reader.entered.get())
+
+            reader.gate.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(2, reader.maxInFlight.get())
+            assertEquals(6, reader.entered.get())
+            assertTrue(controller.state.value is ScanState.Done, "state was ${controller.state.value}")
+        }
+    }
+
     @Test
     fun `the cache setting is applied before the scan reads the cache`() = runTest(dispatcher) {
         val cache = ScanCache(dir)
@@ -201,10 +282,54 @@ class ScanControllerTest {
     }
 
     @Test
+    fun `a stale read of the cache setting cannot switch the cache back on`() = runTest(dispatcher) {
+        val cache = ScanCache(dir)
+        var cachedDuringScan: String? = "unset"
+        runs += { _ ->
+            cache.putContentHash(image(1), "abc")
+            cachedDuringScan = cache.getContentHash(image(1))
+            empty
+        }
+        // The first reader sees the stored "off". Any later one gets a stale "on", as a read racing a toggle would.
+        var reads = 0
+        val setting = flow { emit(reads++ > 0) }
+        controller(cacheEnabled = setting, cache = cache) { controller ->
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+            assertNull(cachedDuringScan)
+            assertFalse(File(dir, CACHE_FILE).exists())
+        }
+    }
+
+    @Test
+    fun `a cache setting that never arrives scans uncached and keeps the stored file`() = runTest(dispatcher) {
+        ScanCache(dir).apply {
+            setEnabled(true)
+            putContentHash(image(1), "abc")
+            persist()
+        }
+        val stored = File(dir, CACHE_FILE).readBytes()
+        val cache = ScanCache(dir)
+        var cachedDuringScan: String? = "unset"
+        runs += { _ ->
+            cache.putContentHash(image(2), "def")
+            cachedDuringScan = cache.getContentHash(image(1))
+            empty
+        }
+        controller(cacheEnabled = flow { awaitCancellation() }, cache = cache) { controller ->
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+            assertEquals(ScanState.Done(emptyList(), emptyList()), controller.state.value)
+            assertNull(cachedDuringScan)
+            assertArrayEquals(stored, File(dir, CACHE_FILE).readBytes())
+        }
+    }
+
+    @Test
     fun `denied pairs survive a scan under partial access`() = runTest(dispatcher) {
         host.access = GalleryAccess.PARTIAL
-        val exclusions = DuplicateExclusions(dir).apply { denyPair(1, 2) }
-        coEvery { source.images(0) } returns listOf(image(3))
+        val exclusions = DuplicateExclusions(dir).apply { denyPair(image(1), image(2)) }
+        galleryIds = GalleryIds { setOf(3L) }
         runs += { _ -> empty }
         controller(exclusions = exclusions) { controller ->
             controller.start(ScanSettings())
@@ -215,8 +340,8 @@ class ScanControllerTest {
 
     @Test
     fun `denied pairs for removed images are pruned under full access`() = runTest(dispatcher) {
-        val exclusions = DuplicateExclusions(dir).apply { denyPair(1, 2) }
-        coEvery { source.images(0) } returns listOf(image(1), image(3))
+        val exclusions = DuplicateExclusions(dir).apply { denyPair(image(1), image(2)) }
+        galleryIds = GalleryIds { setOf(1L, 3L) }
         runs += { _ -> empty }
         controller(exclusions = exclusions) { controller ->
             controller.start(ScanSettings())
@@ -227,14 +352,104 @@ class ScanControllerTest {
 
     @Test
     fun `a failed gallery listing prunes nothing`() = runTest(dispatcher) {
-        val exclusions = DuplicateExclusions(dir).apply { denyPair(1, 2) }
-        coEvery { source.images(0) } throws IllegalStateException("null cursor")
+        val exclusions = DuplicateExclusions(dir).apply { denyPair(image(1), image(2)) }
+        galleryIds = GalleryIds { throw IllegalStateException("null cursor") }
         runs += { _ -> empty }
         controller(exclusions = exclusions) { controller ->
             controller.start(ScanSettings())
             advanceUntilIdle()
             assertTrue(exclusions.isPairDenied(1, 2))
             assertEquals(ScanState.Done(emptyList(), emptyList()), controller.state.value)
+        }
+    }
+
+    @Test
+    fun `a pair denied before the gallery is renumbered stays denied under the new ids`() = runTest(dispatcher) {
+        val exclusions = DuplicateExclusions(dir)
+        var listing = emptyMap<Long, PhotoFingerprint?>()
+        galleryIds = object : GalleryIds {
+            override suspend fun existingIds(): Set<Long> = listing.keys
+
+            override suspend fun existingPhotos(): Map<Long, PhotoFingerprint?> = listing
+        }
+        val similar = group(1, 1, 2, 3, similar = true)
+        withGroups(similar, exclusions = exclusions) { controller ->
+            controller.notDuplicate(1, 3)
+            advanceUntilIdle()
+            // A rebuilt SD-card volume: every photo is listed again under a new id.
+            listing = similar.images.associate { it.image.id + 100 to PhotoFingerprint.of(it.image) }
+            runs += { _ -> empty }
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+
+            assertTrue(exclusions.isPairDenied(103, 101))
+            assertTrue(exclusions.isPairDenied(103, 102))
+            assertFalse(exclusions.isPairDenied(101, 102))
+            assertFalse(exclusions.isPairDenied(3, 1))
+            assertTrue(DuplicateExclusions(dir).isPairDenied(103, 101))
+        }
+    }
+
+    @Test
+    fun `a photo in the trash keeps its denied pair and cached hash`() = runTest(dispatcher) {
+        val cache = ScanCache(dir)
+        val exclusions = DuplicateExclusions(dir).apply { denyPair(image(1), image(3)) }
+        coEvery { source.images(0) } returns listOf(image(1), image(2))
+        galleryIds = GalleryIds { setOf(1L, 2L, 3L) }
+        runs += { _ ->
+            cache.putContentHash(image(3), "abc")
+            empty
+        }
+        controller(cache = cache, exclusions = exclusions) { controller ->
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+            assertTrue(exclusions.isPairDenied(1, 3))
+            assertEquals("abc", cache.getContentHash(image(3)))
+        }
+    }
+
+    @Test
+    fun `a correction that cannot be written stays applied and is saved by a retry`() = runTest(dispatcher) {
+        val storage = File(dir, "store").apply { writeText("") }
+        val exclusions = DuplicateExclusions(storage)
+        withGroups(group(1, 1, 2, 3, similar = true), exclusions = exclusions) { controller ->
+            assertFalse(controller.exclusionsSaver.unsaved.value)
+            controller.notDuplicate(1, 3)
+            advanceUntilIdle()
+            assertTrue(controller.exclusionsSaver.unsaved.value)
+            assertTrue(exclusions.isPairDenied(1, 3))
+            assertEquals(listOf(listOf(1L, 2L)), controller.groupIds())
+
+            assertFalse(controller.exclusionsSaver.retry())
+            assertTrue(controller.exclusionsSaver.unsaved.value)
+
+            storage.delete()
+            storage.mkdirs()
+            assertTrue(controller.exclusionsSaver.retry())
+            assertFalse(controller.exclusionsSaver.unsaved.value)
+            assertTrue(DuplicateExclusions(storage).isPairDenied(1, 3))
+        }
+    }
+
+    @Test
+    fun `a hidden group that cannot be written stays hidden and is saved by a retry`() = runTest(dispatcher) {
+        val storage = File(dir, "store").apply { writeText("") }
+        val exclusions = DuplicateExclusions(storage)
+        withGroups(group(1, 1, 2, similar = true), group(2, 3, 4), exclusions = exclusions) { controller ->
+            controller.hideGroup(1)
+            advanceUntilIdle()
+            assertTrue(controller.exclusionsSaver.unsaved.value)
+            assertTrue(exclusions.isGroupHidden(listOf(1L, 2L)))
+            assertEquals(listOf(listOf(3L, 4L)), controller.groupIds())
+
+            controller.exclusionsSaver.dismiss()
+            assertFalse(controller.exclusionsSaver.unsaved.value)
+
+            storage.delete()
+            storage.mkdirs()
+            assertTrue(controller.exclusionsSaver.retry())
+            assertFalse(controller.exclusionsSaver.unsaved.value)
+            assertTrue(DuplicateExclusions(storage).isGroupHidden(listOf(1L, 2L)))
         }
     }
 
@@ -249,11 +464,28 @@ class ScanControllerTest {
     }
 
     @Test
+    fun `within the same second the higher id is the newest copy`() = runTest(dispatcher) {
+        val sameSecond = DuplicateGroup(
+            id = 1,
+            images = listOf(7L, 3L, 9L).map { DuplicateImage(image(it), isBest = it == 7L) },
+            matchKind = MatchKind.EXACT,
+            similarityPercent = 100,
+        )
+        withGroups(sameSecond) { controller ->
+            controller.keepNewest(1)
+            assertEquals(setOf(3L, 7L), controller.selected.value)
+            controller.keepOldest(1)
+            assertEquals(setOf(7L, 9L), controller.selected.value)
+        }
+    }
+
+    @Test
     fun `selecting all duplicates skips favourites but a manual toggle still marks them`() = runTest(dispatcher) {
         val favourites = setOf(2L, 5L, 6L)
         val groups = arrayOf(group(1, 1, 2, 3, favourites = favourites), group(2, 4, 5, 6, favourites = favourites))
         withGroups(*groups) { controller ->
             controller.selectAllButBest()
+            advanceUntilIdle()
             assertEquals(setOf(3L), controller.selected.value)
 
             controller.toggle(2)
@@ -265,7 +497,97 @@ class ScanControllerTest {
     fun `selecting all duplicates leaves a group of favourites unmarked`() = runTest(dispatcher) {
         withGroups(group(1, 1, 2, favourites = setOf(1L, 2L)), group(2, 3, 4)) { controller ->
             controller.selectAllButBest()
+            advanceUntilIdle()
             assertEquals(setOf(4L), controller.selected.value)
+        }
+    }
+
+    @Test
+    fun `selecting all duplicates skips a photo favourited after the scan and stars it`() = runTest(dispatcher) {
+        coEvery { source.favoriteIds(any()) } returns setOf(3L)
+        withGroups(group(1, 1, 2, 3, favourites = setOf(2L))) { controller ->
+            controller.selectAllButBest()
+            advanceUntilIdle()
+            assertEquals(emptySet<Long>(), controller.selected.value)
+            val images = (controller.state.value as ScanState.Done).groups.single().images
+            assertEquals(listOf(false, true, true), images.map { it.image.isFavorite })
+        }
+    }
+
+    @Test
+    fun `a failed favourites read falls back to the flags from the scan`() = runTest(dispatcher) {
+        coEvery { source.favoriteIds(any()) } throws IllegalStateException("null cursor")
+        withGroups(group(1, 1, 2, 3, favourites = setOf(2L))) { controller ->
+            controller.selectAllButBest()
+            advanceUntilIdle()
+            assertEquals(setOf(3L), controller.selected.value)
+        }
+    }
+
+    @Test
+    fun `cancelling a superseded run keeps the current scan`() = runTest(dispatcher) {
+        runs += { _ -> awaitCancellation() }
+        runs += { _ -> awaitCancellation() }
+        controller { controller ->
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+            val first = (controller.state.value as ScanState.Scanning).run
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+            val second = (controller.state.value as ScanState.Scanning).run
+
+            assertFalse(controller.cancel(first))
+            advanceUntilIdle()
+            assertEquals(second, (controller.state.value as? ScanState.Scanning)?.run)
+
+            assertTrue(controller.cancel(second))
+            advanceUntilIdle()
+            assertEquals(ScanState.Idle, controller.state.value)
+        }
+    }
+
+    @Test
+    fun `a cancel arriving after the scan finished keeps the result`() = runTest(dispatcher) {
+        val release = CompletableDeferred<Unit>()
+        runs += { _ ->
+            release.await()
+            empty
+        }
+        controller { controller ->
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+            val run = (controller.state.value as ScanState.Scanning).run
+            release.complete(Unit)
+            advanceUntilIdle()
+
+            assertFalse(controller.cancel(run))
+            advanceUntilIdle()
+            assertEquals(ScanState.Done(emptyList(), emptyList()), controller.state.value)
+        }
+    }
+
+    @Test
+    fun `splitting out a photo from another group changes nothing`() = runTest(dispatcher) {
+        val exclusions = DuplicateExclusions(dir)
+        val groups = listOf(group(1, 1, 2, similar = true), group(2, 3, 4, similar = true))
+        withGroups(*groups.toTypedArray(), exclusions = exclusions) { controller ->
+            controller.notDuplicate(1, 3)
+            assertEquals(groups, (controller.state.value as ScanState.Done).groups)
+            assertFalse(exclusions.isPairDenied(3, 1))
+            assertFalse(exclusions.isPairDenied(3, 2))
+        }
+    }
+
+    @Test
+    fun `exact groups cannot be split or hidden`() = runTest(dispatcher) {
+        val exclusions = DuplicateExclusions(dir)
+        val groups = listOf(group(1, 1, 2, 3))
+        withGroups(*groups.toTypedArray(), exclusions = exclusions) { controller ->
+            controller.notDuplicate(1, 1)
+            controller.hideGroup(1)
+            assertEquals(groups, (controller.state.value as ScanState.Done).groups)
+            assertFalse(exclusions.isPairDenied(1, 2))
+            assertFalse(exclusions.isGroupHidden(listOf(1L, 2L, 3L)))
         }
     }
 
@@ -280,55 +602,24 @@ class ScanControllerTest {
     }
 
     @Test
-    fun `a deletion removes only the photos actually deleted and keeps the rest selected`() = runTest(dispatcher) {
-        val deleter = mockk<PhotoDeleter> {
-            every { usesSystemRequest } returns false
-            every { maxPerRequest } returns Int.MAX_VALUE
-            every { effectivePermanent(any()) } returns true
-            every { deleteOne(any()) } answers {
-                if (firstArg<String>().endsWith("/3")) SingleDelete.NotDeleted else SingleDelete.Deleted
-            }
-        }
-        withGroups(group(1, 1, 2, 3), group(2, 4, 5), deleter = deleter) { controller ->
-            listOf(2L, 3L, 5L).forEach(controller::toggle)
-            val step = controller.startDeletion(controller.deletionSummary(), permanent = true)
-
-            assertEquals(DeleteStep.Finished(setOf(2L, 5L)), step)
-            val groups = (controller.state.value as ScanState.Done).groups
-            assertEquals(listOf(listOf(1L, 3L)), groups.map { group -> group.images.map { it.image.id } })
-            assertEquals(setOf(3L), controller.selected.value)
-        }
-    }
-
-    @Test
-    fun `a confirmed deletion applies its snapshot, not the selection at callback time`() = runTest(dispatcher) {
-        val deleter = mockk<PhotoDeleter> {
-            every { usesSystemRequest } returns true
-            every { maxPerRequest } returns PhotoDeleter.MAX_URIS_PER_REQUEST
-            every { effectivePermanent(any()) } answers { firstArg() }
-            every { createRequest(any(), any()) } returns mockk()
-        }
-        withGroups(group(1, 1, 2, 3), group(2, 4, 5, 6), deleter = deleter) { controller ->
-            controller.toggle(2)
-            assertTrue(controller.startDeletion(controller.deletionSummary(), permanent = false) is DeleteStep.Confirm)
-            controller.toggle(5)
-            controller.continueDeletion(ConfirmResult.CONFIRMED)
+    fun `removing deleted photos drops dissolved groups and their selection`() = runTest(dispatcher) {
+        withGroups(group(1, 1, 2), group(2, 3, 4, 5)) { controller ->
+            listOf(1L, 2L, 4L).forEach(controller::toggle)
+            controller.removeDeleted(setOf(2L, 3L))
 
             val groups = (controller.state.value as ScanState.Done).groups
-            assertEquals(listOf(listOf(1L, 3L), listOf(4L, 5L, 6L)), groups.map { g -> g.images.map { it.image.id } })
-            assertEquals(setOf(5L), controller.selected.value)
-            assertNull(controller.continueDeletion(ConfirmResult.CONFIRMED))
+            assertEquals(listOf(listOf(4L, 5L)), groups.map { group -> group.images.map { it.image.id } })
+            assertEquals(setOf(4L), controller.selected.value)
         }
     }
 
     private suspend fun TestScope.withGroups(
         vararg groups: DuplicateGroup,
-        deleter: PhotoDeleter = mockk(),
+        exclusions: DuplicateExclusions = DuplicateExclusions(dir),
         block: suspend TestScope.(ScanController) -> Unit,
     ) {
-        coEvery { source.images(0) } returns emptyList()
         runs += { _ -> ScanResult(groups.toList(), emptyList()) }
-        controller(deleter = deleter) { controller ->
+        controller(exclusions = exclusions) { controller ->
             controller.start(ScanSettings())
             advanceUntilIdle()
             block(controller)
@@ -363,5 +654,6 @@ class ScanControllerTest {
 
     private companion object {
         const val SETTING_DELAY_MS = 1_000L
+        const val CACHE_FILE = "scan-hash-cache.bin"
     }
 }

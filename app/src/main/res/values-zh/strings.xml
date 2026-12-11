@@ -106,9 +106,11 @@
     <string name="skipped_body">这些文件未纳入结果。文件可能已损坏、仍在从云端下载，或采用此设备无法解码的格式。</string>
     <string name="skipped_copy">复制列表</string>
     <string name="skipped_copied">已复制</string>
+    <string name="skipped_no_viewer">没有可以打开此文件的应用</string>
     <string name="results_empty_title">未找到重复照片</string>
     <string name="results_empty_body">图库很干净，没有需要删除的内容。</string>
-    <string name="results_rescan">重新扫描</string>
+    <string name="results_empty_body_incomplete">在可读取的文件中未找到重复照片。</string>
+    <string name="results_rescan">新建扫描</string>
     <string name="results_bulk_title">快捷操作</string>
     <string name="bulk_keep_newest">每组保留最新的</string>
     <string name="bulk_keep_oldest">每组保留最早的</string>
@@ -148,17 +150,28 @@
         <item quantity="other">%1$d 组将被整组删除，这些照片不会留下任何副本。</item>
     </plurals>
     <string name="delete_failed">系统无法开始删除。请重试。</string>
+    <string name="exclusions_not_saved">更正未能保存。关闭应用后将丢失。</string>
+    <plurals name="delete_refused">
+        <item quantity="other">有 %1$d 张照片无法删除。</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="other">还有 %1$d 张已选照片等待删除。</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="other">再删除 %1$d 张</item>
+    </plurals>
     <string name="tile_marked_for_deletion">已标记为删除</string>
 
     <string name="viewer_difference">差异</string>
     <string name="viewer_difference_hint">暗处相同，亮处不同。</string>
     <string name="viewer_difference_failed">无法加载用于对比的照片。</string>
     <string name="viewer_fit">适应屏幕</string>
+    <string name="viewer_zoom_in">放大</string>
     <string name="viewer_vs_best">与最佳对比</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">组内最佳</string>
     <string name="viewer_mark_delete">标记为删除</string>
-    <string name="viewer_delete_best">删除最佳副本</string>
+    <string name="viewer_delete_best">将最佳副本标记为删除</string>
     <string name="viewer_unmark">保留此副本</string>
     <string name="viewer_favorite">已收藏</string>
 

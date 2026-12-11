@@ -106,9 +106,11 @@
     <string name="skipped_body">Berkas ini tidak dimasukkan ke dalam hasil. Berkas mungkin rusak, masih diunduh dari cloud, atau dalam format yang tidak dapat didekode oleh perangkat ini.</string>
     <string name="skipped_copy">Salin daftar</string>
     <string name="skipped_copied">Tersalin</string>
+    <string name="skipped_no_viewer">Tidak ada aplikasi yang dapat membuka berkas ini</string>
     <string name="results_empty_title">Tidak ada duplikat</string>
     <string name="results_empty_body">Galeri Anda bersih. Tidak ada yang perlu dihapus.</string>
-    <string name="results_rescan">Pindai lagi</string>
+    <string name="results_empty_body_incomplete">Tidak ada duplikat di antara berkas yang dapat dibaca.</string>
+    <string name="results_rescan">Pindai baru</string>
     <string name="results_bulk_title">Tindakan cepat</string>
     <string name="bulk_keep_newest">Simpan yang terbaru di setiap grup</string>
     <string name="bulk_keep_oldest">Simpan yang terlama di setiap grup</string>
@@ -148,17 +150,28 @@
         <item quantity="other">%1$d grup akan terhapus seluruhnya — tidak akan tersisa satu pun salinan dari foto tersebut.</item>
     </plurals>
     <string name="delete_failed">Sistem tidak dapat memulai penghapusan. Coba lagi.</string>
+    <string name="exclusions_not_saved">Koreksi tidak tersimpan. Koreksi akan hilang saat aplikasi ditutup.</string>
+    <plurals name="delete_refused">
+        <item quantity="other">%1$d foto tidak dapat dihapus.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="other">%1$d foto terpilih lainnya masih menunggu dihapus.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="other">Hapus %1$d lagi</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Ditandai untuk dihapus</string>
 
     <string name="viewer_difference">Perbedaan</string>
     <string name="viewer_difference_hint">Area gelap identik; area terang berbeda.</string>
     <string name="viewer_difference_failed">Foto untuk perbandingan tidak dapat dimuat.</string>
     <string name="viewer_fit">Paskan</string>
+    <string name="viewer_zoom_in">Perbesar</string>
     <string name="viewer_vs_best">vs. terbaik</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">Terbaik di grup</string>
     <string name="viewer_mark_delete">Tandai untuk dihapus</string>
-    <string name="viewer_delete_best">Hapus salinan terbaik</string>
+    <string name="viewer_delete_best">Tandai salinan terbaik untuk dihapus</string>
     <string name="viewer_unmark">Simpan salinan ini</string>
     <string name="viewer_favorite">Di favorit</string>
 

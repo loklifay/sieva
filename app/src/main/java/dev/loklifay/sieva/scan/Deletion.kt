@@ -22,33 +22,60 @@ data class SelectionSummary(val targets: List<DeleteTarget>, val bytes: Long, va
 }
 
 /** Summarises [selected] over [groups] in group order, taking at most [limit] photos. */
-fun selectionSummary(groups: List<DuplicateGroup>, selected: Set<Long>, limit: Int = Int.MAX_VALUE): SelectionSummary {
-    if (selected.isEmpty()) return SelectionSummary.EMPTY
+fun selectionSummary(groups: List<DuplicateGroup>, selected: Set<Long>, limit: Int = Int.MAX_VALUE): SelectionSummary =
+    deletionBatches(groups, selected, limit).firstOrNull() ?: SelectionSummary.EMPTY
+
+/**
+ * Splits [selected] over [groups] into batches of at most [limit] photos, in group order. A batch's
+ * [SelectionSummary.wipedGroups] counts the fully selected groups whose last copy falls into it.
+ */
+fun deletionBatches(groups: List<DuplicateGroup>, selected: Set<Long>, limit: Int): List<SelectionSummary> {
+    if (selected.isEmpty()) return emptyList()
     val targets = ArrayList<DeleteTarget>()
-    var bytes = 0L
-    var wiped = 0
+    val bytes = ArrayList<Long>()
+    // The batch index that erases each fully selected group.
+    val wipes = ArrayList<Int>()
     for (group in groups) {
-        var taken = 0
-        for (item in group.images) {
-            if (item.image.id !in selected || targets.size >= limit) continue
+        val taken = group.images.filter { it.image.id in selected }
+        taken.forEach { item ->
             targets += DeleteTarget(item.image.id, item.image.uri)
             bytes += item.image.sizeBytes
-            taken++
         }
-        if (taken == group.images.size) wiped++
+        if (taken.isNotEmpty() && taken.size == group.images.size) wipes += (targets.size - 1) / limit
     }
-    return SelectionSummary(targets, bytes, wiped)
+    return targets.indices.chunked(limit).mapIndexed { batch, indices ->
+        SelectionSummary(
+            targets = indices.map { targets[it] },
+            bytes = indices.sumOf { bytes[it] },
+            wipedGroups = wipes.count { it == batch },
+        )
+    }
 }
 
 /** How the system dialog launched for a [DeleteStep.Confirm] ended. */
 enum class ConfirmResult { CONFIRMED, CANCELLED, FAILED_TO_OPEN }
 
+/** How a [DeleteSession] ended. */
+enum class DeleteEnd {
+    /** Every photo of the snapshot is gone. */
+    COMPLETED,
+
+    /** The user declined a system dialog. */
+    CANCELLED,
+
+    /** The system could not create or open its dialog. */
+    NOT_STARTED,
+
+    /** The provider kept at least one photo without asking the user. */
+    REFUSED,
+}
+
 sealed interface DeleteStep {
     /** The system must ask the user: launch [intentSender], then report the result to the session. */
     data class Confirm(val intentSender: IntentSender) : DeleteStep
 
-    /** The session is over. [deleted] are the photos actually gone. [failed] means the system could not run it. */
-    data class Finished(val deleted: Set<Long>, val failed: Boolean = false) : DeleteStep
+    /** The session is over. [deleted] are the photos actually gone. */
+    data class Finished(val deleted: Set<Long>, val end: DeleteEnd = DeleteEnd.COMPLETED) : DeleteStep
 }
 
 /**
@@ -62,6 +89,7 @@ internal class DeleteSession(
 ) {
     private val permanent = deleter.effectivePermanent(permanent)
     private val deleted = LinkedHashSet<Long>()
+    private var refused = false
 
     // Per-photo path: the target awaiting consent.
     private var pending = 0
@@ -75,10 +103,10 @@ internal class DeleteSession(
     fun onResult(result: ConfirmResult): DeleteStep {
         when (result) {
             ConfirmResult.CONFIRMED -> Unit
-            ConfirmResult.CANCELLED -> return DeleteStep.Finished(deleted.toSet())
+            ConfirmResult.CANCELLED -> return DeleteStep.Finished(deleted.toSet(), DeleteEnd.CANCELLED)
             ConfirmResult.FAILED_TO_OPEN -> {
                 SievaLog.w("the system delete dialog failed to open")
-                return DeleteStep.Finished(deleted.toSet(), failed = true)
+                return DeleteStep.Finished(deleted.toSet(), DeleteEnd.NOT_STARTED)
             }
         }
         if (deleter.usesSystemRequest) return DeleteStep.Finished(targets.mapTo(LinkedHashSet()) { it.id })
@@ -86,8 +114,10 @@ internal class DeleteSession(
         when (deleter.deleteOne(target.uri)) {
             SingleDelete.Deleted -> deleted += target.id
             // A second prompt right after a grant would loop.
-            is SingleDelete.NeedsConsent, SingleDelete.NotDeleted ->
+            is SingleDelete.NeedsConsent, SingleDelete.NotDeleted -> {
                 SievaLog.w("delete still refused after consent for ${target.uri}")
+                refused = true
+            }
         }
         return deleteFrom(pending + 1)
     }
@@ -96,7 +126,7 @@ internal class DeleteSession(
         DeleteStep.Confirm(deleter.createRequest(targets.map { it.uri }, permanent))
     } catch (e: IllegalArgumentException) {
         SievaLog.w("the system refused a delete request for ${targets.size} photos", e)
-        DeleteStep.Finished(emptySet(), failed = true)
+        DeleteStep.Finished(emptySet(), DeleteEnd.NOT_STARTED)
     }
 
     private fun deleteFrom(start: Int): DeleteStep {
@@ -104,14 +134,13 @@ internal class DeleteSession(
             val target = targets[index]
             when (val outcome = deleter.deleteOne(target.uri)) {
                 SingleDelete.Deleted -> deleted += target.id
-                SingleDelete.NotDeleted -> Unit
+                SingleDelete.NotDeleted -> refused = true
                 is SingleDelete.NeedsConsent -> {
                     pending = index
                     return DeleteStep.Confirm(outcome.intentSender)
                 }
             }
         }
-        // Nothing deleted and no consent asked: the provider refused every photo.
-        return DeleteStep.Finished(deleted.toSet(), failed = deleted.isEmpty())
+        return DeleteStep.Finished(deleted.toSet(), if (refused) DeleteEnd.REFUSED else DeleteEnd.COMPLETED)
     }
 }

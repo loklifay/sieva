@@ -131,9 +131,11 @@
     <string name="skipped_body">Они не попали в результаты. Файл может быть повреждён, ещё не докачан из облака или записан в формате, который устройство не умеет декодировать.</string>
     <string name="skipped_copy">Скопировать список</string>
     <string name="skipped_copied">Скопировано</string>
+    <string name="skipped_no_viewer">Нет приложения, которое может открыть этот файл</string>
     <string name="results_empty_title">Дубликаты не найдены</string>
     <string name="results_empty_body">Галерея чистая. Удалять нечего.</string>
-    <string name="results_rescan">Сканировать снова</string>
+    <string name="results_empty_body_incomplete">Среди прочитанных файлов дубликатов нет.</string>
+    <string name="results_rescan">Новое сканирование</string>
     <string name="results_bulk_title">Быстрые действия</string>
     <string name="bulk_keep_newest">Оставить новейшее во всех группах</string>
     <string name="bulk_keep_oldest">Оставить старейшее во всех группах</string>
@@ -193,6 +195,25 @@
         <item quantity="other">%1$d группы исчезнут целиком — от этих снимков не останется ни одной копии.</item>
     </plurals>
     <string name="delete_failed">Не удалось запустить системное удаление. Попробуйте ещё раз.</string>
+    <string name="exclusions_not_saved">Исправление не сохранено. Оно пропадёт после закрытия приложения.</string>
+    <plurals name="delete_refused">
+        <item quantity="one">Не удалось удалить %1$d фото.</item>
+        <item quantity="few">Не удалось удалить %1$d фото.</item>
+        <item quantity="many">Не удалось удалить %1$d фото.</item>
+        <item quantity="other">Не удалось удалить %1$d фото.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="one">Ещё %1$d выбранное фото ждёт удаления.</item>
+        <item quantity="few">Ещё %1$d выбранных фото ждут удаления.</item>
+        <item quantity="many">Ещё %1$d выбранных фото ждут удаления.</item>
+        <item quantity="other">Ещё %1$d выбранного фото ждут удаления.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="one">Удалить ещё %1$d</item>
+        <item quantity="few">Удалить ещё %1$d</item>
+        <item quantity="many">Удалить ещё %1$d</item>
+        <item quantity="other">Удалить ещё %1$d</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Помечено на удаление</string>
 
     <!-- Полноэкранное сравнение -->

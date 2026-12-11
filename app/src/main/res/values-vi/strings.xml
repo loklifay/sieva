@@ -106,9 +106,11 @@
     <string name="skipped_body">Những tệp này không có trong kết quả. Tệp có thể bị hỏng, vẫn đang được tải xuống từ đám mây, hoặc ở định dạng mà thiết bị này không giải mã được.</string>
     <string name="skipped_copy">Sao chép danh sách</string>
     <string name="skipped_copied">Đã sao chép</string>
+    <string name="skipped_no_viewer">Không có ứng dụng nào mở được tệp này</string>
     <string name="results_empty_title">Không tìm thấy ảnh trùng lặp</string>
     <string name="results_empty_body">Thư viện của bạn đã gọn gàng. Không có gì cần xoá.</string>
-    <string name="results_rescan">Quét lại</string>
+    <string name="results_empty_body_incomplete">Không có ảnh trùng lặp trong các tệp đọc được.</string>
+    <string name="results_rescan">Quét mới</string>
     <string name="results_bulk_title">Thao tác nhanh</string>
     <string name="bulk_keep_newest">Giữ ảnh mới nhất trong mỗi nhóm</string>
     <string name="bulk_keep_oldest">Giữ ảnh cũ nhất trong mỗi nhóm</string>
@@ -148,17 +150,28 @@
         <item quantity="other">%1$d nhóm sẽ bị xoá hoàn toàn — không còn lại bản sao nào của những ảnh đó.</item>
     </plurals>
     <string name="delete_failed">Hệ thống không thể bắt đầu xoá. Hãy thử lại.</string>
+    <string name="exclusions_not_saved">Chưa lưu được chỉnh sửa. Chỉnh sửa sẽ mất khi đóng ứng dụng.</string>
+    <plurals name="delete_refused">
+        <item quantity="other">Không thể xóa %1$d ảnh.</item>
+    </plurals>
+    <plurals name="delete_more_pending">
+        <item quantity="other">Còn %1$d ảnh đã chọn đang chờ xóa.</item>
+    </plurals>
+    <plurals name="delete_more_action">
+        <item quantity="other">Xóa thêm %1$d</item>
+    </plurals>
     <string name="tile_marked_for_deletion">Đã đánh dấu để xoá</string>
 
     <string name="viewer_difference">Khác biệt</string>
     <string name="viewer_difference_hint">Vùng tối là giống nhau; vùng sáng là khác nhau.</string>
     <string name="viewer_difference_failed">Không thể tải ảnh để so sánh.</string>
     <string name="viewer_fit">Vừa khung</string>
+    <string name="viewer_zoom_in">Phóng to</string>
     <string name="viewer_vs_best">so với bản tốt nhất</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">Tốt nhất trong nhóm</string>
     <string name="viewer_mark_delete">Đánh dấu để xoá</string>
-    <string name="viewer_delete_best">Xoá bản tốt nhất</string>
+    <string name="viewer_delete_best">Đánh dấu bản tốt nhất để xoá</string>
     <string name="viewer_unmark">Giữ bản này</string>
     <string name="viewer_favorite">Trong mục yêu thích</string>
 
