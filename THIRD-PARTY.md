@@ -18,9 +18,9 @@ kotlinx.coroutines.
 - AndroidX: Activity, Annotation, AppCompat, AppCompat resources, Arch Core, Autofill, Collection, Compose
   (Animation, Foundation, Material, Material 3, Runtime, UI), Concurrent, Core, Core SplashScreen,
   CursorAdapter, CustomView, DataStore, DrawerLayout, Emoji2, ExifInterface, Fragment, Graphics,
-  Graphics Shapes, Hilt Navigation Compose, Interpolator, Lifecycle, Loader, Navigation, NavigationEvent, ProfileInstaller,
-  ResourceInspection annotation, SavedState, Startup, Tracing, VectorDrawable, VersionedParcelable,
-  ViewPager, Window
+  Graphics Shapes, Hilt Lifecycle ViewModel (and its Compose artifact), Interpolator, Lifecycle, Loader,
+  Navigation, NavigationEvent, ProfileInstaller, ResourceInspection annotation, SavedState, Startup, Tracing,
+  VectorDrawable, VersionedParcelable, ViewPager, Window
 - Dagger Hilt
 - Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx.atomicfu
 - JetBrains Compose Multiplatform and its Lifecycle and SavedState artifacts (pulled in by Coil and the
