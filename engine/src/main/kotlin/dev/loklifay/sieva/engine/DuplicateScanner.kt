@@ -8,6 +8,7 @@ import dev.loklifay.sieva.engine.model.ScanPhase
 import dev.loklifay.sieva.engine.model.ScanProgress
 import dev.loklifay.sieva.engine.model.ScanResult
 import dev.loklifay.sieva.engine.model.ScanSettings
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -30,6 +31,7 @@ class DuplicateScanner(
     private val reader: ImageContentReader,
     private val exclusions: ExclusionRules = ExclusionRules.None,
     private val parallelism: Int = defaultParallelism(),
+    private val cpuDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     init {
         require(parallelism >= 1) { "parallelism must be at least 1: $parallelism" }
@@ -164,22 +166,34 @@ class DuplicateScanner(
             val representative = images[i]
             val neighbors = ArrayList<Pair<Int, Int>>()
             tree.search(hashed[i].second, maxDistance) { index, distance ->
-                if (!used[index] && aspectCompatible(images[index], representative)) neighbors.add(index to distance)
+                if (aspectCompatible(images[index], representative)) neighbors.add(index to distance)
             }
             // Scan order makes group order and the best-copy tie-break independent of tree layout.
             neighbors.sortBy { it.first }
             formAround(neighbors, representative, hashed, colorGate, histograms, onProgress)?.let { formed ->
-                formed.members.forEach { used[it] = true }
+                formed.members.forEach {
+                    used[it] = true
+                    tree.remove(it, hashed[it].second)
+                }
                 // Hidden members are still consumed so a changed subset does not re-form the group.
-                if (!formed.hidden) {
-                    id = emitGroup(groups, id, formed.members.map { images[it] }, formed.kind, formed.similarity)
+                if (formed is Formed.Shown) {
+                    val members = formed.members.map { hashed[it] }
+                    id = emitGroup(
+                        groups, id, members.map { it.first }, formed.kind, formed.similarity, members.map { it.second },
+                    )
                 }
             }
         }
         return id
     }
 
-    private class Formed(val members: List<Int>, val kind: MatchKind, val similarity: Int, val hidden: Boolean)
+    private sealed interface Formed {
+        val members: List<Int>
+
+        class Shown(override val members: List<Int>, val kind: MatchKind, val similarity: Int) : Formed
+
+        class Hidden(override val members: List<Int>) : Formed
+    }
 
     /**
      * The group [representative] leads from its aspect-compatible [neighbors], or null when fewer than two remain.
@@ -198,7 +212,7 @@ class DuplicateScanner(
         if (neighbors.all { it.second == 0 } &&
             samePixels(neighbors.map { hashed[it.first].first }, digests, onProgress)
         ) {
-            return Formed(neighbors.map { it.first }, MatchKind.PIXELS, PERCENT, hidden = false)
+            return Formed.Shown(neighbors.map { it.first }, MatchKind.PIXELS, PERCENT)
         }
 
         val members = neighbors.filter { (index, _) ->
@@ -213,12 +227,12 @@ class DuplicateScanner(
         val subsetPixels = members.size < neighbors.size &&
             members.all { it.second == 0 } &&
             samePixels(groupImages, digests, onProgress)
-        return if (subsetPixels) {
-            Formed(indices, MatchKind.PIXELS, PERCENT, hidden = false)
-        } else {
-            val worst = worstDistance(indices.map { hashed[it].second })
-            val similarity = PERCENT - worst * PERCENT / PerceptualHash.BIT_COUNT
-            Formed(indices, MatchKind.SIMILAR, similarity, exclusions.isGroupHidden(groupImages.map { it.id }))
+        return when {
+            subsetPixels -> Formed.Shown(indices, MatchKind.PIXELS, PERCENT)
+            exclusions.isGroupHidden(groupImages.map { it.id }) -> Formed.Hidden(indices)
+            else -> Formed.Shown(
+                indices, MatchKind.SIMILAR, Similarity.percent(indices.map { hashed[it].second }, coroutineContext),
+            )
         }
     }
 
@@ -251,8 +265,9 @@ class DuplicateScanner(
         imgs: List<GalleryImage>,
         kind: MatchKind,
         similarity: Int,
+        perceptualHashes: List<PerceptualHash>? = null,
     ): Int {
-        groups.add(DuplicateGroup(id, BestImageSelector.mark(imgs, kind), kind, similarity))
+        groups.add(DuplicateGroup(id, BestImageSelector.mark(imgs, kind, perceptualHashes), kind, similarity))
         return id + 1
     }
 
@@ -273,7 +288,7 @@ class DuplicateScanner(
 
     private suspend fun <T, R> List<T>.mapParallel(transform: suspend (T) -> R): List<R> = coroutineScope {
         val semaphore = Semaphore(parallelism)
-        map { item -> async(Dispatchers.Default) { semaphore.withPermit { transform(item) } } }.awaitAll()
+        map { item -> async(cpuDispatcher) { semaphore.withPermit { transform(item) } } }.awaitAll()
     }
 
     companion object {
@@ -282,18 +297,10 @@ class DuplicateScanner(
         private const val PROGRESS_STRIDE = 16
         private const val PERCENT = 100
 
-        private val SCAN_ORDER: Comparator<GalleryImage> =
-            compareByDescending<GalleryImage> { it.dateModifiedSeconds }.thenByDescending { it.id }
+        private val SCAN_ORDER: Comparator<GalleryImage> = GalleryImage.OLDEST_FIRST.reversed()
 
-        /** Farthest pair among the members, not from the representative: members 20 bits from it can be 40 apart. */
-        internal fun worstDistance(hashes: List<PerceptualHash>): Int {
-            val distinct = hashes.distinctBy { it.bits.asList() }
-            var worst = 0
-            for (a in distinct.indices) {
-                for (b in a + 1 until distinct.size) worst = maxOf(worst, distinct[a].distanceTo(distinct[b]))
-            }
-            return worst
-        }
+        internal suspend fun worstDistance(hashes: List<PerceptualHash>): Int =
+            Similarity.worstDistance(hashes, coroutineContext)
 
         private fun defaultParallelism(): Int =
             (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(2)

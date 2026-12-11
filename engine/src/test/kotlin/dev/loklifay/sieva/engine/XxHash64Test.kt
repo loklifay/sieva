@@ -3,6 +3,7 @@ package dev.loklifay.sieva.engine
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -126,6 +127,7 @@ class XxHash64Test {
     }
 
     @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun `hashing a stream stops at the next chunk once cancelled`() = runTest {
         var reads = 0
         val job = launch {

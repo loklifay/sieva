@@ -17,6 +17,10 @@ class PerceptualHash(val bits: LongArray) {
         return distance
     }
 
+    override fun equals(other: Any?): Boolean = other is PerceptualHash && bits.contentEquals(other.bits)
+
+    override fun hashCode(): Int = bits.contentHashCode()
+
     companion object {
         const val BIT_COUNT = 256
         const val WORDS = BIT_COUNT / 64

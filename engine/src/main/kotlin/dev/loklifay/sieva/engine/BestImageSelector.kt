@@ -19,8 +19,14 @@ object BestImageSelector {
         }
     }
 
-    fun mark(images: List<GalleryImage>, kind: MatchKind): List<DuplicateImage> {
+    /** [perceptualHashes], when given, runs parallel to [images]. */
+    fun mark(
+        images: List<GalleryImage>,
+        kind: MatchKind,
+        perceptualHashes: List<PerceptualHash>? = null,
+    ): List<DuplicateImage> {
+        require(perceptualHashes == null || perceptualHashes.size == images.size) { "one hash per image" }
         val best = bestIndex(images, kind)
-        return images.mapIndexed { index, image -> DuplicateImage(image, index == best) }
+        return images.mapIndexed { index, image -> DuplicateImage(image, index == best, perceptualHashes?.get(index)) }
     }
 }

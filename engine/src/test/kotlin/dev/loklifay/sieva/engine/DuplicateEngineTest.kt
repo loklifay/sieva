@@ -6,12 +6,20 @@ import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanSettings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.random.Random
 
 class DuplicateEngineTest {
 
@@ -48,12 +56,6 @@ class DuplicateEngineTest {
     }
 
     /** A hash with exactly the bits in [set] on, so distances between test hashes are chosen, not found. */
-    private fun hashWithBits(set: IntRange): PerceptualHash {
-        val words = LongArray(PerceptualHash.WORDS)
-        for (bit in set) words[bit / 64] = words[bit / 64] or (1L shl (bit % 64))
-        return PerceptualHash(words)
-    }
-
     private val similar90 = ScanSettings(method = HashMethod.PERCEPTUAL, similarityThreshold = 90, minFileSizeBytes = 0)
 
     private fun ids(groups: List<DuplicateGroup>) = groups.map { group -> group.images.map { it.image.id } }
@@ -87,6 +89,104 @@ class DuplicateEngineTest {
         val found = mutableListOf<Int>()
         tree.search(base, maxDistance = 4) { index, _ -> found.add(index) }
         assertEquals(setOf(0, 1), found.toSet())
+    }
+
+    private fun BkTree.found(hash: PerceptualHash, maxDistance: Int): List<Pair<Int, Int>> =
+        mutableListOf<Pair<Int, Int>>().also { found -> search(hash, maxDistance) { i, d -> found.add(i to d) } }
+
+    private fun randomHash(random: Random) = PerceptualHash(LongArray(PerceptualHash.WORDS) { random.nextLong() })
+
+    /** [base] with [flips] random bits inverted, some possibly twice. */
+    private fun variant(base: PerceptualHash, flips: Int, random: Random): PerceptualHash {
+        val words = base.bits.copyOf()
+        repeat(flips) {
+            val bit = random.nextInt(PerceptualHash.BIT_COUNT)
+            words[bit / 64] = words[bit / 64] xor (1L shl (bit % 64))
+        }
+        return PerceptualHash(words)
+    }
+
+    @Test
+    fun `bk-tree with a single item finds it at distance zero`() {
+        val tree = BkTree()
+        val hash = hashWithBits(0..9)
+        tree.add(7, hash)
+        assertEquals(listOf(7 to 0), tree.found(hash, maxDistance = 0))
+        assertEquals(listOf(7 to 10), tree.found(hashWithBits(IntRange.EMPTY), maxDistance = 10))
+        assertTrue(tree.found(hashWithBits(IntRange.EMPTY), maxDistance = 9).isEmpty())
+    }
+
+    @Test
+    fun `bk-tree keeps duplicate hashes in insertion order`() {
+        val tree = BkTree()
+        val hash = hashWithBits(0..3)
+        listOf(5, 2, 9).forEach { tree.add(it, hash) }
+        assertEquals(listOf(5, 2, 9), tree.found(hash, maxDistance = 0).map { it.first })
+        assertTrue(tree.remove(2, hash))
+        assertEquals(listOf(5, 9), tree.found(hash, maxDistance = 0).map { it.first })
+        assertTrue(tree.remove(5, hash))
+        tree.add(4, hash)
+        assertEquals(listOf(9, 4), tree.found(hash, maxDistance = 0).map { it.first })
+    }
+
+    @Test
+    fun `bk-tree reaches children within the radius only`() {
+        val tree = BkTree()
+        tree.add(0, hashWithBits(IntRange.EMPTY))
+        tree.add(1, hashWithBits(0..3))
+        tree.add(2, hashWithBits(0..19))
+        tree.add(3, hashWithBits(0..4))
+        assertEquals(
+            setOf(0 to 4, 1 to 0, 3 to 1),
+            tree.found(hashWithBits(0..3), maxDistance = 4).toSet(),
+        )
+    }
+
+    @Test
+    fun `bk-tree never yields a removed index`() {
+        val tree = BkTree()
+        val hash = hashWithBits(0..3)
+        tree.add(0, hash)
+        tree.add(1, hash)
+        assertTrue(tree.remove(0, hash))
+        assertFalse(tree.remove(0, hash))
+        assertFalse(tree.remove(1, hashWithBits(0..4)))
+        assertEquals(listOf(1), tree.found(hash, maxDistance = 0).map { it.first })
+    }
+
+    @Test
+    fun `an emptied bk-tree node still routes to its children`() {
+        val tree = BkTree()
+        val root = hashWithBits(IntRange.EMPTY)
+        val child = hashWithBits(0..5)
+        val grandchild = hashWithBits(0..7)
+        tree.add(0, root)
+        tree.add(1, child)
+        tree.add(2, grandchild)
+        tree.remove(0, root)
+        tree.remove(1, child)
+        assertEquals(listOf(2 to 0), tree.found(grandchild, maxDistance = 0))
+        assertEquals(listOf(2 to 8), tree.found(root, maxDistance = PerceptualHash.BIT_COUNT))
+    }
+
+    @Test
+    fun `bk-tree search with removals matches a linear scan`() {
+        val random = Random(42)
+        val base = randomHash(random)
+        val hashes = List(400) { variant(base, random.nextInt(40), random) }
+        val tree = BkTree()
+        hashes.forEachIndexed { index, hash -> tree.add(index, hash) }
+        val removed = hashes.indices.filter { random.nextInt(3) == 0 }.toSet()
+        removed.forEach { assertTrue(tree.remove(it, hashes[it])) }
+
+        repeat(50) {
+            val query = hashes[random.nextInt(hashes.size)]
+            val radius = random.nextInt(30)
+            val expected = hashes.indices
+                .filter { it !in removed && hashes[it].distanceTo(query) <= radius }
+                .map { it to hashes[it].distanceTo(query) }
+            assertEquals(expected.toSet(), tree.found(query, radius).toSet())
+        }
     }
 
     @Test
@@ -332,12 +432,84 @@ class DuplicateEngineTest {
     }
 
     @Test
-    fun `worst distance is the farthest pair of distinct hashes`() {
+    fun `worst distance is the farthest pair of distinct hashes`() = runTest {
         val a = hashWithBits(IntRange.EMPTY)
         val b = hashWithBits(0..3)
         val c = hashWithBits(8..11)
         assertEquals(0, DuplicateScanner.worstDistance(List(1000) { a }))
         assertEquals(8, DuplicateScanner.worstDistance(listOf(a, b, a, c)))
+    }
+
+    private fun bruteWorstDistance(hashes: List<PerceptualHash>): Int {
+        var worst = 0
+        for (a in hashes.indices) {
+            for (b in a + 1 until hashes.size) worst = maxOf(worst, hashes[a].distanceTo(hashes[b]))
+        }
+        return worst
+    }
+
+    @Test
+    fun `worst distance matches every pair on random sets`() = runTest {
+        val random = Random(7)
+        repeat(200) {
+            val base = randomHash(random)
+            val maxFlips = random.nextInt(1, 60)
+            val hashes = List(random.nextInt(1, 80)) { variant(base, random.nextInt(maxFlips), random) }
+            assertEquals(bruteWorstDistance(hashes), DuplicateScanner.worstDistance(hashes))
+        }
+    }
+
+    @Test
+    fun `worst distance matches every pair when the ceiling is reached`() = runTest {
+        // Disjoint flips around the pivot make the two farthest members exactly the sum of their distances apart.
+        val pivot = hashWithBits(IntRange.EMPTY)
+        val sets = listOf(
+            listOf(pivot, hashWithBits(0..9), hashWithBits(10..29), hashWithBits(30..31), hashWithBits(0..4)),
+            listOf(pivot, hashWithBits(0..199), hashWithBits(200..255)),
+            listOf(pivot, hashWithBits(0..255)),
+            listOf(hashWithBits(0..19), pivot, hashWithBits(20..23), hashWithBits(0..19)),
+        )
+        for (hashes in sets) assertEquals(bruteWorstDistance(hashes), DuplicateScanner.worstDistance(hashes))
+        assertEquals(30, DuplicateScanner.worstDistance(sets[0]))
+        assertEquals(256, DuplicateScanner.worstDistance(sets[1]))
+    }
+
+    @Test
+    fun `worst distance stops when its coroutine is cancelled`() = runTest {
+        val random = Random(3)
+        val hashes = List(2_000) { randomHash(random) }
+        var thrown: Throwable? = null
+        launch {
+            cancel()
+            try {
+                DuplicateScanner.worstDistance(hashes)
+            } catch (e: CancellationException) {
+                thrown = e
+            }
+        }.join()
+        assertTrue(thrown is CancellationException)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `hashing runs on the injected dispatcher in virtual time`() = runTest {
+        val delaying = object : ImageContentReader by FakeReader() {
+            override suspend fun perceptualHash(image: GalleryImage): PerceptualHash? {
+                delay(HASH_DELAY_MS)
+                return PerceptualHasher.hash(gradientGrid())
+            }
+        }
+        val scanner = DuplicateScanner(
+            ListImageSource((1L..4L).map { image(it, 1000) }),
+            delaying,
+            parallelism = 2,
+            cpuDispatcher = StandardTestDispatcher(testScheduler),
+        )
+
+        val groups = scanner.scan(similar90) {}.groups
+
+        assertEquals(listOf(listOf(4L, 3L, 2L, 1L)), ids(groups))
+        assertEquals(2 * HASH_DELAY_MS, testScheduler.currentTime)
     }
 
     @Test
@@ -351,6 +523,14 @@ class DuplicateEngineTest {
             val groups = DuplicateScanner(ListImageSource(order), reader).scan(similar90) {}.groups
             assertEquals(listOf(listOf(3L, 2L)), ids(groups), "source order ${order.map { it.id }}")
         }
+    }
+
+    @Test
+    fun `the shared age order puts a higher id after a lower one within the same second`() {
+        val images = listOf(7L to 50L, 3L to 50L, 1L to 99L, 9L to 50L)
+            .map { (id, seconds) -> image(id).copy(dateModifiedSeconds = seconds) }
+
+        assertEquals(listOf(3L, 7L, 9L, 1L), images.sortedWith(GalleryImage.OLDEST_FIRST).map { it.id })
     }
 
     @Test
@@ -481,5 +661,9 @@ class DuplicateEngineTest {
         assertThrows(IllegalArgumentException::class.java) {
             DuplicateScanner(ListImageSource(emptyList()), FakeReader(), parallelism = 0)
         }
+    }
+
+    private companion object {
+        const val HASH_DELAY_MS = 1_000L
     }
 }

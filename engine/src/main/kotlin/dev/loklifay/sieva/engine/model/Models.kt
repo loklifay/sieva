@@ -1,5 +1,7 @@
 package dev.loklifay.sieva.engine.model
 
+import dev.loklifay.sieva.engine.PerceptualHash
+
 /** How a scan decides two photos are duplicates. */
 enum class HashMethod {
     /** Byte-for-byte identical files. */
@@ -76,12 +78,19 @@ data class GalleryImage(
 ) {
     val pixels: Long get() = width.toLong() * height.toLong()
     val aspect: Float get() = if (height != 0) width.toFloat() / height.toFloat() else 0f
+
+    companion object {
+        /** Oldest first by modification time. Within one second the larger, later-inserted id counts as newer. */
+        val OLDEST_FIRST: Comparator<GalleryImage> = compareBy({ it.dateModifiedSeconds }, { it.id })
+    }
 }
 
 /** An image inside a duplicate group. [isBest] marks the copy to keep. */
 data class DuplicateImage(
     val image: GalleryImage,
     val isBest: Boolean,
+    /** Null for EXACT groups, which never compute one. */
+    val perceptualHash: PerceptualHash? = null,
 )
 
 /** A set of duplicates of one another. */
