@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.loklifay.sieva.ui.theme.Spacing
 import dev.loklifay.sieva.ui.theme.sieva
@@ -91,7 +93,10 @@ private const val MINOR_SHARE = 0.26f
 private const val MAJOR_ALPHA = 0.9f
 private const val MINOR_ALPHA = 0.45f
 
-/** A measuring-tape value picker: drag or fling the tape, or tap left/right of centre to step by one. */
+/**
+ * A measuring-tape value picker: drag or fling the tape, or tap either side of centre to step by one.
+ * Values grow towards the layout's end side, so the tape mirrors in RTL.
+ */
 @Composable
 fun RulerPicker(
     range: IntRange,
@@ -109,6 +114,8 @@ fun RulerPicker(
     var dragging by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val stepPx = with(LocalDensity.current) { stepDp.toPx() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val direction = if (rtl) -1f else 1f
     val currentOnChange by rememberUpdatedState(onValueChange)
     val currentOnRoll by rememberUpdatedState(onRoll)
     val low = range.first.toFloat()
@@ -158,21 +165,21 @@ fun RulerPicker(
                     true
                 }
             }
-            .pointerInput(range) {
+            .pointerInput(range, rtl) {
                 detectTapGestures { offset ->
-                    val step = if (offset.x < size.width / 2) -1 else 1
+                    val step = if ((offset.x < size.width / 2) != rtl) -1 else 1
                     settleAt(position.value.roundToInt() + step.toFloat())
                 }
             }
             .draggable(
                 orientation = Orientation.Horizontal,
                 state = rememberDraggableState { delta ->
-                    scope.launch { position.snapTo((position.value - delta / stepPx).coerceIn(low, high)) }
+                    scope.launch { position.snapTo((position.value - direction * delta / stepPx).coerceIn(low, high)) }
                 },
                 onDragStarted = { dragging = true },
                 onDragStopped = { velocity ->
                     dragging = false
-                    settleAt(position.value - velocity / stepPx * FLING_CARRY)
+                    settleAt(position.value - direction * velocity / stepPx * FLING_CARRY)
                 },
             ),
     ) {
@@ -181,7 +188,7 @@ fun RulerPicker(
         val current = position.value
         for (tick in (current.toInt() - visible)..(current.toInt() + visible + 1)) {
             if (tick !in range) continue
-            val x = centre + (tick - current) * stepPx
+            val x = centre + direction * (tick - current) * stepPx
             val fade = (1f - abs(x - centre) / centre).coerceIn(0f, 1f)
             val major = tick % majorEvery == 0
             drawTick(x, major, tickColor.copy(alpha = fade * if (major) MAJOR_ALPHA else MINOR_ALPHA))

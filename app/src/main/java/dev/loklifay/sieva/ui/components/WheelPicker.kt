@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,7 +37,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -45,7 +45,7 @@ val WheelItemHeight = 38.dp
 
 /**
  * A vertical drum picker: fling or drag to roll, tap a neighbour to step. With [cyclic] items repeat.
- * A tap on the chosen item calls [onSelectedClick]. The caller draws the selection band.
+ * [onSelect] fires once the wheel settles, before [onRollingChange] reports `false`. The caller draws the band.
  */
 @Composable
 fun WheelPicker(
@@ -59,6 +59,7 @@ fun WheelPicker(
     minWidth: Dp = 48.dp,
     onSelectedClick: (() -> Unit)? = null,
     onSelectedClickLabel: String? = null,
+    onRollingChange: (Boolean) -> Unit = {},
 ) {
     val size = items.size
     val count = if (cyclic) size * CYCLE_REPEATS else size
@@ -69,13 +70,18 @@ fun WheelPicker(
     val haptics = LocalHapticFeedback.current
     val currentSelected by rememberUpdatedState(selectedIndex)
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentOnRollingChange by rememberUpdatedState(onRollingChange)
 
     LaunchedEffect(state) {
-        snapshotFlow { state.isScrollInProgress }.filter { !it }.collect {
-            val centred = state.centredIndex() % size
-            if (centred != currentSelected) currentOnSelect(centred)
+        snapshotFlow { state.isScrollInProgress }.collect { rolling ->
+            if (!rolling) {
+                val centred = state.centredIndex() % size
+                if (centred != currentSelected) currentOnSelect(centred)
+            }
+            currentOnRollingChange(rolling)
         }
     }
+    DisposableEffect(Unit) { onDispose { currentOnRollingChange(false) } }
     LaunchedEffect(state) {
         snapshotFlow { state.centredIndex() }.distinctUntilChanged().collect {
             if (state.isScrollInProgress) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
