@@ -109,8 +109,8 @@ Every change has to pass
 
 Sieva does not ask for network access, so it cannot send anything anywhere. It has no accounts,
 analytics or advertising. Your photos are read on the device. What Sieva keeps there is its settings,
-the hash cache, which you can switch off, and the corrections you made. Android's own backup, if you
-use it, carries the settings only.
+the hash cache, which you can switch off, and the corrections you made. None of it goes to Android's
+cloud backup. A direct transfer to a new phone on Android 12 and newer carries the settings only.
 
 It asks to read your photos, to read their original bytes (on Android 10 and newer this permission
 also covers location metadata, which Sieva does not use), and to show a notification while a scan runs. On

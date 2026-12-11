@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Scan results are transient and device-local; only the small settings DataStore is worth backing up. -->
+<!-- Below Android 12 one rule set serves cloud backup and direct transfer alike, so nothing is backed up. -->
 <full-backup-content>
-    <include domain="file" path="datastore/" />
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
+    <exclude domain="device_root" path="." />
+    <exclude domain="device_file" path="." />
+    <exclude domain="device_database" path="." />
+    <exclude domain="device_sharedpref" path="." />
 </full-backup-content>
