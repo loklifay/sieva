@@ -14,6 +14,7 @@ import dev.loklifay.sieva.engine.PerceptualHasher
 import dev.loklifay.sieva.engine.XxHash64
 import dev.loklifay.sieva.engine.model.GalleryImage
 import dev.loklifay.sieva.util.SievaLog
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -48,10 +49,10 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
     override suspend fun pixelDigest(image: GalleryImage): String? = withContext(Dispatchers.IO) {
         runCatching {
             val uri = Uri.parse(image.uri)
-            // BitmapFactory decodes only the first frame, so different GIF animations could share a digest.
-            if (context.contentResolver.getType(uri) == GIF_MIME) return@runCatching null
             val bounds = decodeBounds(uri) ?: return@runCatching null
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+            // BitmapFactory decodes only the first frame, so different GIF animations could share a digest.
+            if (bounds.outMimeType == GIF_MIME) return@runCatching null
 
             val options = BitmapFactory.Options().apply {
                 inSampleSize = sampleSizeForCap(bounds.outWidth, bounds.outHeight, PIXEL_CAP)
@@ -95,8 +96,8 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
 
     private fun decodeLumaGrid(uriString: String): FloatArray? {
         val uri = Uri.parse(uriString)
-        val bounds = decodeBounds(uri) ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val bounds = decodeBounds(uri)?.takeIf { it.outWidth > 0 && it.outHeight > 0 } ?: return null
+        val orientation = readOrientation(uri) ?: return null
 
         val options = BitmapFactory.Options().apply {
             inSampleSize = sampleSizeForMinSide(minOf(bounds.outWidth, bounds.outHeight), DECODE_TARGET)
@@ -111,7 +112,7 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
         val grid = lumaOf(scaled, side)
         scaled.recycle()
 
-        return orient(grid, side, readOrientation(uri))
+        return orient(grid, side, orientation)
     }
 
     private fun decodeHistogram(uriString: String): IntArray? {
@@ -151,12 +152,18 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
         return options
     }
 
-    private fun readOrientation(uri: Uri): Int =
-        runCatching {
-            context.contentResolver.openInputStream(uri)?.use {
-                ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-            }
-        }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+    /** Null when the file cannot be opened. A missing or unparsable EXIF block reads as normal. */
+    private fun readOrientation(uri: Uri): Int? = try {
+        context.contentResolver.openInputStream(uri)?.use {
+            ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        }
+    } catch (e: IOException) {
+        SievaLog.w("orientation unreadable for $uri", e)
+        null
+    } catch (e: SecurityException) {
+        SievaLog.w("orientation unreadable for $uri", e)
+        null
+    }
 
     private fun lumaOf(bitmap: Bitmap, side: Int): FloatArray {
         val pixels = IntArray(side * side)
