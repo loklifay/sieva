@@ -33,13 +33,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,7 +56,9 @@ import androidx.compose.ui.graphics.isSupported
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -77,16 +84,18 @@ import dev.loklifay.sieva.R
 import dev.loklifay.sieva.engine.model.DuplicateGroup
 import dev.loklifay.sieva.engine.model.DuplicateImage
 import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.scan.GalleryAccessCheck
 import dev.loklifay.sieva.scan.ScanController
 import dev.loklifay.sieva.scan.ScanState
+import dev.loklifay.sieva.ui.components.DropInaccessibleOnResume
 import dev.loklifay.sieva.ui.components.MatchBadge
 import dev.loklifay.sieva.ui.components.galleryImageRequestBuilder
 import dev.loklifay.sieva.ui.components.rememberGalleryImageRequest
 import dev.loklifay.sieva.ui.components.mirroredInRtl
 import dev.loklifay.sieva.ui.theme.LightSystemBarIcons
 import dev.loklifay.sieva.ui.theme.Radius
+import dev.loklifay.sieva.ui.theme.RinvaDark
 import dev.loklifay.sieva.ui.theme.Spacing
-import dev.loklifay.sieva.ui.theme.sieva
 import dev.loklifay.sieva.util.SievaLog
 import dev.loklifay.sieva.util.formatBytes
 import kotlinx.coroutines.CancellationException
@@ -98,10 +107,16 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @HiltViewModel
-class ViewerViewModel @Inject constructor(private val controller: ScanController) : ViewModel() {
+class ViewerViewModel @Inject constructor(
+    private val controller: ScanController,
+    private val accessCheck: GalleryAccessCheck,
+) : ViewModel() {
     val state = controller.state
     val selected = controller.selected
+    internal val alignments = AlignmentCache()
     fun toggle(imageId: Long) = controller.toggle(imageId)
+
+    suspend fun dropInaccessible(): List<GalleryImage> = accessCheck.dropInaccessible()
 }
 
 @Composable
@@ -115,6 +130,7 @@ fun ViewerScreen(
     val selected by viewModel.selected.collectAsStateWithLifecycle()
     val group = (state as? ScanState.Done)?.groups?.firstOrNull { it.id == groupId }
     val currentOnBack by rememberUpdatedState(onBack)
+    DropInaccessibleOnResume(viewModel::dropInaccessible)
 
     LightSystemBarIcons()
     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -134,7 +150,33 @@ fun ViewerScreen(
         var difference by remember { mutableStateOf(false) }
         var zoomed by remember { mutableStateOf(false) }
 
-        val index = pagerState.currentPage % realCount
+        // The settled photo by id: when the group shrinks under the viewer, the pager is moved back onto it.
+        var currentId by rememberSaveable { mutableLongStateOf(group.images[initialIndex].image.id) }
+        var currentIndex by rememberSaveable { mutableIntStateOf(initialIndex) }
+        val ids = remember(group.images) { group.images.map { it.image.id } }
+        var syncedIds by remember { mutableStateOf(ids) }
+        val latestIds by rememberUpdatedState(ids)
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.settledPage }.collect { page ->
+                if (syncedIds != latestIds) return@collect
+                currentIndex = page % latestIds.size
+                currentId = latestIds[currentIndex]
+            }
+        }
+        LaunchedEffect(ids) {
+            val target = remapIndex(currentId, currentIndex, ids)
+            val page = remapPage(pagerState.currentPage, target, ids.size)
+            if (page != pagerState.currentPage) pagerState.scrollToPage(page)
+            currentIndex = target
+            currentId = ids[target]
+            syncedIds = ids
+        }
+
+        val index = if (syncedIds == ids) {
+            pagerState.currentPage % realCount
+        } else {
+            remapIndex(currentId, currentIndex, ids)
+        }
         val current = group.images[index]
         val best = group.best
         // Counterpart for the diff: the best copy, or the other copy of a two-copy group when viewing the best.
@@ -161,6 +203,7 @@ fun ViewerScreen(
                 DifferenceLayer(
                     current = current.image,
                     counterpart = diffTarget.image,
+                    alignments = viewModel.alignments,
                     isCurrent = isCurrent,
                     onZoomChange = { zoomed = it },
                     modifier = Modifier.fillMaxSize(),
@@ -216,9 +259,12 @@ fun ViewerScreen(
 
 /** Zoom and pan of one page. The same object is read by the gesture detectors, so they never go stale. */
 @Stable
-private class ZoomPan {
+internal class ZoomPan {
     var scale by mutableFloatStateOf(1f)
     var offset by mutableStateOf(Offset.Zero)
+
+    /** Changes only when crossing 1x, so composition reading it is not invalidated on every pinch frame. */
+    val isZoomed by derivedStateOf { scale > 1f }
 
     fun transform(pan: Offset, zoom: Float, viewport: IntSize) {
         scale = (scale * zoom).coerceIn(1f, MAX_SCALE)
@@ -226,7 +272,7 @@ private class ZoomPan {
     }
 
     fun toggle() {
-        if (scale > 1f) {
+        if (isZoomed) {
             scale = 1f
             offset = Offset.Zero
         } else {
@@ -234,6 +280,13 @@ private class ZoomPan {
         }
     }
 }
+
+/** The position of [id] in [ids], or [previousIndex] clamped to the new size when the photo is gone. */
+internal fun remapIndex(id: Long, previousIndex: Int, ids: List<Long>): Int =
+    ids.indexOf(id).takeIf { it >= 0 } ?: previousIndex.coerceIn(0, ids.lastIndex)
+
+/** The page of [page]'s cycle of [count] that shows [index]. */
+internal fun remapPage(page: Int, index: Int, count: Int): Int = page - page % count + index
 
 /** Keeps a view scaled about its centre from leaving the viewport: at most (scale - 1) * size / 2 each way. */
 internal fun clampPan(offset: Offset, scale: Float, width: Float, height: Float): Offset {
@@ -243,14 +296,28 @@ internal fun clampPan(offset: Offset, scale: Float, width: Float, height: Float)
     return Offset(offset.x.coerceIn(-maxX, maxX), offset.y.coerceIn(-maxY, maxY))
 }
 
+/** The label of the accessibility action that does what a double tap does. */
+@Composable
+internal fun zoomActionLabel(zoom: ZoomPan): String {
+    return stringResource(if (zoom.isZoomed) R.string.viewer_fit else R.string.viewer_zoom_in)
+}
+
 /**
- * Double-tap toggles the zoom. Pinch/pan is captured only once zoomed (or always, with [captureAtRest]),
- * so at 1x a one-finger drag is left for the pager.
+ * Double-tap, or the [actionLabel] accessibility action, toggles the zoom. Pinch/pan is captured only once
+ * zoomed (or always, with [captureAtRest]), so at 1x a one-finger drag is left for the pager.
  */
-private fun Modifier.zoomGestures(zoom: ZoomPan, captureAtRest: Boolean): Modifier = this
+internal fun Modifier.zoomGestures(zoom: ZoomPan, captureAtRest: Boolean, actionLabel: String): Modifier = this
+    .semantics {
+        customActions = listOf(
+            CustomAccessibilityAction(actionLabel) {
+                zoom.toggle()
+                true
+            },
+        )
+    }
     .pointerInput(zoom) { detectTapGestures(onDoubleTap = { zoom.toggle() }) }
     .then(
-        if (captureAtRest || zoom.scale > 1f) {
+        if (captureAtRest || zoom.isZoomed) {
             Modifier.pointerInput(zoom) {
                 detectTransformGestures { _, pan, scaleChange, _ -> zoom.transform(pan, scaleChange, size) }
             }
@@ -269,7 +336,7 @@ private fun Modifier.zoomGestures(zoom: ZoomPan, captureAtRest: Boolean): Modifi
 @Composable
 private fun ReportZoom(zoom: ZoomPan, isCurrent: Boolean, onZoomChange: (Boolean) -> Unit) {
     val currentOnZoomChange by rememberUpdatedState(onZoomChange)
-    val zoomed = zoom.scale > 1f
+    val zoomed = zoom.isZoomed
     LaunchedEffect(zoomed, isCurrent) { if (isCurrent) currentOnZoomChange(zoomed) }
 }
 
@@ -286,7 +353,7 @@ private fun ZoomablePage(
         model = rememberGalleryImageRequest(image),
         contentDescription = image.displayName,
         contentScale = ContentScale.Fit,
-        modifier = modifier.zoomGestures(zoom, captureAtRest = false),
+        modifier = modifier.zoomGestures(zoom, captureAtRest = false, actionLabel = zoomActionLabel(zoom)),
     )
 }
 
@@ -306,6 +373,7 @@ private sealed interface DiffState {
 private fun DifferenceLayer(
     current: GalleryImage,
     counterpart: GalleryImage,
+    alignments: AlignmentCache,
     isCurrent: Boolean,
     onZoomChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -320,7 +388,7 @@ private fun DifferenceLayer(
         val base = loadBitmap(loader, context, current)
         val overlay = loadBitmap(loader, context, counterpart)
         state = if (base != null && overlay != null) {
-            val align = withContext(Dispatchers.Default) {
+            val align = alignments[current, counterpart] ?: withContext(Dispatchers.Default) {
                 try {
                     alignmentOffset(base, overlay)
                 } catch (e: CancellationException) {
@@ -328,9 +396,9 @@ private fun DifferenceLayer(
                 } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
                     // Alignment is optional: the unaligned diff is still valid.
                     SievaLog.w("Diff alignment failed, drawing unaligned", e)
-                    Offset.Zero
+                    null
                 }
-            }
+            }?.also { alignments[current, counterpart] = it } ?: Offset.Zero
             DiffState.Ready(DiffBitmaps(base.asImageBitmap(), overlay.asImageBitmap(), align))
         } else {
             DiffState.Failed
@@ -352,7 +420,7 @@ private fun DifferenceLayer(
         }
         is DiffState.Ready -> {
             val bitmaps = loaded.bitmaps
-            Canvas(modifier.zoomGestures(zoom, captureAtRest = true)) {
+            Canvas(modifier.zoomGestures(zoom, captureAtRest = true, actionLabel = zoomActionLabel(zoom))) {
                 val (dstOffset, dstSize) = fitInto(bitmaps.base.width, bitmaps.base.height, size.width, size.height)
                 val shifted = IntOffset(
                     dstOffset.x + (bitmaps.align.x * dstSize.width).roundToInt(),
@@ -517,7 +585,7 @@ private fun BottomPanel(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(Radius.xl))
-                .background(if (isSelected) Color(0xFFDC2626) else Color.White.copy(alpha = 0.12f))
+                .background(if (isSelected) RinvaDark.dangerHover else Color.White.copy(alpha = 0.12f))
                 .clickable(onClick = onToggleDelete)
                 .padding(Spacing.md),
             horizontalArrangement = Arrangement.Center,
@@ -540,6 +608,7 @@ private fun BottomPanel(
                 },
                 color = Color.White,
                 style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -561,7 +630,7 @@ private fun ImageMeta(image: GalleryImage) {
                 Icon(
                     painterResource(LucideR.drawable.lucide_ic_star),
                     contentDescription = stringResource(R.string.viewer_favorite),
-                    tint = MaterialTheme.sieva.warning,
+                    tint = RinvaDark.warning,
                     modifier = Modifier.size(14.dp),
                 )
                 Spacer(Modifier.size(Spacing.xs))
@@ -607,8 +676,8 @@ private fun FilmstripThumb(
 ) {
     // Semantic colour first. The current thumb gets the ring and larger size only when nothing stronger applies.
     val ring = when {
-        isSelected -> Color(0xFFDC2626)
-        item.isBest -> Color(0xFF22C55E)
+        isSelected -> RinvaDark.danger
+        item.isBest -> RinvaDark.success
         isCurrent -> Color.White
         else -> Color.White.copy(alpha = 0.25f)
     }

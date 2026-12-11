@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntOffset
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import kotlin.math.abs
 
 class ViewerMathTest {
     private val grid = 20
@@ -32,5 +33,27 @@ class ViewerMathTest {
     fun `pan is clamped to the scaled overflow`() {
         assertEquals(Offset(100f, -50f), clampPan(Offset(500f, -500f), 2f, 200f, 100f))
         assertEquals(Offset.Zero, clampPan(Offset(10f, 10f), 1f, 200f, 100f))
+    }
+
+    @Test
+    fun `a photo keeps its identity when an earlier one is removed`() {
+        assertEquals(1, remapIndex(id = 30, previousIndex = 2, ids = listOf(10L, 30L, 40L)))
+    }
+
+    @Test
+    fun `a removed photo is replaced by the one that slid into its position`() {
+        assertEquals(1, remapIndex(id = 20, previousIndex = 1, ids = listOf(10L, 30L, 40L)))
+    }
+
+    @Test
+    fun `a removed last photo falls back to the new last position`() {
+        assertEquals(1, remapIndex(id = 30, previousIndex = 2, ids = listOf(10L, 20L)))
+    }
+
+    @Test
+    fun `a remapped page stays in the current cycle and shows the target`() {
+        val page = remapPage(page = 50_002, index = 1, count = 3)
+        assertEquals(1, page % 3)
+        assertEquals(true, abs(page - 50_002) < 3)
     }
 }

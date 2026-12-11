@@ -197,11 +197,12 @@
     <string name="viewer_difference_hint">Dark areas are identical; bright areas differ.</string>
     <string name="viewer_difference_failed">Could not load the photos to compare.</string>
     <string name="viewer_fit">Fit</string>
+    <string name="viewer_zoom_in">Zoom in</string>
     <string name="viewer_vs_best">vs. best</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">Best in group</string>
     <string name="viewer_mark_delete">Mark for deletion</string>
-    <string name="viewer_delete_best">Delete the best copy</string>
+    <string name="viewer_delete_best">Mark the best copy for deletion</string>
     <string name="viewer_unmark">Keep this copy</string>
     <string name="viewer_favorite">In favourites</string>
 

@@ -224,11 +224,12 @@
     <string name="viewer_difference_hint">Тёмное — совпадает, светлое — отличается.</string>
     <string name="viewer_difference_failed">Не удалось загрузить фото для сравнения.</string>
     <string name="viewer_fit">Вписать</string>
+    <string name="viewer_zoom_in">Увеличить</string>
     <string name="viewer_vs_best">относительно лучшей</string>
     <string name="viewer_resolution">%1$d × %2$d</string>
     <string name="viewer_this_is_best">Лучшая в группе</string>
     <string name="viewer_mark_delete">Пометить на удаление</string>
-    <string name="viewer_delete_best">Удалить лучшую копию</string>
+    <string name="viewer_delete_best">Пометить лучшую копию на удаление</string>
     <string name="viewer_unmark">Оставить эту копию</string>
     <string name="viewer_favorite">В избранном</string>
 
