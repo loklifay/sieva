@@ -42,8 +42,8 @@ import dev.loklifay.sieva.ui.components.WheelPicker
 import dev.loklifay.sieva.ui.theme.Radius
 import dev.loklifay.sieva.ui.theme.sieva
 
-/** The units the size wheel offers. Binary: 1 KB is 1024 bytes. */
-internal enum class SizeUnit(val bytes: Long) { KB(1_024L), MB(1_024L * 1_024L) }
+/** The units the size wheel offers. Decimal, as the file sizes elsewhere in the app: 1 KB is 1000 bytes. */
+internal enum class SizeUnit(val bytes: Long) { KB(1_000L), MB(1_000_000L) }
 
 /** A size as the two wheels show it. */
 internal data class WheelSize(val number: Long, val unit: SizeUnit) {

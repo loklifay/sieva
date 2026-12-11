@@ -116,7 +116,7 @@ data class ScanSettings(
         const val MIN_THRESHOLD = 50
         const val MAX_THRESHOLD = 100
         const val DEFAULT_THRESHOLD = 90
-        const val DEFAULT_MIN_FILE_SIZE_BYTES = 1_024L
+        const val DEFAULT_MIN_FILE_SIZE_BYTES = 1_000L
     }
 }
 

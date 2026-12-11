@@ -47,6 +47,6 @@ class MinSizeCommitTest {
         rule.onNode(hasSetTextAction()).performTextInput("300")
         rule.onNodeWithText("scan").performClick()
         rule.waitForIdle()
-        assertEquals(300L * 1_024, startedWith)
+        assertEquals(300_000L, startedWith)
     }
 }

@@ -1,0 +1,63 @@
+package dev.loklifay.sieva.data.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import app.cash.turbine.test
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import java.io.IOException
+
+class SettingsRepositoryTest {
+
+    /** Fails the next [failures] reads with an [IOException]. */
+    private class FlakyStore : DataStore<Preferences> {
+        var failures = 0
+        private val state = MutableStateFlow(emptyPreferences())
+
+        override val data: Flow<Preferences> = flow {
+            if (failures > 0) {
+                failures--
+                throw IOException("read failed")
+            }
+            emitAll(state)
+        }
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+            transform(state.value).also { state.value = it }
+    }
+
+    @Test
+    fun `a failed read of the cache setting is retried, never replaced by the default`() = runTest {
+        val store = FlakyStore()
+        val repository = SettingsRepository(store)
+        repository.saveCacheEnabled(false)
+        store.failures = 3
+
+        repository.cacheEnabled.test {
+            assertEquals(false, awaitItem())
+            assertEquals(0, store.failures)
+        }
+    }
+
+    @Test
+    fun `the cache setting keeps following writes after a failed read`() = runTest {
+        val store = FlakyStore()
+        val repository = SettingsRepository(store)
+        repository.saveCacheEnabled(false)
+        store.failures = 1
+
+        repository.cacheEnabled.test {
+            assertEquals(false, awaitItem())
+            repository.saveCacheEnabled(true)
+            assertEquals(true, awaitItem())
+            repository.saveCacheEnabled(false)
+            assertEquals(false, awaitItem())
+        }
+    }
+}

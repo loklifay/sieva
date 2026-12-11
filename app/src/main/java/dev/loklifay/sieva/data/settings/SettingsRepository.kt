@@ -1,6 +1,7 @@
 package dev.loklifay.sieva.data.settings
 
 import android.content.Context
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
@@ -17,9 +18,11 @@ import dev.loklifay.sieva.engine.model.AlbumSelection
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.ScanSettings
 import dev.loklifay.sieva.util.SievaLog
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import java.io.IOException
 import kotlin.enums.enumEntries
 
@@ -29,14 +32,20 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
         SievaLog.e("Settings file is corrupt, starting from defaults", error)
         emptyPreferences()
     },
+    produceMigrations = { listOf(SettingsRepository.DecimalMinSizeMigration) },
 )
 
 /** The last scan settings, remembered between runs. Small and device-local. */
-class SettingsRepository(private val context: Context) {
+class SettingsRepository internal constructor(private val dataStore: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.dataStore)
+
     private object Keys {
         val METHOD = stringPreferencesKey("scan_method")
         val THRESHOLD = intPreferencesKey("similarity_threshold")
         val MIN_SIZE_BYTES = longPreferencesKey("min_file_size_bytes")
+
+        /** Set once [MIN_SIZE_BYTES] holds decimal units. */
+        val MIN_SIZE_DECIMAL = booleanPreferencesKey("min_file_size_decimal")
 
         /** Preset name from before sizes were free-form. Read as a fallback, removed on save. */
         val LEGACY_MIN_SIZE = stringPreferencesKey("min_file_size")
@@ -48,7 +57,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     /** The stored preferences. A read failure yields defaults. */
-    private val data: Flow<Preferences> = context.dataStore.data.catch { error ->
+    private val data: Flow<Preferences> = dataStore.data.catch { error ->
         if (error !is IOException) throw error
         SievaLog.e("Settings could not be read, using defaults", error)
         emit(emptyPreferences())
@@ -56,7 +65,7 @@ class SettingsRepository(private val context: Context) {
 
     private suspend fun write(transform: (MutablePreferences) -> Unit) {
         try {
-            context.dataStore.edit(transform)
+            dataStore.edit(transform)
         } catch (error: IOException) {
             SievaLog.e("Settings could not be saved", error)
         }
@@ -70,8 +79,16 @@ class SettingsRepository(private val context: Context) {
         write { prefs -> prefs[Keys.THEME_MODE] = mode.name }
     }
 
-    /** Whether hashes are cached between scans. Off means nothing is written to disk. */
-    val cacheEnabled: Flow<Boolean> = data.map { prefs -> prefs[Keys.CACHE_ENABLED] ?: true }
+    /** Whether hashes are cached between scans. Off means nothing is written to disk. A failed read is retried. */
+    val cacheEnabled: Flow<Boolean> = dataStore.data
+        .map { prefs -> prefs[Keys.CACHE_ENABLED] ?: true }
+        // No fallback to the default: an unread setting must not turn the cache on.
+        .retryWhen { error, attempt ->
+            if (error !is IOException) return@retryWhen false
+            SievaLog.e("Cache setting could not be read, retrying", error)
+            delay(minOf(RETRY_BASE_MS shl attempt.coerceAtMost(RETRY_MAX_SHIFT).toInt(), RETRY_MAX_MS))
+            true
+        }
 
     suspend fun saveCacheEnabled(enabled: Boolean) {
         write { prefs -> prefs[Keys.CACHE_ENABLED] = enabled }
@@ -104,10 +121,25 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.METHOD] = settings.method.name
             prefs[Keys.THRESHOLD] = settings.similarityThreshold
             prefs[Keys.MIN_SIZE_BYTES] = settings.minFileSizeBytes
+            prefs[Keys.MIN_SIZE_DECIMAL] = true
             prefs.remove(Keys.LEGACY_MIN_SIZE)
             prefs[Keys.ALBUM_MODE] = settings.albums.mode.name
             prefs[Keys.ALBUM_BUCKETS] = settings.albums.buckets
         }
+    }
+
+    /** Moves [Keys.MIN_SIZE_BYTES] from binary to decimal units, once. */
+    internal object DecimalMinSizeMigration : DataMigration<Preferences> {
+        override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+            currentData[Keys.MIN_SIZE_DECIMAL] != true
+
+        override suspend fun migrate(currentData: Preferences): Preferences =
+            currentData.toMutablePreferences().apply {
+                this[Keys.MIN_SIZE_BYTES]?.let { this[Keys.MIN_SIZE_BYTES] = decimalMinSizeBytes(it) }
+                this[Keys.MIN_SIZE_DECIMAL] = true
+            }
+
+        override suspend fun cleanUp() = Unit
     }
 }
 
@@ -115,20 +147,34 @@ class SettingsRepository(private val context: Context) {
 internal inline fun <reified E : Enum<E>> enumOrDefault(name: String?, default: E): E =
     enumEntries<E>().firstOrNull { it.name == name } ?: default
 
-/** The byte size of a legacy preset name, or null for an unknown name. */
-@Suppress("MagicNumber") // The old preset table, verbatim.
+/** The byte size of a legacy preset name in decimal units, or null for an unknown name. */
+@Suppress("MagicNumber") // The old preset table, in decimal units.
 internal fun legacyMinSizeBytes(name: String): Long? = when (name) {
     "ANY" -> 0L
-    "KB1" -> 1L * KIB
-    "KB10" -> 10L * KIB
-    "KB50" -> 50L * KIB
-    "KB100" -> 100L * KIB
-    "KB500" -> 500L * KIB
-    "MB1" -> 1L * MIB
-    "MB2" -> 2L * MIB
-    "MB5" -> 5L * MIB
+    "KB1" -> 1L * KB
+    "KB10" -> 10L * KB
+    "KB50" -> 50L * KB
+    "KB100" -> 100L * KB
+    "KB500" -> 500L * KB
+    "MB1" -> 1L * MB
+    "MB2" -> 2L * MB
+    "MB5" -> 5L * MB
     else -> null
 }
 
+/** Rewrites a minimum size stored in binary units so it reads the same in decimal ones: 1 MiB becomes 1 MB. */
+internal fun decimalMinSizeBytes(binaryBytes: Long): Long = when {
+    binaryBytes > 0 && binaryBytes % MIB == 0L -> binaryBytes / MIB * MB
+    binaryBytes > 0 && binaryBytes % KIB == 0L -> binaryBytes / KIB * KB
+    // The picker never wrote such a value, so there is no unit to keep and the bytes stay.
+    else -> binaryBytes
+}
+
+private const val RETRY_BASE_MS = 500L
+private const val RETRY_MAX_MS = 30_000L
+private const val RETRY_MAX_SHIFT = 6L
+
+private const val KB = 1_000L
+private const val MB = KB * KB
 private const val KIB = 1_024L
 private const val MIB = KIB * KIB

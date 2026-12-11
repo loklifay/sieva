@@ -9,10 +9,17 @@ class MinSizePickerTest {
 
     @Test
     fun `whole megabytes show as megabytes, the rest as kilobytes`() {
-        assertEquals(WheelSize(1, SizeUnit.KB), wheelSizeOf(1_024, SizeUnit.MB))
-        assertEquals(WheelSize(300, SizeUnit.KB), wheelSizeOf(300L * 1_024, SizeUnit.KB))
-        assertEquals(WheelSize(5, SizeUnit.MB), wheelSizeOf(5L * 1_024 * 1_024, SizeUnit.KB))
-        assertEquals(WheelSize(1, SizeUnit.MB), wheelSizeOf(1_024L * 1_024, SizeUnit.KB))
+        assertEquals(WheelSize(1, SizeUnit.KB), wheelSizeOf(1_000, SizeUnit.MB))
+        assertEquals(WheelSize(300, SizeUnit.KB), wheelSizeOf(300_000, SizeUnit.KB))
+        assertEquals(WheelSize(5, SizeUnit.MB), wheelSizeOf(5_000_000, SizeUnit.KB))
+        assertEquals(WheelSize(1, SizeUnit.MB), wheelSizeOf(1_000_000, SizeUnit.KB))
+        assertEquals(WheelSize(1_500, SizeUnit.KB), wheelSizeOf(1_500_000, SizeUnit.MB))
+    }
+
+    @Test
+    fun `units are decimal, as the file sizes the app shows`() {
+        assertEquals(1_000L, SizeUnit.KB.bytes)
+        assertEquals(1_000_000L, SizeUnit.MB.bytes)
     }
 
     @Test
