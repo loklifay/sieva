@@ -174,7 +174,6 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.lucide.icons)
     debugImplementation(libs.compose.ui.tooling)
-    implementation(libs.compose.ui.tooling.preview)
 
     implementation(libs.activity.compose)
     implementation(libs.navigation.compose)
