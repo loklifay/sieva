@@ -165,6 +165,50 @@ class DuplicateExclusionsTest {
     }
 
     @Test
+    fun `a photo renumbered twice across a reload keeps its rules`(@TempDir dir: File) {
+        DuplicateExclusions(dir).apply {
+            denyPair(photo(1), photo(2))
+            hideGroup(photos(2, 3))
+            reconcile(gallery(photo(1), photo(2).copy(id = 102), photo(3)))
+            persist()
+        }
+
+        val reloaded = DuplicateExclusions(dir)
+        reloaded.reconcile(gallery(photo(1), photo(2).copy(id = 202), photo(3)))
+
+        assertTrue(reloaded.isPairDenied(1, 202))
+        assertTrue(reloaded.isGroupHidden(listOf(202L, 3L)))
+    }
+
+    @Test
+    fun `a moved rule does not stick to another photo that takes its new id`(@TempDir dir: File) {
+        val exclusions = DuplicateExclusions(dir).apply {
+            denyPair(photo(1), photo(2))
+            hideGroup(photos(2, 3))
+            reconcile(gallery(photo(1), photo(2).copy(id = 102), photo(3)))
+        }
+
+        exclusions.reconcile(gallery(photo(1), photo(3), photo(102)))
+
+        assertFalse(exclusions.isPairDenied(1, 102))
+        assertFalse(exclusions.isGroupHidden(listOf(102L, 3L)))
+    }
+
+    @Test
+    fun `denied pairs are reported from the file and not for a hidden group alone`(@TempDir dir: File) {
+        val exclusions = DuplicateExclusions(dir)
+        assertFalse(exclusions.hasDeniedPairs)
+        exclusions.hideGroup(photos(1, 2))
+        assertFalse(exclusions.hasDeniedPairs)
+        assertTrue(exclusions.hasRules)
+        exclusions.denyPair(photo(1), photo(3))
+        exclusions.persist()
+
+        assertTrue(DuplicateExclusions(dir).hasDeniedPairs)
+        assertTrue(ExclusionStores(dir).hasDeniedPairs)
+    }
+
+    @Test
     fun `reconciling twice changes nothing more`(@TempDir dir: File) {
         val exclusions = DuplicateExclusions(dir).apply {
             denyPair(photo(1), photo(2))

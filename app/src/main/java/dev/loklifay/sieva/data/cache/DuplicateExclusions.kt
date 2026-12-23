@@ -66,6 +66,15 @@ class DuplicateExclusions internal constructor(
     // Guarded by lock. True while the file exists but could neither be read nor set aside.
     private var writeBlocked = false
 
+    /** Reflects only what [ensureLoaded] has read. */
+    val hasRules: Boolean get() = deniedPairs.isNotEmpty() || hiddenGroups.isNotEmpty()
+
+    override val hasDeniedPairs: Boolean
+        get() {
+            ensureLoaded()
+            return deniedPairs.isNotEmpty()
+        }
+
     override fun isPairDenied(a: Long, b: Long): Boolean {
         if (a == b) return false
         ensureLoaded()
@@ -113,6 +122,8 @@ class DuplicateExclusions internal constructor(
             if (moves.isNotEmpty()) {
                 movePairs(moves)
                 moveHiddenGroups(moves)
+                // A moved rule needs its fingerprint under the new id for the next renumbering.
+                moves.values.filterNotNull().forEach { id -> current[id]?.let { fingerprints[id] = it } }
             }
             fingerprints.keys.retainAll(referencedIds())
         }

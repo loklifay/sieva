@@ -33,6 +33,8 @@ class ExclusionStores(private val byKind: Map<MediaKind, DuplicateExclusions>) :
         ),
     )
 
+    override val hasDeniedPairs: Boolean get() = byKind.values.any { it.hasDeniedPairs }
+
     // Media ids are unique across kinds.
     override fun isPairDenied(a: Long, b: Long): Boolean = byKind.values.any { it.isPairDenied(a, b) }
 
