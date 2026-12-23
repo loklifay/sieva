@@ -14,6 +14,8 @@ import dev.loklifay.sieva.engine.model.GalleryAlbum
 import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.MediaKind
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, CurrentFiles {
@@ -51,9 +53,9 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
             val durationColumn = cursor.getColumnIndex(DURATION)
             val favoriteColumn = cursor.getColumnIndex(FAVORITE)
 
-            while (cursor.moveToNext()) {
+            cursor.forEachRow {
                 val size = cursor.getLong(sizeColumn)
-                if (size <= 0) continue
+                if (size <= 0) return@forEachRow
                 val id = cursor.getLong(idColumn)
                 val folder = folderOf(cursor.getString(folderColumn))
                 val (width, height) = displayedSize(
@@ -92,16 +94,16 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
     }
 
     // MediaStore does not support GROUP BY. Rows arrive newest first, so the first id per bucket is the cover.
-    private fun tallyAlbums(kind: MediaKind, tallies: MutableMap<String, AlbumTally>) {
+    private suspend fun tallyAlbums(kind: MediaKind, tallies: MutableMap<String, AlbumTally>) {
         val collection = collectionOf(kind)
         val bucketSource = if (hasBucket(kind)) BUCKET else folderColumn()
         val order = "${MediaColumns.DATE_MODIFIED} DESC"
         query(collection, arrayOf(MediaColumns._ID, bucketSource), order = order).use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaColumns._ID)
             val sourceColumn = cursor.getColumnIndexOrThrow(bucketSource)
-            while (cursor.moveToNext()) {
+            cursor.forEachRow {
                 val source = cursor.getString(sourceColumn)
-                val bucket = (if (hasBucket(kind)) source else bucketOf(folderOf(source))) ?: continue
+                val bucket = (if (hasBucket(kind)) source else bucketOf(folderOf(source))) ?: return@forEachRow
                 val tally = tallies.getOrPut(bucket) {
                     val uri = ContentUris.withAppendedId(collection, cursor.getLong(idColumn)).toString()
                     AlbumTally(uri.takeIf { kind == MediaKind.PHOTO })
@@ -137,7 +139,7 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
         val ids = HashSet<Long>()
         queryEverything(kind, arrayOf(MediaColumns._ID)) { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaColumns._ID)
-            while (cursor.moveToNext()) ids.add(cursor.getLong(idColumn))
+            cursor.forEachRow { ids.add(cursor.getLong(idColumn)) }
         }
         ids
     }
@@ -145,7 +147,7 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
     override suspend fun existingItems(kind: MediaKind): Map<Long, MediaFingerprint?> = withContext(Dispatchers.IO) {
         val items = HashMap<Long, MediaFingerprint?>()
         queryEverything(kind, FINGERPRINT_COLUMNS) { cursor ->
-            while (cursor.moveToNext()) {
+            cursor.forEachRow {
                 val (id, fingerprint) = cursor.fingerprint()
                 items[id] = fingerprint
             }
@@ -163,7 +165,7 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
         )
     }
 
-    private fun queryByIds(
+    private suspend fun queryByIds(
         kind: MediaKind,
         ids: Collection<Long>,
         projection: Array<String>,
@@ -174,13 +176,13 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
             val among = "${MediaColumns._ID} IN (${batch.joinToString(",") { "?" }})"
             val selection = listOfNotNull(condition, among).joinToString(" AND ")
             query(collectionOf(kind), projection, selection, batch.map { it.toString() }.toTypedArray()).use { cursor ->
-                while (cursor.moveToNext()) read(cursor)
+                cursor.forEachRow { read(cursor) }
             }
         }
     }
 
     /** Includes trashed and pending files on Android 11+. */
-    private fun queryEverything(kind: MediaKind, projection: Array<String>, read: (Cursor) -> Unit) {
+    private suspend fun queryEverything(kind: MediaKind, projection: Array<String>, read: suspend (Cursor) -> Unit) {
         val collection = collectionOf(kind)
         val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             context.contentResolver.query(collection, projection, includeTrashedAndPending(), null)
@@ -188,7 +190,7 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
         } else {
             query(collection, projection)
         }
-        cursor.use(read)
+        cursor.use { read(it) }
     }
 
     // A null cursor means the provider is unavailable. An empty list would make callers prune user state.
@@ -230,6 +232,18 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
             MediaColumns.DATE_MODIFIED,
             MediaColumns.DISPLAY_NAME,
         )
+    }
+}
+
+private const val ROWS_PER_CANCELLATION_CHECK = 64
+
+/** Throws once the coroutine is cancelled. */
+private suspend inline fun Cursor.forEachRow(read: () -> Unit) {
+    val coroutineContext = currentCoroutineContext()
+    var row = 0
+    while (moveToNext()) {
+        if (row++ % ROWS_PER_CANCELLATION_CHECK == 0) coroutineContext.ensureActive()
+        read()
     }
 }
 

@@ -9,9 +9,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.provider.MediaStore
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -64,7 +67,55 @@ class MediaStoreGalleryIdsTest {
         assertEquals(MediaStore.MATCH_INCLUDE, arguments.getInt(MediaStore.QUERY_ARG_MATCH_PENDING))
     }
 
-    class RecordingProvider : ContentProvider() {
+    @Test
+    @Config(sdk = [30])
+    fun `a cancelled listing stops within a few dozen rows`() = runTest {
+        Robolectric.setupContentProvider(EndlessProvider::class.java, MediaStore.AUTHORITY)
+        val source = MediaStoreSource(RuntimeEnvironment.getApplication())
+        val listings = listOf<suspend () -> Unit>(
+            { source.items(MediaKind.PHOTO, 0) },
+            { source.albums(setOf(MediaKind.PHOTO)) },
+            { source.existingIds(MediaKind.PHOTO) },
+            { source.fingerprints(MediaKind.PHOTO, listOf(1L)) },
+        )
+        for (listing in listings) {
+            var lastRow = 0
+            val job = launch(start = CoroutineStart.LAZY) { listing() }
+            onRow = { row ->
+                lastRow = row
+                if (row == CANCELLED_AT) job.cancel()
+            }
+            job.join()
+            assertTrue("read up to row $lastRow", lastRow in CANCELLED_AT..CANCELLED_AT + 64)
+        }
+    }
+
+    class EndlessProvider : RecordingProvider() {
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            queryArgs: Bundle?,
+            cancellationSignal: CancellationSignal?,
+        ): Cursor {
+            val columns = projection?.let { arrayOf(*it) } ?: arrayOf(MediaStore.Images.Media._ID)
+            return object : MatrixCursor(columns) {
+                override fun onMove(oldPosition: Int, newPosition: Int): Boolean {
+                    onRow(newPosition)
+                    return super.onMove(oldPosition, newPosition)
+                }
+            }.apply { repeat(ROWS) { addRow(columns.map { 1L }) } }
+        }
+    }
+
+    private companion object {
+        const val ROWS = 1_000
+        const val CANCELLED_AT = 100
+
+        @Volatile
+        var onRow: (Int) -> Unit = {}
+    }
+
+    open class RecordingProvider : ContentProvider() {
         var queryArgs: Bundle? = null
 
         override fun onCreate(): Boolean = true
