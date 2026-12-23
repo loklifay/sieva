@@ -83,12 +83,22 @@
     <string name="albums_clear">ری سیٹ</string>
 
     <string name="permission_title">آپ کی تصاویر تک Sieva کو رسائی چاہیے</string>
+    <string name="permission_title_videos">آپ کی ویڈیوز تک Sieva کو رسائی چاہیے</string>
+    <string name="permission_title_audio">آپ کی آڈیو فائلوں تک Sieva کو رسائی چاہیے</string>
+    <string name="permission_title_files">آپ کی میڈیا فائلوں تک Sieva کو رسائی چاہیے</string>
     <string name="permission_body">ڈپلیکیٹ تلاش کرنے کے لیے Sieva آپ کی گیلری کی تصاویر پڑھتی ہے۔ یہ کبھی کچھ اپ لوڈ نہیں کرتی — ساری اسکیننگ آپ کے آلے پر ہوتی ہے۔</string>
+    <string name="permission_body_files">ڈپلیکیٹ تلاش کرنے کے لیے Sieva آپ کی میڈیا فائلیں پڑھتی ہے۔ یہ کبھی کچھ اپ لوڈ نہیں کرتی — ساری اسکیننگ آپ کے آلے پر ہوتی ہے۔</string>
     <string name="permission_grant">رسائی کی اجازت دیں</string>
     <string name="permission_settings">ترتیبات کھولیں</string>
     <string name="permission_partial_notice">صرف آپ کی منتخب کردہ تصاویر Sieva کو نظر آتی ہیں۔ مکمل اسکین اور اصل فائلوں کے درست موازنے کے لیے تمام تصاویر تک رسائی دیں۔</string>
+    <string name="permission_partial_notice_videos">صرف آپ کی منتخب کردہ ویڈیوز Sieva کو نظر آتی ہیں۔ مکمل اسکین اور اصل فائلوں کے درست موازنے کے لیے تمام ویڈیوز تک رسائی دیں۔</string>
+    <string name="permission_partial_notice_photos_videos">صرف آپ کی منتخب کردہ تصاویر اور ویڈیوز Sieva کو نظر آتی ہیں۔ مکمل اسکین اور اصل فائلوں کے درست موازنے کے لیے تمام تصاویر اور ویڈیوز تک رسائی دیں۔</string>
     <string name="permission_allow_all">تمام تصاویر کی اجازت دیں</string>
+    <string name="permission_allow_all_videos">تمام ویڈیوز کی اجازت دیں</string>
+    <string name="permission_allow_all_photos_videos">تمام تصاویر اور ویڈیوز کی اجازت دیں</string>
     <string name="permission_select_more">مزید تصاویر منتخب کریں</string>
+    <string name="permission_select_more_videos">مزید ویڈیوز منتخب کریں</string>
+    <string name="permission_select_more_photos_videos">مزید تصاویر اور ویڈیوز منتخب کریں</string>
 
     <string name="scanning_title">اسکین ہو رہا ہے…</string>
     <string name="scanning_phase_scanning">فائلیں جمع کرنا</string>

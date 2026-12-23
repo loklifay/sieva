@@ -80,12 +80,22 @@
     <string name="albums_clear">초기화</string>
 
     <string name="permission_title">Sieva에 사진 접근 권한이 필요합니다</string>
+    <string name="permission_title_videos">Sieva에 동영상 접근 권한이 필요합니다</string>
+    <string name="permission_title_audio">Sieva에 오디오 파일 접근 권한이 필요합니다</string>
+    <string name="permission_title_files">Sieva에 미디어 파일 접근 권한이 필요합니다</string>
     <string name="permission_body">중복을 찾기 위해 Sieva가 갤러리의 이미지를 읽습니다. 아무것도 업로드하지 않으며, 모든 스캔은 기기에서 이루어집니다.</string>
+    <string name="permission_body_files">중복을 찾기 위해 Sieva가 미디어 파일을 읽습니다. 아무것도 업로드하지 않으며, 모든 스캔은 기기에서 이루어집니다.</string>
     <string name="permission_grant">접근 허용</string>
     <string name="permission_settings">설정 열기</string>
     <string name="permission_partial_notice">Sieva는 선택한 사진만 볼 수 있습니다. 전체 스캔과 원본의 정확한 비교를 위해 모든 사진에 대한 접근을 허용하세요.</string>
+    <string name="permission_partial_notice_videos">Sieva는 선택한 동영상만 볼 수 있습니다. 전체 스캔과 원본의 정확한 비교를 위해 모든 동영상에 대한 접근을 허용하세요.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva는 선택한 사진과 동영상만 볼 수 있습니다. 전체 스캔과 원본의 정확한 비교를 위해 모든 사진과 동영상에 대한 접근을 허용하세요.</string>
     <string name="permission_allow_all">모든 사진 허용</string>
+    <string name="permission_allow_all_videos">모든 동영상 허용</string>
+    <string name="permission_allow_all_photos_videos">모든 사진과 동영상 허용</string>
     <string name="permission_select_more">사진 더 선택</string>
+    <string name="permission_select_more_videos">동영상 더 선택</string>
+    <string name="permission_select_more_photos_videos">사진과 동영상 더 선택</string>
 
     <string name="scanning_title">스캔 중…</string>
     <string name="scanning_phase_scanning">파일 수집 중</string>

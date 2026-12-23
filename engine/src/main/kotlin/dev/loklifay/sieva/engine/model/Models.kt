@@ -39,6 +39,8 @@ data class GalleryAlbum(
     val name: String,
     val count: Int,
     val coverUri: String?,
+    val coverDateModifiedSeconds: Long = 0,
+    val coverSizeBytes: Long = 0,
 )
 
 /** Which albums a scan covers. Buckets are identified by display name. */

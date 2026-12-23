@@ -80,12 +80,22 @@
     <string name="albums_clear">Atur ulang</string>
 
     <string name="permission_title">Sieva perlu akses ke foto Anda</string>
+    <string name="permission_title_videos">Sieva perlu akses ke video Anda</string>
+    <string name="permission_title_audio">Sieva perlu akses ke berkas audio Anda</string>
+    <string name="permission_title_files">Sieva perlu akses ke berkas media Anda</string>
     <string name="permission_body">Untuk menemukan duplikat, Sieva membaca gambar di galeri Anda. Sieva tidak pernah mengunggah apa pun — semua pemindaian dilakukan di perangkat Anda.</string>
+    <string name="permission_body_files">Untuk menemukan duplikat, Sieva membaca berkas media Anda. Sieva tidak pernah mengunggah apa pun — semua pemindaian dilakukan di perangkat Anda.</string>
     <string name="permission_grant">Izinkan akses</string>
     <string name="permission_settings">Buka pengaturan</string>
     <string name="permission_partial_notice">Sieva hanya dapat melihat foto yang Anda pilih. Izinkan akses ke semua foto untuk pemindaian penuh dan pencocokan berkas asli yang akurat.</string>
+    <string name="permission_partial_notice_videos">Sieva hanya dapat melihat video yang Anda pilih. Izinkan akses ke semua video untuk pemindaian penuh dan pencocokan berkas asli yang akurat.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva hanya dapat melihat foto dan video yang Anda pilih. Izinkan akses ke semua foto dan video untuk pemindaian penuh dan pencocokan berkas asli yang akurat.</string>
     <string name="permission_allow_all">Izinkan semua foto</string>
+    <string name="permission_allow_all_videos">Izinkan semua video</string>
+    <string name="permission_allow_all_photos_videos">Izinkan semua foto dan video</string>
     <string name="permission_select_more">Pilih foto lainnya</string>
+    <string name="permission_select_more_videos">Pilih video lainnya</string>
+    <string name="permission_select_more_photos_videos">Pilih foto dan video lainnya</string>
 
     <string name="scanning_title">Memindai…</string>
     <string name="scanning_phase_scanning">Mengumpulkan file</string>

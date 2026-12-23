@@ -40,12 +40,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,6 +88,7 @@ private val RULER_HEIGHT = 56.dp
 private val TICK_THICKNESS = 2.dp
 private val MARK_THICKNESS = 3.dp
 private const val FLING_CARRY = 0.18f
+private const val ECHO_FRAMES = 2
 private const val MARK_SHARE = 0.62f
 private const val MAJOR_SHARE = 0.5f
 private const val MINOR_SHARE = 0.26f
@@ -108,48 +110,50 @@ fun RulerPicker(
     stepDp: Dp = STEP_DEFAULT,
     tickLabels: Boolean = true,
     valueText: (Int) -> String = Int::toString,
-    onRoll: (Int) -> Unit = {},
+    tickLabel: (Int) -> String = Int::toString,
 ) {
     val position = remember { Animatable(value.coerceIn(range).toFloat()) }
+    // The value last reported or received. The tape may still be rolling towards it.
+    var chosen by remember { mutableIntStateOf(value.coerceIn(range)) }
     var dragging by remember { mutableStateOf(false) }
+    var dragPosition by remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
     val stepPx = with(LocalDensity.current) { stepDp.toPx() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val direction = if (rtl) -1f else 1f
     val currentOnChange by rememberUpdatedState(onValueChange)
-    val currentOnRoll by rememberUpdatedState(onRoll)
     val low = range.first.toFloat()
     val high = range.last.toFloat()
 
     LaunchedEffect(value) {
-        // Compared with the target so a settle already heading to value is not restarted.
-        if (!dragging && position.targetValue.roundToInt() != value) {
-            position.animateTo(value.coerceIn(range).toFloat(), spring(stiffness = Spring.StiffnessMediumLow))
-        }
-    }
-    LaunchedEffect(Unit) {
-        var last = position.value.roundToInt()
-        snapshotFlow { position.value.roundToInt() }.collect { now ->
-            if (now != last) {
-                last = now
-                currentOnRoll(now)
-            }
+        val received = value.coerceIn(range)
+        if (received == chosen) return@LaunchedEffect
+        // A late echo of an earlier report is followed by a newer value, which restarts this effect.
+        repeat(ECHO_FRAMES) { withFrameNanos {} }
+        if (!dragging && received != chosen) {
+            chosen = received
+            position.animateTo(received.toFloat(), spring(stiffness = Spring.StiffnessMediumLow))
         }
     }
 
+    val choose: (Int) -> Unit = { picked ->
+        if (picked != chosen) {
+            chosen = picked
+            currentOnChange(picked)
+        }
+    }
     val settleAt: (Float) -> Unit = { target ->
         val snapped = target.roundToInt().coerceIn(range)
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             position.animateTo(snapped.toFloat(), spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow))
         }
-        currentOnChange(snapped)
+        choose(snapped)
     }
 
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val tickColor = MaterialTheme.colorScheme.onSurfaceVariant
     val markColor = MaterialTheme.colorScheme.primary
-    val shown = position.value.roundToInt()
 
     Canvas(
         modifier = modifier
@@ -157,9 +161,9 @@ fun RulerPicker(
             .height(RULER_HEIGHT)
             .semantics {
                 contentDescription = label
-                stateDescription = valueText(shown)
+                stateDescription = valueText(chosen)
                 progressBarRangeInfo =
-                    ProgressBarRangeInfo(shown.toFloat(), low..high, (range.last - range.first - 1).coerceAtLeast(0))
+                    ProgressBarRangeInfo(chosen.toFloat(), low..high, (range.last - range.first - 1).coerceAtLeast(0))
                 setProgress { target ->
                     settleAt(target)
                     true
@@ -168,18 +172,23 @@ fun RulerPicker(
             .pointerInput(range, rtl) {
                 detectTapGestures { offset ->
                     val step = if ((offset.x < size.width / 2) != rtl) -1 else 1
-                    settleAt(position.value.roundToInt() + step.toFloat())
+                    settleAt((chosen + step).toFloat())
                 }
             }
             .draggable(
                 orientation = Orientation.Horizontal,
                 state = rememberDraggableState { delta ->
-                    scope.launch { position.snapTo((position.value - direction * delta / stepPx).coerceIn(low, high)) }
+                    dragPosition = (dragPosition - direction * delta / stepPx).coerceIn(low, high)
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) { position.snapTo(dragPosition) }
+                    choose(dragPosition.roundToInt())
                 },
-                onDragStarted = { dragging = true },
+                onDragStarted = {
+                    dragging = true
+                    dragPosition = position.value
+                },
                 onDragStopped = { velocity ->
                     dragging = false
-                    settleAt(position.value - direction * velocity / stepPx * FLING_CARRY)
+                    settleAt(dragPosition - direction * velocity / stepPx * FLING_CARRY)
                 },
             ),
     ) {
@@ -194,7 +203,7 @@ fun RulerPicker(
             drawTick(x, major, tickColor.copy(alpha = fade * if (major) MAJOR_ALPHA else MINOR_ALPHA))
             if (major && tickLabels) {
                 val faded = labelStyle.copy(color = labelStyle.color.copy(alpha = fade))
-                val text = textMeasurer.measure(valueText(tick), faded)
+                val text = textMeasurer.measure(tickLabel(tick), faded)
                 drawText(text, topLeft = Offset(x - text.size.width / 2f, size.height - text.size.height))
             }
         }
@@ -235,7 +244,6 @@ fun RulerSettingsTile(
     tickLabels: Boolean = true,
     tickLabel: (Int) -> String = Int::toString,
 ) {
-    var rolling by remember(value) { mutableIntStateOf(value) }
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (iconRes != null) {
@@ -249,7 +257,7 @@ fun RulerSettingsTile(
             }
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             AnimatedContent(
-                targetState = rolling,
+                targetState = value,
                 transitionSpec = {
                     val up = targetState > initialState
                     (slideInVertically { if (up) it else -it } + fadeIn()) togetherWith
@@ -273,8 +281,8 @@ fun RulerSettingsTile(
             majorEvery = majorEvery,
             stepDp = stepDp,
             tickLabels = tickLabels,
-            valueText = tickLabel,
-            onRoll = { rolling = it },
+            valueText = valueText,
+            tickLabel = tickLabel,
             modifier = Modifier.padding(top = Spacing.xs),
         )
     }

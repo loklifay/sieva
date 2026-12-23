@@ -80,12 +80,22 @@
     <string name="albums_clear">リセット</string>
 
     <string name="permission_title">Sieva には写真へのアクセスが必要です</string>
+    <string name="permission_title_videos">Sieva には動画へのアクセスが必要です</string>
+    <string name="permission_title_audio">Sieva には音声ファイルへのアクセスが必要です</string>
+    <string name="permission_title_files">Sieva にはメディアファイルへのアクセスが必要です</string>
     <string name="permission_body">重複を見つけるため、Sieva はギャラリーの画像を読み取ります。何もアップロードせず、スキャンはすべて端末内で行います。</string>
+    <string name="permission_body_files">重複を見つけるため、Sieva はメディアファイルを読み取ります。何もアップロードせず、スキャンはすべて端末内で行います。</string>
     <string name="permission_grant">アクセスを許可</string>
     <string name="permission_settings">設定を開く</string>
     <string name="permission_partial_notice">Sieva には選択した写真しか見えません。すべてをスキャンしてオリジナルを正確に照合するには、すべての写真へのアクセスを許可してください。</string>
+    <string name="permission_partial_notice_videos">Sieva には選択した動画しか見えません。すべてをスキャンしてオリジナルを正確に照合するには、すべての動画へのアクセスを許可してください。</string>
+    <string name="permission_partial_notice_photos_videos">Sieva には選択した写真と動画しか見えません。すべてをスキャンしてオリジナルを正確に照合するには、すべての写真と動画へのアクセスを許可してください。</string>
     <string name="permission_allow_all">すべての写真を許可</string>
+    <string name="permission_allow_all_videos">すべての動画を許可</string>
+    <string name="permission_allow_all_photos_videos">すべての写真と動画を許可</string>
     <string name="permission_select_more">写真を追加で選択</string>
+    <string name="permission_select_more_videos">動画を追加で選択</string>
+    <string name="permission_select_more_photos_videos">写真と動画を追加で選択</string>
 
     <string name="scanning_title">スキャン中…</string>
     <string name="scanning_phase_scanning">ファイルを収集中</string>

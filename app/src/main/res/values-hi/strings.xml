@@ -83,12 +83,22 @@
     <string name="albums_clear">रीसेट करें</string>
 
     <string name="permission_title">Sieva को आपकी फ़ोटो चाहिए</string>
+    <string name="permission_title_videos">Sieva को आपके वीडियो चाहिए</string>
+    <string name="permission_title_audio">Sieva को आपकी ऑडियो फ़ाइलें चाहिए</string>
+    <string name="permission_title_files">Sieva को आपकी मीडिया फ़ाइलें चाहिए</string>
     <string name="permission_body">डुप्लिकेट खोजने के लिए Sieva आपकी गैलरी की तस्वीरें पढ़ता है। यह कभी कुछ अपलोड नहीं करता — सारी स्कैनिंग आपके डिवाइस पर होती है।</string>
+    <string name="permission_body_files">डुप्लिकेट खोजने के लिए Sieva आपकी मीडिया फ़ाइलें पढ़ता है। यह कभी कुछ अपलोड नहीं करता — सारी स्कैनिंग आपके डिवाइस पर होती है।</string>
     <string name="permission_grant">ऐक्सेस दें</string>
     <string name="permission_settings">सेटिंग खोलें</string>
     <string name="permission_partial_notice">Sieva सिर्फ़ आपकी चुनी हुई फ़ोटो देख सकता है। पूरे स्कैन और मूल फ़ाइलों के सटीक मिलान के लिए सभी फ़ोटो का ऐक्सेस दें।</string>
+    <string name="permission_partial_notice_videos">Sieva सिर्फ़ आपके चुने हुए वीडियो देख सकता है। पूरे स्कैन और मूल फ़ाइलों के सटीक मिलान के लिए सभी वीडियो का ऐक्सेस दें।</string>
+    <string name="permission_partial_notice_photos_videos">Sieva सिर्फ़ आपकी चुनी हुई फ़ोटो और वीडियो देख सकता है। पूरे स्कैन और मूल फ़ाइलों के सटीक मिलान के लिए सभी फ़ोटो और वीडियो का ऐक्सेस दें।</string>
     <string name="permission_allow_all">सभी फ़ोटो की अनुमति दें</string>
+    <string name="permission_allow_all_videos">सभी वीडियो की अनुमति दें</string>
+    <string name="permission_allow_all_photos_videos">सभी फ़ोटो और वीडियो की अनुमति दें</string>
     <string name="permission_select_more">और फ़ोटो चुनें</string>
+    <string name="permission_select_more_videos">और वीडियो चुनें</string>
+    <string name="permission_select_more_photos_videos">और फ़ोटो व वीडियो चुनें</string>
 
     <string name="scanning_title">स्कैन हो रहा है…</string>
     <string name="scanning_phase_scanning">फ़ाइलें इकट्ठा की जा रही हैं</string>

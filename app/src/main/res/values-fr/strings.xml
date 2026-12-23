@@ -86,12 +86,22 @@
     <string name="albums_clear">Réinitialiser</string>
 
     <string name="permission_title">Sieva a besoin de vos photos</string>
+    <string name="permission_title_videos">Sieva a besoin de vos vidéos</string>
+    <string name="permission_title_audio">Sieva a besoin de vos fichiers audio</string>
+    <string name="permission_title_files">Sieva a besoin de vos fichiers multimédias</string>
     <string name="permission_body">Pour trouver les doublons, Sieva lit les images de votre galerie. Rien n\'est jamais envoyé — toute l\'analyse se fait sur votre appareil.</string>
+    <string name="permission_body_files">Pour trouver les doublons, Sieva lit vos fichiers multimédias. Rien n\'est jamais envoyé — toute l\'analyse se fait sur votre appareil.</string>
     <string name="permission_grant">Autoriser l\'accès</string>
     <string name="permission_settings">Ouvrir les paramètres</string>
     <string name="permission_partial_notice">Sieva ne voit que les photos que vous avez sélectionnées. Autorisez l\'accès à toutes les photos pour une analyse complète et une comparaison exacte des originaux.</string>
+    <string name="permission_partial_notice_videos">Sieva ne voit que les vidéos que vous avez sélectionnées. Autorisez l\'accès à toutes les vidéos pour une analyse complète et une comparaison exacte des originaux.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva ne voit que les photos et vidéos que vous avez sélectionnées. Autorisez l\'accès à toutes les photos et vidéos pour une analyse complète et une comparaison exacte des originaux.</string>
     <string name="permission_allow_all">Autoriser toutes les photos</string>
+    <string name="permission_allow_all_videos">Autoriser toutes les vidéos</string>
+    <string name="permission_allow_all_photos_videos">Autoriser toutes les photos et vidéos</string>
     <string name="permission_select_more">Sélectionner d\'autres photos</string>
+    <string name="permission_select_more_videos">Sélectionner d\'autres vidéos</string>
+    <string name="permission_select_more_photos_videos">Sélectionner d\'autres photos et vidéos</string>
 
     <string name="scanning_title">Analyse en cours…</string>
     <string name="scanning_phase_scanning">Collecte des fichiers</string>

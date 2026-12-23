@@ -68,6 +68,18 @@ class MediaStoreGalleryIdsTest {
     }
 
     @Test
+    fun `an album carries the date and size of its newest photo`() = runTest {
+        Robolectric.setupContentProvider(RecordingProvider::class.java, MediaStore.AUTHORITY)
+
+        val album = MediaStoreSource(RuntimeEnvironment.getApplication()).albums(setOf(MediaKind.PHOTO)).single()
+
+        assertEquals(2, album.count)
+        assertEquals("7", album.coverUri?.substringAfterLast('/'))
+        assertEquals(70L, album.coverDateModifiedSeconds)
+        assertEquals(700L, album.coverSizeBytes)
+    }
+
+    @Test
     @Config(sdk = [30])
     fun `a cancelled listing stops within a few dozen rows`() = runTest {
         Robolectric.setupContentProvider(EndlessProvider::class.java, MediaStore.AUTHORITY)
@@ -140,6 +152,7 @@ class MediaStoreGalleryIdsTest {
             MediaStore.Images.Media.SIZE -> id * 100
             MediaStore.Images.Media.DATE_MODIFIED -> id * 10
             MediaStore.Images.Media.DISPLAY_NAME -> name
+            MediaStore.Images.Media.BUCKET_DISPLAY_NAME -> "Camera"
             else -> null
         }
 

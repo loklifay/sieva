@@ -83,12 +83,22 @@
     <string name="albums_clear">Sıfırla</string>
 
     <string name="permission_title">Sieva\'nın fotoğraflarınıza erişmesi gerekiyor</string>
+    <string name="permission_title_videos">Sieva\'nın videolarınıza erişmesi gerekiyor</string>
+    <string name="permission_title_audio">Sieva\'nın ses dosyalarınıza erişmesi gerekiyor</string>
+    <string name="permission_title_files">Sieva\'nın medya dosyalarınıza erişmesi gerekiyor</string>
     <string name="permission_body">Sieva, yinelenenleri bulmak için galerinizdeki görüntüleri okur. Hiçbir şey yüklenmez — tüm tarama cihazınızda yapılır.</string>
+    <string name="permission_body_files">Sieva, yinelenenleri bulmak için medya dosyalarınızı okur. Hiçbir şey yüklenmez — tüm tarama cihazınızda yapılır.</string>
     <string name="permission_grant">Erişime izin ver</string>
     <string name="permission_settings">Ayarları aç</string>
     <string name="permission_partial_notice">Sieva yalnızca seçtiğiniz fotoğrafları görebilir. Tam tarama ve orijinallerin birebir eşleştirilmesi için tüm fotoğraflara erişim izni verin.</string>
+    <string name="permission_partial_notice_videos">Sieva yalnızca seçtiğiniz videoları görebilir. Tam tarama ve orijinallerin birebir eşleştirilmesi için tüm videolara erişim izni verin.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva yalnızca seçtiğiniz fotoğraf ve videoları görebilir. Tam tarama ve orijinallerin birebir eşleştirilmesi için tüm fotoğraf ve videolara erişim izni verin.</string>
     <string name="permission_allow_all">Tüm fotoğraflara izin ver</string>
+    <string name="permission_allow_all_videos">Tüm videolara izin ver</string>
+    <string name="permission_allow_all_photos_videos">Tüm fotoğraf ve videolara izin ver</string>
     <string name="permission_select_more">Daha fazla fotoğraf seç</string>
+    <string name="permission_select_more_videos">Daha fazla video seç</string>
+    <string name="permission_select_more_photos_videos">Daha fazla fotoğraf ve video seç</string>
 
     <string name="scanning_title">Taranıyor…</string>
     <string name="scanning_phase_scanning">Dosyalar toplanıyor</string>

@@ -95,12 +95,22 @@
     <string name="albums_clear">إعادة الضبط</string>
 
     <string name="permission_title">يحتاج Sieva إلى صورك</string>
+    <string name="permission_title_videos">يحتاج Sieva إلى مقاطع الفيديو الخاصة بك</string>
+    <string name="permission_title_audio">يحتاج Sieva إلى ملفاتك الصوتية</string>
+    <string name="permission_title_files">يحتاج Sieva إلى ملفات الوسائط الخاصة بك</string>
     <string name="permission_body">للعثور على المكررات، يقرأ Sieva الصور في معرضك. لا يرفع أي شيء أبدًا — يجري الفحص كله على جهازك.</string>
+    <string name="permission_body_files">للعثور على المكررات، يقرأ Sieva ملفات الوسائط الخاصة بك. لا يرفع أي شيء أبدًا — يجري الفحص كله على جهازك.</string>
     <string name="permission_grant">السماح بالوصول</string>
     <string name="permission_settings">فتح الإعدادات</string>
     <string name="permission_partial_notice">لا يرى Sieva إلا الصور التي اخترتها. اسمح بالوصول إلى كل الصور لإجراء فحص كامل ومطابقة دقيقة للملفات الأصلية.</string>
+    <string name="permission_partial_notice_videos">لا يرى Sieva إلا مقاطع الفيديو التي اخترتها. اسمح بالوصول إلى كل مقاطع الفيديو لإجراء فحص كامل ومطابقة دقيقة للملفات الأصلية.</string>
+    <string name="permission_partial_notice_photos_videos">لا يرى Sieva إلا الصور ومقاطع الفيديو التي اخترتها. اسمح بالوصول إلى كل الصور ومقاطع الفيديو لإجراء فحص كامل ومطابقة دقيقة للملفات الأصلية.</string>
     <string name="permission_allow_all">السماح بكل الصور</string>
+    <string name="permission_allow_all_videos">السماح بكل مقاطع الفيديو</string>
+    <string name="permission_allow_all_photos_videos">السماح بكل الصور ومقاطع الفيديو</string>
     <string name="permission_select_more">اختيار صور أخرى</string>
+    <string name="permission_select_more_videos">اختيار مقاطع فيديو أخرى</string>
+    <string name="permission_select_more_photos_videos">اختيار صور ومقاطع فيديو أخرى</string>
 
     <string name="scanning_title">جارٍ الفحص…</string>
     <string name="scanning_phase_scanning">جمع الملفات</string>

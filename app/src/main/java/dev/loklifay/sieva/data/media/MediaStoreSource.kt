@@ -89,7 +89,9 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
         // Photos and videos come first, so an album they share with audio keeps a picture for its cover.
         kinds.sorted().forEach { tallyAlbums(it, tallies) }
         tallies.entries
-            .map { (name, tally) -> GalleryAlbum(name, tally.count, tally.cover) }
+            .map { (name, tally) ->
+                GalleryAlbum(name, tally.count, tally.coverUri, tally.coverDateModifiedSeconds, tally.coverSizeBytes)
+            }
             .sortedByDescending { it.count }
     }
 
@@ -98,15 +100,22 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
         val collection = collectionOf(kind)
         val bucketSource = if (hasBucket(kind)) BUCKET else folderColumn()
         val order = "${MediaColumns.DATE_MODIFIED} DESC"
-        query(collection, arrayOf(MediaColumns._ID, bucketSource), order = order).use { cursor ->
+        val projection = arrayOf(MediaColumns._ID, bucketSource, MediaColumns.DATE_MODIFIED, MediaColumns.SIZE)
+        query(collection, projection, order = order).use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaColumns._ID)
+            val modifiedColumn = cursor.getColumnIndexOrThrow(MediaColumns.DATE_MODIFIED)
+            val sizeColumn = cursor.getColumnIndexOrThrow(MediaColumns.SIZE)
             val sourceColumn = cursor.getColumnIndexOrThrow(bucketSource)
             cursor.forEachRow {
                 val source = cursor.getString(sourceColumn)
                 val bucket = (if (hasBucket(kind)) source else bucketOf(folderOf(source))) ?: return@forEachRow
                 val tally = tallies.getOrPut(bucket) {
                     val uri = ContentUris.withAppendedId(collection, cursor.getLong(idColumn)).toString()
-                    AlbumTally(uri.takeIf { kind == MediaKind.PHOTO })
+                    AlbumTally(
+                        coverUri = uri.takeIf { kind == MediaKind.PHOTO },
+                        coverDateModifiedSeconds = cursor.getLong(modifiedColumn),
+                        coverSizeBytes = cursor.getLong(sizeColumn),
+                    )
                 }
                 tally.count++
             }
@@ -209,7 +218,11 @@ class MediaStoreSource(private val context: Context) : MediaSource, GalleryIds, 
         putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
     }
 
-    private class AlbumTally(val cover: String?) {
+    private class AlbumTally(
+        val coverUri: String?,
+        val coverDateModifiedSeconds: Long,
+        val coverSizeBytes: Long,
+    ) {
         var count = 0
     }
 

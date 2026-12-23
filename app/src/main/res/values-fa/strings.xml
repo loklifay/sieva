@@ -83,12 +83,22 @@
     <string name="albums_clear">بازنشانی</string>
 
     <string name="permission_title">برنامهٔ Sieva به عکس‌های شما نیاز دارد</string>
+    <string name="permission_title_videos">برنامهٔ Sieva به ویدیوهای شما نیاز دارد</string>
+    <string name="permission_title_audio">برنامهٔ Sieva به فایل‌های صوتی شما نیاز دارد</string>
+    <string name="permission_title_files">برنامهٔ Sieva به فایل‌های رسانه‌ای شما نیاز دارد</string>
     <string name="permission_body">برای یافتن تکراری‌ها، Sieva تصاویر گالری شما را می‌خواند. هیچ چیزی بارگذاری نمی‌شود — همهٔ بررسی روی دستگاه شما انجام می‌شود.</string>
+    <string name="permission_body_files">برای یافتن تکراری‌ها، Sieva فایل‌های رسانه‌ای شما را می‌خواند. هیچ چیزی بارگذاری نمی‌شود — همهٔ بررسی روی دستگاه شما انجام می‌شود.</string>
     <string name="permission_grant">اجازهٔ دسترسی</string>
     <string name="permission_settings">باز کردن تنظیمات</string>
     <string name="permission_partial_notice">برنامهٔ Sieva فقط عکس‌هایی را که انتخاب کرده‌اید می‌بیند. برای اسکن کامل و تطبیق دقیق نسخه‌های اصلی، به همهٔ عکس‌ها دسترسی بدهید.</string>
+    <string name="permission_partial_notice_videos">برنامهٔ Sieva فقط ویدیوهایی را که انتخاب کرده‌اید می‌بیند. برای اسکن کامل و تطبیق دقیق نسخه‌های اصلی، به همهٔ ویدیوها دسترسی بدهید.</string>
+    <string name="permission_partial_notice_photos_videos">برنامهٔ Sieva فقط عکس‌ها و ویدیوهایی را که انتخاب کرده‌اید می‌بیند. برای اسکن کامل و تطبیق دقیق نسخه‌های اصلی، به همهٔ عکس‌ها و ویدیوها دسترسی بدهید.</string>
     <string name="permission_allow_all">اجازه به همهٔ عکس‌ها</string>
+    <string name="permission_allow_all_videos">اجازه به همهٔ ویدیوها</string>
+    <string name="permission_allow_all_photos_videos">اجازه به همهٔ عکس‌ها و ویدیوها</string>
     <string name="permission_select_more">انتخاب عکس‌های بیشتر</string>
+    <string name="permission_select_more_videos">انتخاب ویدیوهای بیشتر</string>
+    <string name="permission_select_more_photos_videos">انتخاب عکس‌ها و ویدیوهای بیشتر</string>
 
     <string name="scanning_title">در حال اسکن…</string>
     <string name="scanning_phase_scanning">جمع‌آوری فایل‌ها</string>

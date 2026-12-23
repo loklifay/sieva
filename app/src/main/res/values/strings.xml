@@ -90,12 +90,22 @@
 
     <!-- Permission gate -->
     <string name="permission_title">Sieva needs your photos</string>
+    <string name="permission_title_videos">Sieva needs your videos</string>
+    <string name="permission_title_audio">Sieva needs your audio files</string>
+    <string name="permission_title_files">Sieva needs your media files</string>
     <string name="permission_body">To find duplicates, Sieva reads the images in your gallery. It never uploads anything — all scanning happens on your device.</string>
+    <string name="permission_body_files">To find duplicates, Sieva reads your media files. It never uploads anything — all scanning happens on your device.</string>
     <string name="permission_grant">Allow access</string>
     <string name="permission_settings">Open settings</string>
     <string name="permission_partial_notice">Sieva can only see the photos you selected. Allow access to all photos for a full scan and exact original matching.</string>
+    <string name="permission_partial_notice_videos">Sieva can only see the videos you selected. Allow access to all videos for a full scan and exact original matching.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva can only see the photos and videos you selected. Allow access to all photos and videos for a full scan and exact original matching.</string>
     <string name="permission_allow_all">Allow all photos</string>
+    <string name="permission_allow_all_videos">Allow all videos</string>
+    <string name="permission_allow_all_photos_videos">Allow all photos and videos</string>
     <string name="permission_select_more">Select more photos</string>
+    <string name="permission_select_more_videos">Select more videos</string>
+    <string name="permission_select_more_photos_videos">Select more photos and videos</string>
 
     <!-- Scanning progress -->
     <string name="scanning_title">Scanning…</string>

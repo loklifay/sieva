@@ -89,12 +89,22 @@
     <string name="albums_clear">Resetuj</string>
 
     <string name="permission_title">Sieva potrzebuje dostępu do zdjęć</string>
+    <string name="permission_title_videos">Sieva potrzebuje dostępu do filmów</string>
+    <string name="permission_title_audio">Sieva potrzebuje dostępu do plików audio</string>
+    <string name="permission_title_files">Sieva potrzebuje dostępu do plików multimedialnych</string>
     <string name="permission_body">Aby znaleźć duplikaty, Sieva odczytuje obrazy z galerii. Nigdy niczego nie wysyła — całe skanowanie odbywa się na urządzeniu.</string>
+    <string name="permission_body_files">Aby znaleźć duplikaty, Sieva odczytuje pliki multimedialne. Nigdy niczego nie wysyła — całe skanowanie odbywa się na urządzeniu.</string>
     <string name="permission_grant">Zezwól na dostęp</string>
     <string name="permission_settings">Otwórz ustawienia</string>
     <string name="permission_partial_notice">Sieva widzi tylko wybrane zdjęcia. Zezwól na dostęp do wszystkich zdjęć, aby przeprowadzić pełne skanowanie i dokładnie porównać oryginały.</string>
+    <string name="permission_partial_notice_videos">Sieva widzi tylko wybrane filmy. Zezwól na dostęp do wszystkich filmów, aby przeprowadzić pełne skanowanie i dokładnie porównać oryginały.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva widzi tylko wybrane zdjęcia i filmy. Zezwól na dostęp do wszystkich zdjęć i filmów, aby przeprowadzić pełne skanowanie i dokładnie porównać oryginały.</string>
     <string name="permission_allow_all">Zezwól na wszystkie zdjęcia</string>
+    <string name="permission_allow_all_videos">Zezwól na wszystkie filmy</string>
+    <string name="permission_allow_all_photos_videos">Zezwól na wszystkie zdjęcia i filmy</string>
     <string name="permission_select_more">Wybierz więcej zdjęć</string>
+    <string name="permission_select_more_videos">Wybierz więcej filmów</string>
+    <string name="permission_select_more_photos_videos">Wybierz więcej zdjęć i filmów</string>
 
     <string name="scanning_title">Skanowanie…</string>
     <string name="scanning_phase_scanning">Zbieranie plików</string>

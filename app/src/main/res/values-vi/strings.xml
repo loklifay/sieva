@@ -80,12 +80,22 @@
     <string name="albums_clear">Đặt lại</string>
 
     <string name="permission_title">Sieva cần quyền truy cập ảnh</string>
+    <string name="permission_title_videos">Sieva cần quyền truy cập video</string>
+    <string name="permission_title_audio">Sieva cần quyền truy cập tệp âm thanh</string>
+    <string name="permission_title_files">Sieva cần quyền truy cập tệp phương tiện</string>
     <string name="permission_body">Để tìm ảnh trùng lặp, Sieva đọc hình ảnh trong thư viện của bạn. Ứng dụng không bao giờ tải lên bất cứ thứ gì — mọi quá trình quét đều diễn ra trên thiết bị của bạn.</string>
+    <string name="permission_body_files">Để tìm tệp trùng lặp, Sieva đọc các tệp phương tiện của bạn. Ứng dụng không bao giờ tải lên bất cứ thứ gì — mọi quá trình quét đều diễn ra trên thiết bị của bạn.</string>
     <string name="permission_grant">Cho phép truy cập</string>
     <string name="permission_settings">Mở cài đặt</string>
     <string name="permission_partial_notice">Sieva chỉ thấy được những ảnh bạn đã chọn. Hãy cho phép truy cập tất cả ảnh để quét đầy đủ và so khớp chính xác với bản gốc.</string>
+    <string name="permission_partial_notice_videos">Sieva chỉ thấy được những video bạn đã chọn. Hãy cho phép truy cập tất cả video để quét đầy đủ và so khớp chính xác với bản gốc.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva chỉ thấy được những ảnh và video bạn đã chọn. Hãy cho phép truy cập tất cả ảnh và video để quét đầy đủ và so khớp chính xác với bản gốc.</string>
     <string name="permission_allow_all">Cho phép tất cả ảnh</string>
+    <string name="permission_allow_all_videos">Cho phép tất cả video</string>
+    <string name="permission_allow_all_photos_videos">Cho phép tất cả ảnh và video</string>
     <string name="permission_select_more">Chọn thêm ảnh</string>
+    <string name="permission_select_more_videos">Chọn thêm video</string>
+    <string name="permission_select_more_photos_videos">Chọn thêm ảnh và video</string>
 
     <string name="scanning_title">Đang quét…</string>
     <string name="scanning_phase_scanning">Đang thu thập tệp</string>

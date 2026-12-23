@@ -86,12 +86,22 @@
     <string name="albums_clear">Repor</string>
 
     <string name="permission_title">O Sieva precisa das suas fotos</string>
+    <string name="permission_title_videos">O Sieva precisa dos seus vídeos</string>
+    <string name="permission_title_audio">O Sieva precisa dos seus ficheiros de áudio</string>
+    <string name="permission_title_files">O Sieva precisa dos seus ficheiros multimédia</string>
     <string name="permission_body">Para encontrar duplicados, o Sieva lê as imagens da sua galeria. Nunca carrega nada — toda a análise é feita no seu dispositivo.</string>
+    <string name="permission_body_files">Para encontrar duplicados, o Sieva lê os seus ficheiros multimédia. Nunca carrega nada — toda a análise é feita no seu dispositivo.</string>
     <string name="permission_grant">Permitir acesso</string>
     <string name="permission_settings">Abrir definições</string>
     <string name="permission_partial_notice">O Sieva só vê as fotos que selecionou. Permita o acesso a todas as fotos para uma análise completa e uma comparação exata dos originais.</string>
+    <string name="permission_partial_notice_videos">O Sieva só vê os vídeos que selecionou. Permita o acesso a todos os vídeos para uma análise completa e uma comparação exata dos originais.</string>
+    <string name="permission_partial_notice_photos_videos">O Sieva só vê as fotos e os vídeos que selecionou. Permita o acesso a todas as fotos e vídeos para uma análise completa e uma comparação exata dos originais.</string>
     <string name="permission_allow_all">Permitir todas as fotos</string>
+    <string name="permission_allow_all_videos">Permitir todos os vídeos</string>
+    <string name="permission_allow_all_photos_videos">Permitir todas as fotos e vídeos</string>
     <string name="permission_select_more">Selecionar mais fotos</string>
+    <string name="permission_select_more_videos">Selecionar mais vídeos</string>
+    <string name="permission_select_more_photos_videos">Selecionar mais fotos e vídeos</string>
 
     <string name="scanning_title">A analisar…</string>
     <string name="scanning_phase_scanning">A recolher ficheiros</string>

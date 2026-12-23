@@ -80,12 +80,22 @@
     <string name="albums_clear">ပြန်သတ်မှတ်ရန်</string>
 
     <string name="permission_title">Sieva သည် သင့်ဓာတ်ပုံများကို ဝင်ကြည့်ခွင့် လိုအပ်သည်</string>
+    <string name="permission_title_videos">Sieva သည် သင့်ဗီဒီယိုများကို ဝင်ကြည့်ခွင့် လိုအပ်သည်</string>
+    <string name="permission_title_audio">Sieva သည် သင့်အသံဖိုင်များကို ဝင်ကြည့်ခွင့် လိုအပ်သည်</string>
+    <string name="permission_title_files">Sieva သည် သင့်မီဒီယာဖိုင်များကို ဝင်ကြည့်ခွင့် လိုအပ်သည်</string>
     <string name="permission_body">ထပ်နေသောပုံများကို ရှာရန် Sieva သည် သင့်ဂယ်လရီထဲရှိ ပုံများကို ဖတ်သည်။ မည်သည့်အရာကိုမျှ အပ်လုဒ် မလုပ်ပါ — စကင်ဖတ်ခြင်း အားလုံး သင့်စက်ပေါ်တွင်သာ ဖြစ်သည်။</string>
+    <string name="permission_body_files">ထပ်နေသောဖိုင်များကို ရှာရန် Sieva သည် သင့်မီဒီယာဖိုင်များကို ဖတ်သည်။ မည်သည့်အရာကိုမျှ အပ်လုဒ် မလုပ်ပါ — စကင်ဖတ်ခြင်း အားလုံး သင့်စက်ပေါ်တွင်သာ ဖြစ်သည်။</string>
     <string name="permission_grant">ဝင်ခွင့်ပြုရန်</string>
     <string name="permission_settings">ဆက်တင်များ ဖွင့်ရန်</string>
     <string name="permission_partial_notice">Sieva သည် သင်ရွေးထားသော ဓာတ်ပုံများကိုသာ မြင်ရသည်။ အပြည့်အစုံ စကင်ဖတ်ရန်နှင့် မူရင်းဖိုင်များကို တိကျစွာ နှိုင်းယှဉ်ရန် ဓာတ်ပုံအားလုံးကို ဝင်ခွင့်ပြုပါ။</string>
+    <string name="permission_partial_notice_videos">Sieva သည် သင်ရွေးထားသော ဗီဒီယိုများကိုသာ မြင်ရသည်။ အပြည့်အစုံ စကင်ဖတ်ရန်နှင့် မူရင်းဖိုင်များကို တိကျစွာ နှိုင်းယှဉ်ရန် ဗီဒီယိုအားလုံးကို ဝင်ခွင့်ပြုပါ။</string>
+    <string name="permission_partial_notice_photos_videos">Sieva သည် သင်ရွေးထားသော ဓာတ်ပုံနှင့် ဗီဒီယိုများကိုသာ မြင်ရသည်။ အပြည့်အစုံ စကင်ဖတ်ရန်နှင့် မူရင်းဖိုင်များကို တိကျစွာ နှိုင်းယှဉ်ရန် ဓာတ်ပုံနှင့် ဗီဒီယိုအားလုံးကို ဝင်ခွင့်ပြုပါ။</string>
     <string name="permission_allow_all">ဓာတ်ပုံအားလုံး ခွင့်ပြုရန်</string>
+    <string name="permission_allow_all_videos">ဗီဒီယိုအားလုံး ခွင့်ပြုရန်</string>
+    <string name="permission_allow_all_photos_videos">ဓာတ်ပုံနှင့် ဗီဒီယိုအားလုံး ခွင့်ပြုရန်</string>
     <string name="permission_select_more">ဓာတ်ပုံ ထပ်ရွေးရန်</string>
+    <string name="permission_select_more_videos">ဗီဒီယို ထပ်ရွေးရန်</string>
+    <string name="permission_select_more_photos_videos">ဓာတ်ပုံနှင့် ဗီဒီယို ထပ်ရွေးရန်</string>
 
     <string name="scanning_title">စကင်ဖတ်နေသည်…</string>
     <string name="scanning_phase_scanning">ဖိုင်များ စုဆောင်းနေသည်</string>

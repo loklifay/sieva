@@ -21,6 +21,7 @@ import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -29,6 +30,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -117,6 +119,50 @@ class ScanSetupViewModelTest {
         gate.complete(emptyList())
         advanceUntilIdle()
         assertEquals(emptyList<GalleryAlbum>(), model.albums.value)
+    }
+
+    @Test
+    fun `refreshing the shown album list keeps it until the new one arrives or if the load fails`() =
+        runTest(dispatcher) {
+            every { repository.scanSettings } returns flowOf(ScanSettings())
+            val first = listOf(GalleryAlbum("A", 1, null))
+            coEvery { images.albums(any()) } returns first
+            val model = viewModel()
+            model.loadAlbums(setOf(MediaKind.PHOTO))
+            advanceUntilIdle()
+
+            val gate = CompletableDeferred<List<GalleryAlbum>>()
+            coEvery { images.albums(any()) } coAnswers { gate.await() }
+            model.loadAlbums(setOf(MediaKind.PHOTO), keepShown = true)
+            advanceUntilIdle()
+            assertEquals(first, model.albums.value)
+            val second = listOf(GalleryAlbum("B", 2, null))
+            gate.complete(second)
+            advanceUntilIdle()
+            assertEquals(second, model.albums.value)
+
+            coEvery { images.albums(any()) } throws IllegalStateException("provider is gone")
+            model.loadAlbums(setOf(MediaKind.PHOTO), keepShown = true)
+            advanceUntilIdle()
+            assertEquals(second, model.albums.value)
+        }
+
+    @Test
+    fun `an older album load finishing late does not replace a newer one`() = runTest(dispatcher) {
+        every { repository.scanSettings } returns flowOf(ScanSettings())
+        val gate = CompletableDeferred<List<GalleryAlbum>>()
+        val newer = listOf(GalleryAlbum("New", 1, null))
+        coEvery { images.albums(setOf(MediaKind.PHOTO)) } coAnswers { withContext(NonCancellable) { gate.await() } }
+        coEvery { images.albums(setOf(MediaKind.VIDEO)) } returns newer
+        val model = viewModel()
+        model.loadAlbums(setOf(MediaKind.PHOTO))
+        advanceUntilIdle()
+        model.loadAlbums(setOf(MediaKind.VIDEO), keepShown = true)
+        advanceUntilIdle()
+        gate.complete(listOf(GalleryAlbum("Old", 1, null)))
+        advanceUntilIdle()
+
+        assertEquals(newer, model.albums.value)
     }
 
     @Test

@@ -89,12 +89,22 @@
     <string name="albums_clear">Скинути</string>
 
     <string name="permission_title">Sieva потрібен доступ до фото</string>
+    <string name="permission_title_videos">Sieva потрібен доступ до відео</string>
+    <string name="permission_title_audio">Sieva потрібен доступ до аудіо</string>
+    <string name="permission_title_files">Sieva потрібен доступ до медіафайлів</string>
     <string name="permission_body">Щоб знайти дублікати, Sieva читає зображення в галереї. Нічого нікуди не надсилається — увесь аналіз відбувається на пристрої.</string>
+    <string name="permission_body_files">Щоб знайти дублікати, Sieva читає медіафайли. Нічого нікуди не надсилається — увесь аналіз відбувається на пристрої.</string>
     <string name="permission_grant">Надати доступ</string>
     <string name="permission_settings">Відкрити налаштування</string>
     <string name="permission_partial_notice">Sieva бачить лише вибрані фото. Надайте доступ до всіх фото для повного пошуку й точного порівняння оригіналів.</string>
+    <string name="permission_partial_notice_videos">Sieva бачить лише вибрані відео. Надайте доступ до всіх відео для повного пошуку й точного порівняння оригіналів.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva бачить лише вибрані фото й відео. Надайте доступ до всіх фото й відео для повного пошуку й точного порівняння оригіналів.</string>
     <string name="permission_allow_all">Дозволити всі фото</string>
+    <string name="permission_allow_all_videos">Дозволити всі відео</string>
+    <string name="permission_allow_all_photos_videos">Дозволити всі фото й відео</string>
     <string name="permission_select_more">Вибрати ще фото</string>
+    <string name="permission_select_more_videos">Вибрати ще відео</string>
+    <string name="permission_select_more_photos_videos">Вибрати ще фото й відео</string>
 
     <string name="scanning_title">Сканування…</string>
     <string name="scanning_phase_scanning">Збір файлів</string>

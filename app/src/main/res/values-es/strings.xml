@@ -86,12 +86,22 @@
     <string name="albums_clear">Restablecer</string>
 
     <string name="permission_title">Sieva necesita tus fotos</string>
+    <string name="permission_title_videos">Sieva necesita tus vídeos</string>
+    <string name="permission_title_audio">Sieva necesita tus archivos de audio</string>
+    <string name="permission_title_files">Sieva necesita tus archivos multimedia</string>
     <string name="permission_body">Para encontrar duplicados, Sieva lee las imágenes de tu galería. Nunca sube nada — todo el análisis se hace en tu dispositivo.</string>
+    <string name="permission_body_files">Para encontrar duplicados, Sieva lee tus archivos multimedia. Nunca sube nada — todo el análisis se hace en tu dispositivo.</string>
     <string name="permission_grant">Permitir acceso</string>
     <string name="permission_settings">Abrir ajustes</string>
     <string name="permission_partial_notice">Sieva solo ve las fotos que seleccionaste. Permite el acceso a todas las fotos para un análisis completo y una comparación exacta de los originales.</string>
+    <string name="permission_partial_notice_videos">Sieva solo ve los vídeos que seleccionaste. Permite el acceso a todos los vídeos para un análisis completo y una comparación exacta de los originales.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva solo ve las fotos y los vídeos que seleccionaste. Permite el acceso a todas las fotos y todos los vídeos para un análisis completo y una comparación exacta de los originales.</string>
     <string name="permission_allow_all">Permitir todas las fotos</string>
+    <string name="permission_allow_all_videos">Permitir todos los vídeos</string>
+    <string name="permission_allow_all_photos_videos">Permitir todas las fotos y vídeos</string>
     <string name="permission_select_more">Seleccionar más fotos</string>
+    <string name="permission_select_more_videos">Seleccionar más vídeos</string>
+    <string name="permission_select_more_photos_videos">Seleccionar más fotos y vídeos</string>
 
     <string name="scanning_title">Analizando…</string>
     <string name="scanning_phase_scanning">Reuniendo archivos</string>

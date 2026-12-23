@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,6 +62,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -73,6 +75,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import com.composables.icons.lucide.R as LucideR
 import dev.loklifay.sieva.R
@@ -90,6 +93,7 @@ import dev.loklifay.sieva.ui.components.RadioMark
 import dev.loklifay.sieva.ui.components.RulerSettingsTile
 import dev.loklifay.sieva.ui.components.SlidingSegmentedControl
 import dev.loklifay.sieva.ui.components.SwitchRow
+import dev.loklifay.sieva.ui.components.albumCoverRequest
 import dev.loklifay.sieva.ui.components.iconRes
 import dev.loklifay.sieva.ui.components.labelRes
 import dev.loklifay.sieva.ui.components.PanelChevron
@@ -189,16 +193,21 @@ fun ScanSetupScreen(
                 Spacer(Modifier.height(Spacing.xl))
 
                 when {
-                    readable.isEmpty() -> PermissionGate(
-                        onGrant = { launcher.launch(GalleryPermission.required(setOf(MediaKind.PHOTO))) },
-                        onSettings = openAppSettings,
-                    )
+                    readable.isEmpty() -> {
+                        val wanted = loadedSettings?.kinds ?: setOf(MediaKind.PHOTO)
+                        PermissionGate(
+                            kinds = wanted,
+                            onGrant = { launcher.launch(GalleryPermission.required(wanted)) },
+                            onSettings = openAppSettings,
+                        )
+                    }
                     else -> {
                         val partial = loadedSettings?.kinds.orEmpty().filterTo(HashSet()) {
                             access[it] == GalleryAccess.PARTIAL
                         }
                         if (partial.isNotEmpty()) {
                             PartialNotice(
+                                kinds = partial,
                                 onAllowAll = openAppSettings,
                                 onSelectMore = { launcher.launch(GalleryPermission.required(partial)) },
                             )
@@ -286,7 +295,15 @@ fun ScanSetupScreen(
 
     if (showAlbumSheet) {
         val albums by viewModel.albums.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { viewModel.loadAlbums(settings.kinds intersect readable) }
+        val albumKinds = settings.kinds intersect readable
+        var albumsRequested by rememberSaveable { mutableStateOf(false) }
+        // Reloads on every resume: a changed photo selection leaves the access level the same.
+        LaunchedEffect(lifecycleOwner, albumKinds) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                viewModel.loadAlbums(albumKinds, keepShown = albumsRequested)
+                albumsRequested = true
+            }
+        }
         ModalBottomSheet(
             onDismissRequest = { showAlbumSheet = false },
             sheetState = rememberFullSheetState(),
@@ -623,8 +640,9 @@ private fun AlbumItem(album: GalleryAlbum, selected: Boolean, onClick: () -> Uni
         if (album.coverUri == null) {
             AlbumGlyph(LucideR.drawable.lucide_ic_folder, modifier)
         } else {
+            val context = LocalContext.current
             AsyncImage(
-                model = album.coverUri,
+                model = remember(context, album) { albumCoverRequest(context, album) },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = modifier,
@@ -698,11 +716,18 @@ private fun AlbumRow(
 }
 
 @Composable
-private fun PermissionGate(onGrant: () -> Unit, onSettings: () -> Unit) {
+private fun PermissionGate(kinds: Set<MediaKind>, onGrant: () -> Unit, onSettings: () -> Unit) {
+    val title = when (kinds.singleOrNull()) {
+        MediaKind.PHOTO -> R.string.permission_title
+        MediaKind.VIDEO -> R.string.permission_title_videos
+        MediaKind.AUDIO -> R.string.permission_title_audio
+        null -> R.string.permission_title_files
+    }
+    val body = if (kinds == setOf(MediaKind.PHOTO)) R.string.permission_body else R.string.permission_body_files
     Column {
-        Text(stringResource(R.string.permission_title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
         Text(
-            stringResource(R.string.permission_body),
+            stringResource(body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.sieva.textMuted,
             modifier = Modifier.padding(top = Spacing.sm),
@@ -727,39 +752,67 @@ private fun PermissionGate(onGrant: () -> Unit, onSettings: () -> Unit) {
 }
 
 @Composable
-private fun PartialNotice(onAllowAll: () -> Unit, onSelectMore: () -> Unit) {
+private fun PartialNotice(kinds: Set<MediaKind>, onAllowAll: () -> Unit, onSelectMore: () -> Unit) {
     val sieva = MaterialTheme.sieva
+    val texts = PartialTexts.of(kinds)
     Column(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Radius.lg))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(1.dp, sieva.warning, RoundedCornerShape(Radius.lg))
-            .padding(Spacing.md),
+            .padding(start = Spacing.md, end = Spacing.md, top = Spacing.md, bottom = Spacing.xs),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(LucideR.drawable.lucide_ic_image_off), contentDescription = null, tint = sieva.warning)
             Spacer(Modifier.size(Spacing.md))
             Text(
-                stringResource(R.string.permission_partial_notice),
+                stringResource(texts.notice),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
         }
-        Spacer(Modifier.height(Spacing.sm))
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Text(
-                stringResource(R.string.permission_allow_all),
-                style = MaterialTheme.typography.labelLarge,
-                color = sieva.warning,
-                modifier = Modifier.clip(RoundedCornerShape(Radius.sm)).clickable(onClick = onAllowAll),
-            )
-            Text(
-                stringResource(R.string.permission_select_more),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.sieva.textMuted,
-                modifier = Modifier.clip(RoundedCornerShape(Radius.sm)).clickable(onClick = onSelectMore),
-            )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            NoticeAction(stringResource(texts.allowAll), sieva.warning, onAllowAll)
+            NoticeAction(stringResource(texts.selectMore), sieva.textMuted, onSelectMore)
+        }
+    }
+}
+
+@Composable
+private fun NoticeAction(text: String, color: Color, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(Radius.sm),
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color)
+    }
+}
+
+private enum class PartialTexts(val notice: Int, val allowAll: Int, val selectMore: Int) {
+    PHOTOS(
+        R.string.permission_partial_notice,
+        R.string.permission_allow_all,
+        R.string.permission_select_more,
+    ),
+    VIDEOS(
+        R.string.permission_partial_notice_videos,
+        R.string.permission_allow_all_videos,
+        R.string.permission_select_more_videos,
+    ),
+    PHOTOS_AND_VIDEOS(
+        R.string.permission_partial_notice_photos_videos,
+        R.string.permission_allow_all_photos_videos,
+        R.string.permission_select_more_photos_videos,
+    ),
+    ;
+
+    companion object {
+        fun of(kinds: Set<MediaKind>): PartialTexts = when {
+            MediaKind.VIDEO !in kinds -> PHOTOS
+            MediaKind.PHOTO !in kinds -> VIDEOS
+            else -> PHOTOS_AND_VIDEOS
         }
     }
 }

@@ -80,12 +80,22 @@
     <string name="albums_clear">重置</string>
 
     <string name="permission_title">Sieva 需要访问你的照片</string>
+    <string name="permission_title_videos">Sieva 需要访问你的视频</string>
+    <string name="permission_title_audio">Sieva 需要访问你的音频文件</string>
+    <string name="permission_title_files">Sieva 需要访问你的媒体文件</string>
     <string name="permission_body">为了找出重复照片，Sieva 会读取图库中的图片。它不会上传任何内容，所有扫描都在你的设备上进行。</string>
+    <string name="permission_body_files">为了找出重复文件，Sieva 会读取你的媒体文件。它不会上传任何内容，所有扫描都在你的设备上进行。</string>
     <string name="permission_grant">允许访问</string>
     <string name="permission_settings">打开设置</string>
     <string name="permission_partial_notice">Sieva 只能看到你选择的照片。允许访问所有照片，才能完整扫描并准确比对原图。</string>
+    <string name="permission_partial_notice_videos">Sieva 只能看到你选择的视频。允许访问所有视频，才能完整扫描并准确比对原文件。</string>
+    <string name="permission_partial_notice_photos_videos">Sieva 只能看到你选择的照片和视频。允许访问所有照片和视频，才能完整扫描并准确比对原文件。</string>
     <string name="permission_allow_all">允许访问所有照片</string>
+    <string name="permission_allow_all_videos">允许访问所有视频</string>
+    <string name="permission_allow_all_photos_videos">允许访问所有照片和视频</string>
     <string name="permission_select_more">选择更多照片</string>
+    <string name="permission_select_more_videos">选择更多视频</string>
+    <string name="permission_select_more_photos_videos">选择更多照片和视频</string>
 
     <string name="scanning_title">正在扫描…</string>
     <string name="scanning_phase_scanning">正在收集文件</string>

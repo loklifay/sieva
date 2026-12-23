@@ -94,12 +94,22 @@
 
     <!-- Запрос доступа -->
     <string name="permission_title">Sieva нужен доступ к фото</string>
+    <string name="permission_title_videos">Sieva нужен доступ к видео</string>
+    <string name="permission_title_audio">Sieva нужен доступ к аудио</string>
+    <string name="permission_title_files">Sieva нужен доступ к медиафайлам</string>
     <string name="permission_body">Чтобы найти дубликаты, Sieva читает изображения в галерее. Ничего никуда не загружается — весь анализ идёт на устройстве.</string>
+    <string name="permission_body_files">Чтобы найти дубликаты, Sieva читает медиафайлы. Ничего никуда не загружается — весь анализ идёт на устройстве.</string>
     <string name="permission_grant">Разрешить доступ</string>
     <string name="permission_settings">Открыть настройки</string>
     <string name="permission_partial_notice">Sieva видит только выбранные фото. Дайте доступ ко всем фото для полного поиска и точного сравнения оригиналов.</string>
+    <string name="permission_partial_notice_videos">Sieva видит только выбранные видео. Дайте доступ ко всем видео для полного поиска и точного сравнения оригиналов.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva видит только выбранные фото и видео. Дайте доступ ко всем фото и видео для полного поиска и точного сравнения оригиналов.</string>
     <string name="permission_allow_all">Разрешить все фото</string>
+    <string name="permission_allow_all_videos">Разрешить все видео</string>
+    <string name="permission_allow_all_photos_videos">Разрешить все фото и видео</string>
     <string name="permission_select_more">Выбрать ещё фото</string>
+    <string name="permission_select_more_videos">Выбрать ещё видео</string>
+    <string name="permission_select_more_photos_videos">Выбрать ещё фото и видео</string>
 
     <!-- Прогресс сканирования -->
     <string name="scanning_title">Сканирование…</string>

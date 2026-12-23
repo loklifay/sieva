@@ -83,12 +83,22 @@
     <string name="albums_clear">Zurücksetzen</string>
 
     <string name="permission_title">Sieva braucht Zugriff auf Ihre Fotos</string>
+    <string name="permission_title_videos">Sieva braucht Zugriff auf Ihre Videos</string>
+    <string name="permission_title_audio">Sieva braucht Zugriff auf Ihre Audiodateien</string>
+    <string name="permission_title_files">Sieva braucht Zugriff auf Ihre Mediendateien</string>
     <string name="permission_body">Um Duplikate zu finden, liest Sieva die Bilder in Ihrer Galerie. Es wird nie etwas hochgeladen — die gesamte Suche läuft auf Ihrem Gerät.</string>
+    <string name="permission_body_files">Um Duplikate zu finden, liest Sieva Ihre Mediendateien. Es wird nie etwas hochgeladen — die gesamte Suche läuft auf Ihrem Gerät.</string>
     <string name="permission_grant">Zugriff erlauben</string>
     <string name="permission_settings">Einstellungen öffnen</string>
     <string name="permission_partial_notice">Sieva sieht nur die von Ihnen ausgewählten Fotos. Erlauben Sie den Zugriff auf alle Fotos für eine vollständige Suche und den exakten Abgleich der Originale.</string>
+    <string name="permission_partial_notice_videos">Sieva sieht nur die von Ihnen ausgewählten Videos. Erlauben Sie den Zugriff auf alle Videos für eine vollständige Suche und den exakten Abgleich der Originale.</string>
+    <string name="permission_partial_notice_photos_videos">Sieva sieht nur die von Ihnen ausgewählten Fotos und Videos. Erlauben Sie den Zugriff auf alle Fotos und Videos für eine vollständige Suche und den exakten Abgleich der Originale.</string>
     <string name="permission_allow_all">Alle Fotos erlauben</string>
+    <string name="permission_allow_all_videos">Alle Videos erlauben</string>
+    <string name="permission_allow_all_photos_videos">Alle Fotos und Videos erlauben</string>
     <string name="permission_select_more">Weitere Fotos auswählen</string>
+    <string name="permission_select_more_videos">Weitere Videos auswählen</string>
+    <string name="permission_select_more_photos_videos">Weitere Fotos und Videos auswählen</string>
 
     <string name="scanning_title">Suche läuft…</string>
     <string name="scanning_phase_scanning">Dateien werden gesammelt</string>

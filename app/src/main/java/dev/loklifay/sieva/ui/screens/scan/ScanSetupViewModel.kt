@@ -15,6 +15,7 @@ import dev.loklifay.sieva.scan.ScanState
 import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -76,21 +77,23 @@ class ScanSetupViewModel @Inject constructor(
 
     fun setMinFileSize(bytes: Long) = edit { it.copy(minFileSizeBytes = bytes.coerceAtLeast(0)) }
 
+    /** A null list means "still loading". [keepShown] keeps the current list until a new one loads. */
     // The MediaStore query may fail in many ways. The sheet then shows an empty list.
     @Suppress("TooGenericExceptionCaught")
-    /** A null list means "still loading". */
-    fun loadAlbums(kinds: Set<MediaKind>) {
+    fun loadAlbums(kinds: Set<MediaKind>, keepShown: Boolean = false) {
         albumsJob?.cancel()
-        _albums.value = null
+        if (!keepShown) _albums.value = null
         albumsJob = viewModelScope.launch {
-            _albums.value = try {
+            val loaded = try {
                 mediaSource.albums(kinds)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 SievaLog.e("Album list could not be loaded", e)
-                emptyList()
+                _albums.value.orEmpty()
             }
+            ensureActive()
+            _albums.value = loaded
         }
     }
 
