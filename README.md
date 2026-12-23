@@ -26,22 +26,22 @@
 ## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/sparkles.svg"><img src=".github/icons/light/sparkles.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;What it does
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/copy.svg"><img src=".github/icons/light/copy.svg" width="18" height="18" align="top" alt=""></picture> **Identical files**<br>
-Byte-for-byte copies: the photo a messenger saved twice, the backup that came back, the download you forgot about.
+Byte-for-byte copies: the photo a messenger saved twice, the backup that came back, the download you forgot about. Videos and audio too, if you turn them on.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/file-image.svg"><img src=".github/icons/light/file-image.svg" width="18" height="18" align="top" alt=""></picture> **The same picture in another file**<br>
 Two files whose bytes differ but whose pixels do not, such as a copy with its metadata stripped, are told apart from mere look-alikes.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/images.svg"><img src=".github/icons/light/images.svg" width="18" height="18" align="top" alt=""></picture> **Look-alikes**<br>
-Resized, recompressed or lightly edited copies and burst shots, grouped by how alike they look. You set how strict it is, from 50 to 100 percent.
+Resized, recompressed or lightly edited copies and burst shots, grouped by how alike they look. You set how strict it is, from 50 to 100 percent. For videos, re-encoded and downscaled copies of the same length.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/star.svg"><img src=".github/icons/light/star.svg" width="18" height="18" align="top" alt=""></picture> **Picks the copy to keep**<br>
 The smallest of identical files, the largest of look-alikes. Select everything but the best in one tap, or keep the newest or the oldest of every group.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/blend.svg"><img src=".github/icons/light/blend.svg" width="18" height="18" align="top" alt=""></picture> **Compare before you delete**<br>
-A full-screen viewer with zoom, swipe between copies, what differs from the best one, and a difference view that lights up every pixel that changed.
+A full-screen viewer with zoom, swipe between copies, what differs from the best one, and a difference view that lights up every pixel that changed. Videos and audio play right there.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/trash-2.svg"><img src=".github/icons/light/trash-2.svg" width="18" height="18" align="top" alt=""></picture> **Deletes with care**<br>
-Through Android's own confirmation, to the system trash on Android 11 and newer or for good. It warns you when a whole group would be gone.
+Through Android's own confirmation, to the system trash on Android 11 and newer or for good. It warns you when a whole group would be gone, and keeps any file that changed after the scan. Before deleting identical files for good it compares them byte by byte.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/eye-off.svg"><img src=".github/icons/light/eye-off.svg" width="18" height="18" align="top" alt=""></picture> **Remembers your corrections**<br>
 Mark a shot as "not a duplicate" or hide a whole group of look-alikes, and the next scan will respect it.
@@ -53,7 +53,7 @@ Scan the whole gallery, only some albums, or everything except a few. Small file
 Leave the app and the scan goes on, with its progress in a notification that brings you to the results.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/database-zap.svg"><img src=".github/icons/light/database-zap.svg" width="18" height="18" align="top" alt=""></picture> **Faster the second time**<br>
-Photos that have not changed are not read again. The cache can be switched off, and then nothing is kept.
+Files that have not changed are not read again. The cache can be switched off, and then nothing is kept.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/sun-moon.svg"><img src=".github/icons/light/sun-moon.svg" width="18" height="18" align="top" alt=""></picture> **Quiet to look at**<br>
 A monochrome interface, light or true-black dark, and two launcher icons to choose from.
@@ -66,7 +66,8 @@ welcome (see [CONTRIBUTING](CONTRIBUTING.md)).
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/scan-search.svg"><img src=".github/icons/light/scan-search.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;How it finds duplicates
 
-Four stages, each cheaper than the next, so most photos never reach the expensive ones:
+Four stages for photos, each cheaper than the next, so most never reach the expensive ones. Videos go
+through the first two and a comparison of their own, audio through the first two only:
 
 | Stage | What it does | Finds |
 | --- | --- | --- |
@@ -74,6 +75,7 @@ Four stages, each cheaper than the next, so most photos never reach the expensiv
 | Content hash | XXH64 of the original bytes, grouped by size and hash | Identical files |
 | Perceptual hash | 32×32 luma, 2D DCT, the 16×16 low-frequency block against its median: 256 bits. A BK-tree finds the neighbours within the chosen distance | Look-alikes |
 | Pixels | A look-alike group at zero distance whose decoded pixels match | The same picture in another file |
+| Video frames | Eight frames of each video of about the same length and shape, hashed the same way and compared by their median distance | Re-encoded videos |
 
 Look-alikes gather around one representative rather than chaining A to B to C, and a portrait is never
 grouped with a landscape. The engine is plain Kotlin with no Android in it, in the
@@ -108,13 +110,13 @@ Every change has to pass
 ## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/shield-check.svg"><img src=".github/icons/light/shield-check.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;Privacy
 
 Sieva does not ask for network access, so it cannot send anything anywhere. It has no accounts,
-analytics or advertising. Your photos are read on the device. What Sieva keeps there is its settings,
+analytics or advertising. Your files are read on the device. What Sieva keeps there is its settings,
 the hash cache, which you can switch off, and the corrections you made. None of it goes to Android's
 cloud backup. A direct transfer to a new phone on Android 12 and newer carries the settings only.
 
-It asks to read your photos, to read their original bytes (on Android 10 and newer this permission
+It asks to read your photos, and your videos or audio only when you turn them on. It also asks to read their original bytes (on Android 10 and newer this permission
 also covers location metadata, which Sieva does not use), and to show a notification while a scan runs. On
-Android 8 and 9 it also asks to write to storage, which deleting other apps' photos needs there. Nothing is
+Android 8 and 9 it also asks to write to storage, which deleting other apps' files needs there. Nothing is
 deleted without your confirmation; on Android 10 and newer, Android's own confirmation as well.
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/activity.svg"><img src=".github/icons/light/activity.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;Status
