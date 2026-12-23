@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import androidx.exifinterface.media.ExifInterface
 import dev.loklifay.sieva.engine.ColorHistogram
-import dev.loklifay.sieva.engine.ContentReader
 import dev.loklifay.sieva.engine.FrameSignature
 import dev.loklifay.sieva.engine.PerceptualHash
 import dev.loklifay.sieva.engine.PerceptualHasher
@@ -25,16 +24,18 @@ import kotlinx.coroutines.withContext
  * Reads image content for the scanner from MediaStore content URIs. Exact hashing prefers the
  * un-redacted original (ACCESS_MEDIA_LOCATION) and falls back to the redacted URI when it cannot be opened.
  */
-class MediaStoreContentReader(private val context: Context) : ContentReader {
+class MediaStoreContentReader(private val context: Context) : MediaContentReader {
 
-    override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? = withContext(Dispatchers.IO) {
-        val original = originalUri(item)
-        val plain = Uri.parse(item.uri)
-        // Opening the original throws without ACCESS_MEDIA_LOCATION. The redacted bytes still match identical files.
-        val hash = hashStream(original, onBytes) ?: if (original != plain) hashStream(plain, onBytes) else null
-        if (hash == null) SievaLog.w("contentHash failed for ${item.displayName}")
-        hash
-    }
+    override suspend fun contentDigest(item: MediaItem, onBytes: (Long) -> Unit): ContentDigest? =
+        withContext(Dispatchers.IO) {
+            val original = originalUri(item)
+            hashStream(original, onBytes)?.let { return@withContext ContentDigest(it, original = true) }
+            val plain = Uri.parse(item.uri)
+            // The original does not open without ACCESS_MEDIA_LOCATION. Redacted bytes still match identical files.
+            val redacted = if (original != plain) hashStream(plain, onBytes) else null
+            if (redacted == null) SievaLog.w("contentHash failed for ${item.displayName}")
+            redacted?.let { ContentDigest(it, original = false) }
+        }
 
     override suspend fun perceptualHash(image: MediaItem): PerceptualHash? = withContext(Dispatchers.IO) {
         runCatching { decodeLumaGrid(image.uri)?.let { PerceptualHasher.hash(it) } }
@@ -52,31 +53,38 @@ class MediaStoreContentReader(private val context: Context) : ContentReader {
         runCatching {
             val uri = Uri.parse(image.uri)
             val bounds = decodeBounds(uri) ?: return@runCatching null
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
-            // BitmapFactory decodes only the first frame, so different GIF animations could share a digest.
-            if (bounds.outMimeType == GIF_MIME) return@runCatching null
-
-            val options = BitmapFactory.Options().apply {
-                inSampleSize = sampleSizeForCap(bounds.outWidth, bounds.outHeight, PIXEL_CAP)
-                inPreferredConfig = Bitmap.Config.ARGB_8888
-            }
-            val bitmap = context.contentResolver.openInputStream(uri)
-                ?.use { BitmapFactory.decodeStream(it, null, options) } ?: return@runCatching null
-
-            val width = bitmap.width
-            val height = bitmap.height
-            val pixels = IntArray(width * height)
-            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-            bitmap.recycle()
-
-            val hasher = XxHash64()
-            val header = ByteArray(8)
-            writeIntLe(header, 0, width)
-            writeIntLe(header, 4, height)
-            hasher.update(header)
-            hashPixels(hasher, pixels)
-            hasher.digestHex()
+            // BitmapFactory decodes only one frame, so different animations could share a digest.
+            if (bounds.outMimeType == GIF_MIME || mayHoldSeveralFrames(uri)) return@runCatching null
+            decode(uri, sampleSizeForCap(bounds.outWidth, bounds.outHeight, PIXEL_CAP))?.let(::digestOf)
         }.onFailure { SievaLog.w("pixelDigest failed for ${image.displayName}", it) }.getOrNull()
+    }
+
+    private fun mayHoldSeveralFrames(uri: Uri): Boolean =
+        context.contentResolver.openInputStream(uri)?.use { mayHoldSeveralFrames(it) } ?: true
+
+    /** Recycles [bitmap]. Reads in stripes to avoid a full copy. */
+    private fun digestOf(bitmap: Bitmap): String = try {
+        val width = bitmap.width
+        val height = bitmap.height
+        val hasher = XxHash64()
+        val header = ByteArray(2 * Int.SIZE_BYTES)
+        writeIntLe(header, 0, width)
+        writeIntLe(header, Int.SIZE_BYTES, height)
+        hasher.update(header)
+
+        val rows = (PIXEL_CHUNK / width).coerceIn(1, height)
+        val pixels = IntArray(width * rows)
+        val bytes = ByteArray(pixels.size * Int.SIZE_BYTES)
+        for (top in 0 until height step rows) {
+            val stripe = minOf(rows, height - top)
+            bitmap.getPixels(pixels, 0, width, 0, top, width, stripe)
+            val count = width * stripe
+            for (i in 0 until count) writeIntLe(bytes, i * Int.SIZE_BYTES, pixels[i])
+            hasher.update(bytes, 0, count * Int.SIZE_BYTES)
+        }
+        hasher.digestHex()
+    } finally {
+        bitmap.recycle()
     }
 
     // Boundary: one unreadable file must not fail the scan.
@@ -105,7 +113,7 @@ class MediaStoreContentReader(private val context: Context) : ContentReader {
                 decoded++
                 FrameSignature.frameHash(lumaGridOf(frame))
             }
-            if (decoded > 0) return@withContext FrameSignature(frames)
+            if (decoded > 0) return@withContext FrameSignature(frames, complete = decoded == frames.size)
             SievaLog.w("no frame could be decoded from ${video.displayName}")
             null
         } catch (e: CancellationException) {
@@ -128,16 +136,9 @@ class MediaStoreContentReader(private val context: Context) : ContentReader {
 
     private fun decodeLumaGrid(uriString: String): FloatArray? {
         val uri = Uri.parse(uriString)
-        val bounds = decodeBounds(uri)?.takeIf { it.outWidth > 0 && it.outHeight > 0 } ?: return null
+        val bounds = decodeBounds(uri) ?: return null
         val orientation = readOrientation(uri) ?: return null
-
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSizeForMinSide(minOf(bounds.outWidth, bounds.outHeight), DECODE_TARGET)
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-        val decoded = context.contentResolver.openInputStream(uri)
-            ?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
-
+        val decoded = decodeSmall(uri, bounds) ?: return null
         return orient(lumaGridOf(decoded), PerceptualHasher.INPUT_SIDE, orientation)
     }
 
@@ -152,14 +153,7 @@ class MediaStoreContentReader(private val context: Context) : ContentReader {
     private fun decodeHistogram(uriString: String): IntArray? {
         val uri = Uri.parse(uriString)
         val bounds = decodeBounds(uri) ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-        val options = BitmapFactory.Options().apply {
-            inSampleSize = sampleSizeForMinSide(minOf(bounds.outWidth, bounds.outHeight), DECODE_TARGET)
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-        val decoded = context.contentResolver.openInputStream(uri)
-            ?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
+        val decoded = decodeSmall(uri, bounds) ?: return null
 
         // A global colour distribution is rotation-invariant, so EXIF orientation is irrelevant here.
         val scaled = Bitmap.createScaledBitmap(decoded, HIST_SIDE, HIST_SIDE, true)
@@ -178,12 +172,25 @@ class MediaStoreContentReader(private val context: Context) : ContentReader {
         return histogram
     }
 
+    /** Null when the file cannot be opened or is not a supported image. */
     private fun decodeBounds(uri: Uri): BitmapFactory.Options? {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         // decodeStream always returns null with inJustDecodeBounds. Only outWidth/outHeight are set.
         val stream = context.contentResolver.openInputStream(uri) ?: return null
         stream.use { BitmapFactory.decodeStream(it, null, options) }
-        return options
+        return options.takeIf { it.outWidth > 0 && it.outHeight > 0 }
+    }
+
+    /** Decodes to the smallest power-of-two reduction that keeps [DECODE_TARGET] pixels on the short side. */
+    private fun decodeSmall(uri: Uri, bounds: BitmapFactory.Options): Bitmap? =
+        decode(uri, sampleSizeForMinSide(minOf(bounds.outWidth, bounds.outHeight), DECODE_TARGET))
+
+    private fun decode(uri: Uri, sampleSize: Int): Bitmap? {
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
     }
 
     /** Null when the file cannot be opened. A missing or unparsable EXIF block reads as normal. */
@@ -244,21 +251,6 @@ class MediaStoreContentReader(private val context: Context) : ContentReader {
         var sample = 1
         while ((width.toLong() / sample) * (height.toLong() / sample) > cap) sample *= 2
         return sample
-    }
-
-    private fun hashPixels(hasher: XxHash64, pixels: IntArray) {
-        val buffer = ByteArray(PIXEL_CHUNK * 4)
-        var i = 0
-        while (i < pixels.size) {
-            val count = minOf(PIXEL_CHUNK, pixels.size - i)
-            var b = 0
-            for (j in 0 until count) {
-                writeIntLe(buffer, b, pixels[i + j])
-                b += 4
-            }
-            hasher.update(buffer, 0, count * 4)
-            i += count
-        }
     }
 
     private fun writeIntLe(data: ByteArray, offset: Int, value: Int) {

@@ -1,6 +1,7 @@
 package dev.loklifay.sieva.data.media
 
 import android.net.Uri
+import android.provider.MediaStore
 import dev.loklifay.sieva.engine.model.MediaItem
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -51,6 +52,33 @@ class MediaStoreContentReaderTest {
         assertNull(reader.pixelDigest(serve("animation.gif", encode("gif"))))
     }
 
+    @Test
+    fun `pixelDigest skips an animated PNG`() = runTest {
+        val still = encode("png")
+        // An acTL chunk of one frame, right after the signature and IHDR. The decoder does not check its CRC.
+        val control = byteArrayOf(0, 0, 0, 8) + "acTL".toByteArray() + ByteArray(12)
+        val animated = still.copyOf(PNG_HEADER_BYTES) + control + still.drop(PNG_HEADER_BYTES)
+
+        assertNotNull(reader.perceptualHash(serve("animated-hash.png", animated)))
+        assertNull(reader.pixelDigest(serve("animated.png", animated)))
+    }
+
+    @Test
+    fun `contentDigest tells the original from the redacted copy`() = runTest {
+        val image = serve("photo.jpg", encode("jpg"))
+        val plain = Uri.parse("content://media/external/images/media/1")
+        val original = MediaStore.setRequireOriginal(plain)
+        val item = image.copy(uri = plain.toString())
+        val resolver = shadowOf(context.contentResolver)
+        resolver.registerInputStreamSupplier(plain) { ByteArrayInputStream(byteArrayOf(1)) }
+        resolver.registerInputStreamSupplier(original) { throw UnsupportedOperationException("no permission") }
+
+        assertEquals(false, reader.contentDigest(item) {}?.original)
+
+        resolver.registerInputStreamSupplier(original) { ByteArrayInputStream(byteArrayOf(2)) }
+        assertEquals(true, reader.contentDigest(item) {}?.original)
+    }
+
     /** A change of these bits invalidates every cached perceptual hash. */
     @Test
     fun `perceptualHash of a fixed colour PNG is pinned`() = runTest {
@@ -65,6 +93,12 @@ class MediaStoreContentReaderTest {
         val histogram = reader.colorHistogram(servePinned())
 
         assertEquals(PINNED_HISTOGRAM, histogram?.joinToString(","))
+    }
+
+    /** A change of this digest invalidates every cached pixel digest. */
+    @Test
+    fun `pixelDigest of a fixed colour PNG is pinned`() = runTest {
+        assertEquals(PINNED_DIGEST, reader.pixelDigest(servePinned()))
     }
 
     private fun servePinned() = serve("pinned.png", texturedPng(), width = PINNED_WIDTH, height = PINNED_HEIGHT)
@@ -108,12 +142,14 @@ class MediaStoreContentReaderTest {
 
     private companion object {
         const val SIDE = 64
+        const val PNG_HEADER_BYTES = 33
         const val OPENS_PER_PERCEPTUAL_HASH = 3
         const val PINNED_SEED = 20261211L
         const val PINNED_WIDTH = 300
         const val PINNED_HEIGHT = 200
         const val BLOCK = 10
         const val PINNED_PHASH = "b8dacdbf10648157afae0dd7cdc18668a5b54c0700bb7af8bf0c217cca1da343"
+        const val PINNED_DIGEST = "427f60c2b7d62bdf"
         const val PINNED_HISTOGRAM = "2,0,1,5,4,4,5,7,2,4,5,4,4,4,7,1,7,5,5,2,3,4,5,1,8,8,6,4,3,5,12,1," +
             "3,2,5,6,1,0,2,1,5,4,5,7,8,2,3,3,3,4,2,1,5,7,1,4,2,3,6,2,4,4,1,12"
     }

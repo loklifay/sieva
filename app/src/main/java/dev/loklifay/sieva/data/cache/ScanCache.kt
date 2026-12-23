@@ -47,6 +47,10 @@ class ScanCache(private val directory: File, private val fileName: String = FILE
     @Volatile
     private var loaded = false
 
+    // Set after the map changes and cleared before a snapshot, so the next persist writes a racing change.
+    @Volatile
+    private var dirty = false
+
     // Null until the setting is known: the cache then neither reads, writes nor deletes anything.
     @Volatile
     private var policy: Boolean? = null
@@ -83,42 +87,53 @@ class ScanCache(private val directory: File, private val fileName: String = FILE
 
     fun getFrameSignature(video: MediaItem): FrameSignature? = if (enabled) valid(video)?.frames else null
 
-    fun putFrameSignature(video: MediaItem, frames: FrameSignature) = update(video) { it.copy(frames = frames) }
+    /** Ignores an incomplete signature, so its failed frames are read again. */
+    fun putFrameSignature(video: MediaItem, frames: FrameSignature) {
+        if (frames.complete) update(video) { it.copy(frames = frames) }
+    }
 
     /** Drops entries for files no longer in the gallery. */
     fun retainOnly(currentIds: Set<Long>) {
         if (!enabled || !loaded) return
-        map.keys.retainAll(currentIds)
+        if (map.keys.retainAll(currentIds)) dirty = true
     }
 
     /** Forgets everything and removes the on-disk file. */
     fun clear() {
         synchronized(lock) {
+            // Before the swap: a write to the new map must stay marked.
+            dirty = false
             map = ConcurrentHashMap()
             loaded = true
-            if (!file().deleteWithTemp()) SievaLog.w("scan cache file could not be deleted")
+            if (!file().deleteWithTemp()) {
+                // The next persist then overwrites the old entries.
+                dirty = true
+                SievaLog.w("scan cache file could not be deleted")
+            }
         }
     }
 
-    /** Reads the file into memory if that has not happened yet. Blocking: call it off the main thread. */
+    /** Blocking: call it off the main thread. */
     fun ensureLoaded() {
         if (loaded) return
         synchronized(lock) {
-            if (loaded) return
+            if (loaded || !enabled) return
             // Still empty here: writers wait in ensureLoaded and retainOnly skips an unloaded cache.
             map = readFile() ?: ConcurrentHashMap()
             loaded = true
         }
     }
 
-    /** Writes the cache to disk atomically. Call once a scan settles. */
+    /** Writes only if something changed since the last write. Call once a scan settles. */
     fun persist() {
         synchronized(lock) {
-            if (!enabled || !loaded) return
+            if (!enabled || !loaded || !dirty) return
+            dirty = false
             val snapshot = map.entries.map { it.key to it.value }
             try {
                 file().writeAtomically { output -> write(output, snapshot) }
             } catch (e: IOException) {
+                dirty = true
                 SievaLog.w("scan cache could not be written", e)
             }
         }
@@ -137,7 +152,9 @@ class ScanCache(private val directory: File, private val fileName: String = FILE
     }
 
     private fun read(input: DataInputStream, length: Long): ConcurrentHashMap<Long, Entry> {
-        requireFormat(input.readInt() == MAGIC) { "scan cache: bad magic" }
+        val magic = input.readInt()
+        requireFormat(magic == MAGIC || magic == MAGIC_LEGACY) { "scan cache: bad magic" }
+        val legacy = magic == MAGIC_LEGACY
         val count = input.readInt()
         requireFormat(count >= 0 && count.toLong() * MIN_ENTRY_BYTES <= length - HEADER_BYTES) {
             "scan cache: $count entries do not fit in $length bytes"
@@ -151,13 +168,18 @@ class ScanCache(private val directory: File, private val fileName: String = FILE
             requireFormat(flags and KNOWN_FLAGS.inv() == 0) { "scan cache: unknown flags $flags" }
             val contentHash = if (flags and FLAG_CONTENT != 0) input.readUTF() else null
             val pHash = if (flags and FLAG_PHASH != 0) LongArray(PerceptualHash.WORDS) { input.readLong() } else null
-            val pixelDigest = if (flags and FLAG_PIXELS != 0) input.readUTF() else null
+            val pixelDigest = if (flags and FLAG_PIXELS != 0) input.readUTF().takeUnless { legacy } else null
             val histogram = if (flags and FLAG_HISTOGRAM != 0) readHistogram(input) else null
-            val frames = if (flags and FLAG_FRAMES != 0) readFrames(input) else null
+            val frames = if (flags and FLAG_FRAMES != 0) {
+                readFrames(input).takeUnless { legacy && null in it.frames }
+            } else {
+                null
+            }
             val entry = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram, frames)
             requireFormat(entries.put(id, entry) == null) { "scan cache: duplicate id $id" }
         }
         requireFormat(input.read() == -1) { "scan cache: trailing bytes after $count entries" }
+        dirty = legacy
         return entries
     }
 
@@ -231,14 +253,17 @@ class ScanCache(private val directory: File, private val fileName: String = FILE
             change(existing?.takeIf { it.matches(image) } ?: Entry(image.dateModifiedSeconds, image.sizeBytes))
         }
         // A map read after a disable's swap must see the flag down, so the write cannot outlive the clear().
-        if (!enabled) target.remove(image.id)
+        if (enabled) dirty = true else target.remove(image.id)
     }
 
     private fun file(): File = File(directory, fileName)
 
     private companion object {
         const val FILE_NAME = "scan-hash-cache.bin"
-        const val MAGIC = 0x53564331 // "SVC1"
+        const val MAGIC = 0x53564332 // "SVC2"
+
+        // "SVC1", read only. Its pixel digests may be of animations, its frame gaps may be failed reads.
+        const val MAGIC_LEGACY = 0x53564331
         const val FLAG_CONTENT = 1
         const val FLAG_PHASH = 2
         const val FLAG_PIXELS = 4

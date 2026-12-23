@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -246,7 +247,9 @@ class ScanCacheTest {
             }
             cache.persist()
             assertNull(enabledCache().getContentHash(image(0)))
-            assertEquals(HEADER_BYTES, File(dir, "scan-hash-cache.bin").length())
+            // Written only when a racing write marked the cache as changed.
+            val file = File(dir, "scan-hash-cache.bin")
+            assertTrue(!file.exists() || file.length() == HEADER_BYTES)
             cache.clear()
         }
     }
@@ -384,12 +387,116 @@ class ScanCacheTest {
         assertNull(enabledCache().getContentHash(image(1)))
     }
 
+    @Test
+    fun `a cache in the first format drops what it cannot vouch for and is rewritten`() {
+        val hash = LongArray(PerceptualHash.WORDS) { it + 1L }
+        writeCacheFile { output ->
+            output.writeInt(LEGACY_MAGIC)
+            output.writeInt(2)
+            for ((id, present) in listOf(1L to 0xFF, 2L to 0xFE)) {
+                output.writeLong(id)
+                output.writeLong(100)
+                output.writeLong(2000)
+                output.writeByte(1 or 2 or 4 or 8 or 16)
+                output.writeUTF("content")
+                hash.forEach(output::writeLong)
+                output.writeUTF("pixels")
+                output.writeInt(64)
+                repeat(64) { output.writeInt(it) }
+                output.writeByte(present)
+                repeat(Integer.bitCount(present)) { hash.forEach(output::writeLong) }
+            }
+        }
+
+        fun check(cache: ScanCache) {
+            for (id in 1L..2L) {
+                assertEquals("content", cache.getContentHash(image(id)))
+                assertArrayEquals(hash, cache.getPerceptualHash(image(id))?.bits)
+                assertArrayEquals(IntArray(64) { it }, cache.getColorHistogram(image(id)))
+                assertNull(cache.getPixelDigest(image(id)))
+            }
+            assertEquals(true, cache.getFrameSignature(image(1))?.frames?.none { it == null })
+            assertNull(cache.getFrameSignature(image(2)))
+        }
+        val migrated = enabledCache()
+        check(migrated)
+        migrated.persist()
+
+        val magic = DataInputStream(File(dir, "scan-hash-cache.bin").inputStream()).use { it.readInt() }
+        assertEquals(CACHE_MAGIC, magic)
+        check(enabledCache())
+    }
+
+    @Test
+    fun `an unchanged cache is not written again`() {
+        val file = File(dir, "scan-hash-cache.bin")
+        val cache = enabledCache()
+        cache.putContentHash(image(1), "abc")
+        cache.persist()
+        assertTrue(file.delete())
+
+        cache.persist()
+        cache.retainOnly(setOf(1L))
+        cache.persist()
+        assertFalse(file.exists())
+
+        cache.retainOnly(emptySet())
+        cache.persist()
+        assertEquals(HEADER_BYTES, file.length())
+    }
+
+    @Test
+    fun `a failed write is repeated by the next persist`() {
+        val file = File(dir, "scan-hash-cache.bin")
+        val cache = enabledCache()
+        cache.putContentHash(image(1), "abc")
+        // A directory in place of the temp file fails the write.
+        val temp = File(dir, "scan-hash-cache.bin.tmp")
+        val blocker = File(temp, "blocker")
+        assertTrue(temp.mkdirs() && blocker.createNewFile())
+        cache.persist()
+        assertFalse(file.exists())
+
+        assertTrue(blocker.delete() && temp.delete())
+        cache.persist()
+        assertEquals("abc", enabledCache().getContentHash(image(1)))
+    }
+
+    @Test
+    fun `turning the cache off and on again forgets the pending write`() {
+        val cache = enabledCache()
+        cache.putContentHash(image(1), "abc")
+        cache.setEnabled(false)
+        cache.setEnabled(true)
+        cache.persist()
+        assertFalse(File(dir, "scan-hash-cache.bin").exists())
+
+        cache.putContentHash(image(2), "def")
+        cache.persist()
+        assertEquals("def", enabledCache().getContentHash(image(2)))
+        assertNull(enabledCache().getContentHash(image(1)))
+    }
+
+    @Test
+    fun `the file is not read before the setting is known`() {
+        val cache = ScanCache(dir)
+        cache.ensureLoaded()
+        enabledCache().apply {
+            putContentHash(image(1), "abc")
+            persist()
+        }
+
+        cache.setEnabled(true)
+        assertEquals("abc", cache.getContentHash(image(1)))
+    }
+
     private fun writeCacheFile(write: (DataOutputStream) -> Unit) {
         DataOutputStream(File(dir, "scan-hash-cache.bin").outputStream()).use(write)
     }
 
     private companion object {
-        const val CACHE_MAGIC = 0x53564331
+        const val CACHE_MAGIC = 0x53564332
+        const val LEGACY_MAGIC = 0x53564331
         const val ENTRIES_PER_WORKER = 200
         const val PERSISTS = 20
         const val RACES = 50

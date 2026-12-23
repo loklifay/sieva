@@ -1,5 +1,6 @@
 package dev.loklifay.sieva.data.cache
 
+import dev.loklifay.sieva.data.media.MediaContentReader
 import dev.loklifay.sieva.engine.ContentReader
 import dev.loklifay.sieva.engine.FrameSignature
 import dev.loklifay.sieva.engine.PerceptualHash
@@ -10,12 +11,18 @@ import dev.loklifay.sieva.engine.model.MediaItem
  * Null results are not cached, so a failed read is retried.
  */
 class CachingContentReader(
-    private val delegate: ContentReader,
+    private val delegate: MediaContentReader,
     private val caches: ScanCaches,
 ) : ContentReader {
 
-    override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? =
-        cached(item, ScanCache::getContentHash, ScanCache::putContentHash) { delegate.contentHash(it, onBytes) }
+    /** The digest of a redacted copy is not cached: it differs from the digest of the original bytes. */
+    override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? {
+        val cache = caches.of(item.kind)
+        cache.getContentHash(item)?.let { return it }
+        val digest = delegate.contentDigest(item, onBytes) ?: return null
+        if (digest.original) cache.putContentHash(item, digest.hex)
+        return digest.hex
+    }
 
     override suspend fun perceptualHash(image: MediaItem): PerceptualHash? =
         cached(image, ScanCache::getPerceptualHash, ScanCache::putPerceptualHash, delegate::perceptualHash)
