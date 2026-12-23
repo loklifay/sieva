@@ -1,6 +1,5 @@
 package dev.loklifay.sieva.engine
 
-import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanSettings
@@ -15,16 +14,6 @@ import kotlin.random.Random
 /** Everyday edits run through the real perceptual hasher; luma grids stand in for the decoded input. */
 class MatchKindCasesTest {
     private val side = PerceptualHasher.INPUT_SIDE
-
-    private class Reader(
-        private val grids: Map<Long, FloatArray>,
-        private val pixels: Map<Long, String>,
-    ) : ContentReader {
-        override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? = null
-        override suspend fun perceptualHash(image: MediaItem) = grids[image.id]?.let { PerceptualHasher.hash(it) }
-        override suspend fun pixelDigest(image: MediaItem) = pixels[image.id]
-        override suspend fun colorHistogram(image: MediaItem): IntArray? = null
-    }
 
     /** Waves plus fixed texture: on a smooth grid any noise flips most pHash bits. */
     private fun scene(): FloatArray {
@@ -41,7 +30,7 @@ class MatchKindCasesTest {
         grids: Map<Long, FloatArray>,
         pixels: Map<Long, String>,
         threshold: Int = 90,
-    ) = DuplicateScanner(ListImageSource(grids.keys.map { image(it) }), Reader(grids, pixels))
+    ) = DuplicateScanner(ListImageSource(grids.keys.map { image(it) }), FakeReader(grids = grids, pixels = pixels))
         .scan(ScanSettings(method = HashMethod.PERCEPTUAL, similarityThreshold = threshold, minFileSizeBytes = 0)) {}
         .groups
 

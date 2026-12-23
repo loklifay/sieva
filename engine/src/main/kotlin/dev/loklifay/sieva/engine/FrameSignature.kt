@@ -2,18 +2,27 @@ package dev.loklifay.sieva.engine
 
 import kotlin.math.sqrt
 
-/** Perceptual hashes of a video's frames at fixed shares of its length. Null marks an unreadable or too even frame. */
-class FrameSignature(val frames: List<PerceptualHash?>) {
+/**
+ * Perceptual hashes of a video's frames at fixed shares of its length. Null marks an unreadable or too even frame.
+ * [complete] is false when a frame could not be read. It is not part of equality.
+ */
+class FrameSignature(val frames: List<PerceptualHash?>, val complete: Boolean = true) {
     init {
         require(frames.size == FRAME_COUNT) { "a signature is $FRAME_COUNT frames, got ${frames.size}" }
     }
 
     /** The upper median of the frame distances, or null when fewer than [MIN_COMMON_FRAMES] frames compare. */
     fun distanceTo(other: FrameSignature): Int? {
-        val distances = frames.zip(other.frames) { a, b -> if (a != null && b != null) a.distanceTo(b) else null }
-            .filterNotNull()
-            .sorted()
-        return if (distances.size < MIN_COMMON_FRAMES) null else distances[distances.size / 2]
+        val distances = IntArray(FRAME_COUNT)
+        var common = 0
+        for (index in frames.indices) {
+            val own = frames[index]
+            val others = other.frames[index]
+            if (own != null && others != null) distances[common++] = own.distanceTo(others)
+        }
+        if (common < MIN_COMMON_FRAMES) return null
+        distances.sort(0, common)
+        return distances[common / 2]
     }
 
     override fun equals(other: Any?): Boolean = other is FrameSignature && frames == other.frames

@@ -17,15 +17,6 @@ class GroupEditorTest {
     private fun group(kind: MatchKind, vararg images: Pair<MediaItem, Boolean>) =
         DuplicateGroup(1, images.map { DuplicateItem(it.first, it.second) }, kind, 100)
 
-    private class HashReader(
-        private val hashes: Map<Long, PerceptualHash>,
-        private val pixels: Map<Long, String> = emptyMap(),
-    ) : ContentReader {
-        override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? = null
-        override suspend fun perceptualHash(image: MediaItem) = hashes[image.id]
-        override suspend fun pixelDigest(image: MediaItem) = pixels[image.id]
-    }
-
     private val similar80 = ScanSettings(method = HashMethod.PERCEPTUAL, similarityThreshold = 80, minFileSizeBytes = 0)
 
     private val imageA = image(1, 1000, width = 400, height = 400)
@@ -37,7 +28,8 @@ class GroupEditorTest {
         hashes: Map<Long, PerceptualHash>,
         pixels: Map<Long, String> = emptyMap(),
     ): List<DuplicateGroup> =
-        DuplicateScanner(ListImageSource(images), HashReader(hashes, pixels)).scan(similar80) {}.groups
+        DuplicateScanner(ListImageSource(images), FakeReader(phashes = hashes, pixels = pixels))
+            .scan(similar80) {}.groups
 
     private fun similarGroup(vararg members: Pair<MediaItem, PerceptualHash>): DuplicateGroup {
         val hashes = members.map { it.second }

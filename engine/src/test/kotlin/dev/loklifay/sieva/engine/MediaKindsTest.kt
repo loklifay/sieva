@@ -7,6 +7,9 @@ import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.engine.model.ScanPhase
 import dev.loklifay.sieva.engine.model.ScanProgress
 import dev.loklifay.sieva.engine.model.ScanSettings
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -14,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 
 class MediaKindsTest {
     private class Reader(
@@ -130,18 +134,91 @@ class MediaKindsTest {
     fun `corrections apply to videos`() = runTest {
         val source = ListImageSource(listOf(video(1), video(2)))
         val reader = Reader(signatures = mapOf(1L to signature(0), 2L to signature(0)))
-        val denied = object : ExclusionRules {
-            override fun isPairDenied(a: Long, b: Long) = true
-            override fun isGroupHidden(memberIds: List<Long>) = false
-        }
-        val hidden = object : ExclusionRules {
-            override fun isPairDenied(a: Long, b: Long) = false
-            override fun isGroupHidden(memberIds: List<Long>) = memberIds.toSet() == setOf(1L, 2L)
-        }
+        val denied = FakeExclusions(denied = setOf(1L to 2L))
+        val hidden = FakeExclusions(hidden = setOf(setOf(1L, 2L)))
 
         assertEquals(1, DuplicateScanner(source, reader).scan(everything) {}.groups.size)
         assertTrue(DuplicateScanner(source, reader, denied).scan(everything) {}.groups.isEmpty())
         assertTrue(DuplicateScanner(source, reader, hidden).scan(everything) {}.groups.isEmpty())
+    }
+
+    @Test
+    fun `videos of a denied pair stay apart under a newer copy`() = runTest {
+        // Duration order differs from scan order, which decides who stays with 4.
+        val items = listOf(video(1, 60_000), video(2, 60_300), video(3, 60_100), video(4, 60_200))
+        val reader = Reader(signatures = (1L..4L).associateWith { signature(0) })
+        val rules = FakeExclusions(denied = setOf(1L to 3L, 2L to 3L))
+
+        val groups = DuplicateScanner(ListImageSource(items), reader, rules).scan(everything) {}.groups
+
+        assertEquals(setOf(listOf(4L, 3L), listOf(2L, 1L)), ids(groups).toSet())
+    }
+
+    @Test
+    fun `a video denied against its only match is not decoded`() = runTest {
+        val reader = Reader(signatures = mapOf(1L to signature(0), 2L to signature(0)))
+        val rules = FakeExclusions(denied = setOf(1L to 2L))
+
+        DuplicateScanner(ListImageSource(listOf(video(1), video(2))), reader, rules).scan(everything) {}
+
+        assertTrue(reader.decoded.isEmpty(), "decoded ${reader.decoded}")
+    }
+
+    @Test
+    fun `cancellation stops the search for video candidates inside one long window`() = runTest {
+        val videos = List(20_000) { video(it + 1L) }
+        val lookups = AtomicInteger()
+        val search = launch(start = CoroutineStart.LAZY) {
+            val job = coroutineContext.job
+            val rules = object : ExclusionRules {
+                override fun isPairDenied(a: Long, b: Long): Boolean {
+                    if (lookups.incrementAndGet() == 1) job.cancel()
+                    return false
+                }
+                override fun isGroupHidden(memberIds: List<Long>) = false
+            }
+            VideoGrouper(rules).candidates(videos)
+        }
+        search.join()
+
+        assertTrue(search.isCancelled)
+        assertTrue(lookups.get() < 2_000, "${lookups.get()} lookups")
+    }
+
+    @Test
+    fun `videos of unknown length are reported unless their bytes were read`() = runTest {
+        val items = listOf(
+            video(1, 0, size = 5), video(2, 0, size = 5),
+            video(3, 0, size = 6), video(4, 0, size = 6),
+            video(5, 0, size = 7),
+        )
+        val reader = Reader(hashes = mapOf(1L to "same", 2L to "same", 3L to "a", 4L to "b"))
+
+        val result = scan(items, reader)
+        assertEquals(setOf(1L, 2L), result.groups.single().items.map { it.media.id }.toSet())
+        assertEquals(listOf(5L), result.skipped.map { it.id })
+
+        val lookAlikesOnly = scan(items, reader, everything.copy(method = HashMethod.PERCEPTUAL))
+        assertEquals((1L..5L).toSet(), lookAlikesOnly.skipped.map { it.id }.toSet())
+        assertTrue(scan(items, reader, everything.copy(method = HashMethod.EXACT)).skipped.isEmpty())
+        assertTrue(reader.decoded.isEmpty())
+    }
+
+    @Test
+    fun `an edit drops videos left without a comparable pair and keeps the rest`() = runTest {
+        val frames = signature(0).frames
+        val opening = FrameSignature(frames.mapIndexed { index, frame -> frame.takeIf { index < 4 } })
+        val ending = FrameSignature(frames.mapIndexed { index, frame -> frame.takeIf { index >= 4 } })
+        val reader = Reader(
+            signatures = mapOf(5L to signature(0), 4L to opening, 3L to opening, 2L to ending, 1L to signature(0)),
+        )
+
+        val groups = scan((1L..5L).map { video(it) }, reader).groups
+        assertEquals(5, groups.single().items.size)
+
+        assertEquals(3, GroupEditor.removing(groups, setOf(5L, 1L)).single().items.size)
+        assertTrue(GroupEditor.removing(groups, setOf(5L, 1L, 3L)).isEmpty())
+        assertEquals(100, GroupEditor.removing(groups, setOf(5L, 1L, 2L)).single().similarityPercent)
     }
 
     @Test
@@ -183,6 +260,20 @@ class MediaKindsTest {
         assertTrue(hashing.count { it.current == 0 } >= 3, "$hashing")
         assertTrue(hashing.all { it.fraction in 0f..1f })
         assertEquals(1f, hashing.last().fraction)
+    }
+
+    @Test
+    fun `what the exact pass leaves is divided by the files still to be read`() = runTest {
+        // The videos are all exact copies, so only the two photos are left for the time the videos were given.
+        val copies = (1L..10L).map { video(it, size = 5) }
+        val items = copies + item(21, MediaKind.PHOTO) + item(22, MediaKind.PHOTO, 2_000)
+        val seen = ConcurrentLinkedQueue<ScanProgress>()
+        val reader = Reader(hashes = copies.associate { it.id to "same" })
+        DuplicateScanner(ListImageSource(items), reader, parallelism = 1).scan(everything) { seen += it }
+
+        val positions = seen.filter { it.phase == ScanPhase.HASHING }.map { it.fraction }
+        assertEquals(positions.sorted(), positions)
+        assertEquals(1f, positions.last())
     }
 
     @Test

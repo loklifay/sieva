@@ -1,7 +1,6 @@
 package dev.loklifay.sieva.engine
 
 import dev.loklifay.sieva.engine.model.MediaItem
-import dev.loklifay.sieva.engine.model.ScanSettings
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 import kotlin.math.abs
@@ -11,13 +10,15 @@ internal class VideoGrouper(private val exclusions: ExclusionRules) {
     class Group(val members: List<Pair<MediaItem, FrameSignature>>, val similarity: Int)
 
     /** Videos that another one could be a copy of. Only these are decoded. */
-    fun candidates(videos: List<MediaItem>): List<MediaItem> {
+    suspend fun candidates(videos: List<MediaItem>): List<MediaItem> {
         val sorted = videos.filter { it.durationMs > 0 }.sortedBy { it.durationMs }
         val matched = HashSet<Long>()
         for (i in sorted.indices) {
+            coroutineContext.ensureActive()
             var j = i + 1
             while (j < sorted.size && durationsMatch(sorted[i], sorted[j])) {
-                if (aspectCompatible(sorted[i], sorted[j])) {
+                if (j % CANCEL_STRIDE == 0) coroutineContext.ensureActive()
+                if (aspectCompatible(sorted[i], sorted[j]) && !isDenied(sorted[i], sorted[j])) {
                     matched += sorted[i].id
                     matched += sorted[j].id
                 }
@@ -37,15 +38,17 @@ internal class VideoGrouper(private val exclusions: ExclusionRules) {
         for (i in videos.indices) {
             coroutineContext.ensureActive()
             if (used[i]) continue
-            val members = window(i, position[i], byDuration, videos)
+            val copies = window(i, position[i], byDuration, videos)
                 .filter { it == i || !used[it] && isCopy(videos[i], videos[it], maxDistance) }
                 .sorted()
+            val members = exclusions.withoutDeniedPairs(copies, leader = i) { videos[it].first.id }
             if (members.size >= 2) {
                 // Hidden members are still consumed so a changed subset does not re-form the group.
                 members.forEach { used[it] = true }
                 val group = members.map { videos[it] }
                 if (!exclusions.isGroupHidden(group.map { it.first.id })) {
-                    groups += Group(group, Similarity.percentOfFrames(group.map { it.second }, coroutineContext))
+                    val similarity = Similarity.percentOfFrames(group.map { it.second }, coroutineContext)
+                    groups += Group(group, checkNotNull(similarity) { "a copy compares with its representative" })
                 }
             }
         }
@@ -58,10 +61,13 @@ internal class VideoGrouper(private val exclusions: ExclusionRules) {
         maxDistance: Int,
     ): Boolean {
         if (!aspectCompatible(candidate.first, representative.first)) return false
-        if (exclusions.isPairDenied(representative.first.id, candidate.first.id)) return false
+        if (isDenied(representative.first, candidate.first)) return false
         val distance = representative.second.distanceTo(candidate.second)
         return distance != null && distance <= maxDistance
     }
+
+    private fun isDenied(a: MediaItem, b: MediaItem): Boolean =
+        exclusions.hasDeniedPairs && exclusions.isPairDenied(a.id, b.id)
 
     /** Indices of videos of a matching duration, [index] included. */
     private fun window(
@@ -85,8 +91,9 @@ internal class VideoGrouper(private val exclusions: ExclusionRules) {
         // Frames of unrelated videos start to match by chance near half of the bits.
         private const val LOOSEST_THRESHOLD = 75
 
-        fun maxDistance(threshold: Int): Int = PerceptualHash.BIT_COUNT *
-            (ScanSettings.MAX_THRESHOLD - threshold.coerceAtLeast(LOOSEST_THRESHOLD)) / ScanSettings.MAX_THRESHOLD
+        private const val CANCEL_STRIDE = 1_024
+
+        fun maxDistance(threshold: Int): Int = Similarity.maxDistance(threshold.coerceAtLeast(LOOSEST_THRESHOLD))
 
         fun durationsMatch(a: MediaItem, b: MediaItem): Boolean = abs(a.durationMs - b.durationMs) <=
             maxOf(DURATION_TOLERANCE_MS, maxOf(a.durationMs, b.durationMs) / DURATION_TOLERANCE_SHARE)

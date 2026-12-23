@@ -9,22 +9,28 @@ internal object Similarity {
     private const val PERCENT = 100
     private const val CANCEL_STRIDE = 32
 
-    fun percent(hashes: List<PerceptualHash>, context: CoroutineContext = EmptyCoroutineContext): Int =
-        PERCENT - worstDistance(hashes, context) * PERCENT / PerceptualHash.BIT_COUNT
+    /** The most bits two hashes may differ by at [threshold] percent. */
+    fun maxDistance(threshold: Int): Int = PerceptualHash.BIT_COUNT * (PERCENT - threshold) / PERCENT
 
-    /** Measured on the farthest pair. A pair without enough common frames is left out. */
+    private fun percentAt(distance: Int): Int = PERCENT - distance * PERCENT / PerceptualHash.BIT_COUNT
+
+    fun percent(hashes: List<PerceptualHash>, context: CoroutineContext = EmptyCoroutineContext): Int =
+        percentAt(worstDistance(hashes, context))
+
+    /** Measured on the farthest pair. A pair without enough common frames is left out, null when none is left. */
     fun percentOfFrames(
         signatures: List<FrameSignature>,
         context: CoroutineContext = EmptyCoroutineContext,
-    ): Int {
-        var worst = 0
+    ): Int? {
+        var worst: Int? = null
         for (a in signatures.indices) {
             context.ensureActive()
             for (b in a + 1 until signatures.size) {
-                worst = maxOf(worst, signatures[a].distanceTo(signatures[b]) ?: 0)
+                val distance = signatures[a].distanceTo(signatures[b]) ?: continue
+                worst = maxOf(worst ?: 0, distance)
             }
         }
-        return PERCENT - worst * PERCENT / PerceptualHash.BIT_COUNT
+        return worst?.let(::percentAt)
     }
 
     /**

@@ -160,6 +160,8 @@ enum class ScanPhase {
     SCANNING,
     HASHING,
     COMPARING,
+
+    /** Interleaved with [COMPARING] and counted along with it. */
     VERIFYING,
     DONE,
 }
@@ -178,8 +180,7 @@ data class ScanProgress(
     fun overallFraction(): Float = when (phase) {
         ScanPhase.SCANNING -> 0f
         ScanPhase.HASHING -> HASH_BASE + HASH_SPAN * fraction
-        ScanPhase.COMPARING -> COMPARE_BASE + COMPARE_SPAN * fraction
-        ScanPhase.VERIFYING -> VERIFY_BASE + VERIFY_SPAN * fraction
+        ScanPhase.COMPARING, ScanPhase.VERIFYING -> COMPARE_BASE + COMPARE_SPAN * fraction
         ScanPhase.DONE -> 1f
     }
 
@@ -189,8 +190,6 @@ data class ScanProgress(
         private const val HASH_BASE = 0.05f
         private const val HASH_SPAN = 0.60f
         private const val COMPARE_BASE = 0.70f
-        private const val COMPARE_SPAN = 0.20f
-        private const val VERIFY_BASE = 0.90f
-        private const val VERIFY_SPAN = 0.09f
+        private const val COMPARE_SPAN = 0.29f
     }
 }

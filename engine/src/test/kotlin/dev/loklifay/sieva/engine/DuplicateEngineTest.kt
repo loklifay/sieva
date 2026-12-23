@@ -1,7 +1,6 @@
 package dev.loklifay.sieva.engine
 
 import dev.loklifay.sieva.engine.model.AlbumSelection
-import dev.loklifay.sieva.engine.model.DuplicateGroup
 import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
@@ -18,47 +17,12 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.random.Random
 
 class DuplicateEngineTest {
 
-    private class FakeReader(
-        val hashes: Map<Long, String> = emptyMap(),
-        val grids: Map<Long, FloatArray> = emptyMap(),
-        val pixels: Map<Long, String> = emptyMap(),
-        val histograms: Map<Long, IntArray> = emptyMap(),
-        val phashes: Map<Long, PerceptualHash> = emptyMap(),
-        val pixelsFailOnce: Set<Long> = emptySet(),
-    ) : ContentReader {
-        val pixelReads = ConcurrentLinkedQueue<Long>()
-
-        override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit) = hashes[item.id]
-        override suspend fun perceptualHash(image: MediaItem) =
-            phashes[image.id] ?: grids[image.id]?.let { PerceptualHasher.hash(it) }
-        override suspend fun pixelDigest(image: MediaItem): String? {
-            val firstRead = image.id !in pixelReads
-            pixelReads.add(image.id)
-            return if (firstRead && image.id in pixelsFailOnce) null else pixels[image.id]
-        }
-        override suspend fun colorHistogram(image: MediaItem) = histograms[image.id]
-    }
-
     private fun histogramOf(r: Int, g: Int, b: Int): IntArray =
         IntArray(ColorHistogram.SIZE).also { it[ColorHistogram.binIndex(r, g, b)] = 256 }
-
-    private class FakeExclusions(
-        private val denied: Set<Pair<Long, Long>> = emptySet(),
-        private val hidden: Set<Set<Long>> = emptySet(),
-    ) : ExclusionRules {
-        override fun isPairDenied(a: Long, b: Long): Boolean = (a to b) in denied || (b to a) in denied
-        override fun isGroupHidden(memberIds: List<Long>): Boolean = memberIds.toSet() in hidden
-    }
-
-    /** A hash with exactly the bits in [set] on, so distances between test hashes are chosen, not found. */
-    private val similar90 = ScanSettings(method = HashMethod.PERCEPTUAL, similarityThreshold = 90, minFileSizeBytes = 0)
-
-    private fun ids(groups: List<DuplicateGroup>) = groups.map { group -> group.items.map { it.media.id } }
 
     private fun gradientGrid(): FloatArray {
         val side = PerceptualHasher.INPUT_SIDE
@@ -436,8 +400,8 @@ class DuplicateEngineTest {
         val a = hashWithBits(IntRange.EMPTY)
         val b = hashWithBits(0..3)
         val c = hashWithBits(8..11)
-        assertEquals(0, DuplicateScanner.worstDistance(List(1000) { a }))
-        assertEquals(8, DuplicateScanner.worstDistance(listOf(a, b, a, c)))
+        assertEquals(0, Similarity.worstDistance(List(1000) { a }))
+        assertEquals(8, Similarity.worstDistance(listOf(a, b, a, c)))
     }
 
     private fun bruteWorstDistance(hashes: List<PerceptualHash>): Int {
@@ -455,7 +419,7 @@ class DuplicateEngineTest {
             val base = randomHash(random)
             val maxFlips = random.nextInt(1, 60)
             val hashes = List(random.nextInt(1, 80)) { variant(base, random.nextInt(maxFlips), random) }
-            assertEquals(bruteWorstDistance(hashes), DuplicateScanner.worstDistance(hashes))
+            assertEquals(bruteWorstDistance(hashes), Similarity.worstDistance(hashes))
         }
     }
 
@@ -469,9 +433,9 @@ class DuplicateEngineTest {
             listOf(pivot, hashWithBits(0..255)),
             listOf(hashWithBits(0..19), pivot, hashWithBits(20..23), hashWithBits(0..19)),
         )
-        for (hashes in sets) assertEquals(bruteWorstDistance(hashes), DuplicateScanner.worstDistance(hashes))
-        assertEquals(30, DuplicateScanner.worstDistance(sets[0]))
-        assertEquals(256, DuplicateScanner.worstDistance(sets[1]))
+        for (hashes in sets) assertEquals(bruteWorstDistance(hashes), Similarity.worstDistance(hashes))
+        assertEquals(30, Similarity.worstDistance(sets[0]))
+        assertEquals(256, Similarity.worstDistance(sets[1]))
     }
 
     @Test
@@ -482,7 +446,7 @@ class DuplicateEngineTest {
         launch {
             cancel()
             try {
-                DuplicateScanner.worstDistance(hashes)
+                Similarity.worstDistance(hashes, coroutineContext)
             } catch (e: CancellationException) {
                 thrown = e
             }
@@ -648,6 +612,14 @@ class DuplicateEngineTest {
         assertEquals(listOf(listOf(3L, 2L)), ids(groups))
         assertEquals(MatchKind.PIXELS, groups.single().matchKind)
         assertEquals(listOf(3L, 2L, 2L), reader.pixelReads.toList())
+    }
+
+    @Test
+    fun `a file of unknown width matches any shape`() {
+        val known = image(1, width = 1920, height = 1080)
+        assertTrue(aspectCompatible(known, image(2, width = 0, height = 1080)))
+        assertTrue(aspectCompatible(image(2, width = 1920, height = 0), known))
+        assertFalse(aspectCompatible(known, image(2, width = 1080, height = 1920)))
     }
 
     @Test

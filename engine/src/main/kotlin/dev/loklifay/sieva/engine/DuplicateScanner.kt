@@ -16,9 +16,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
 
 /**
@@ -71,8 +70,15 @@ class DuplicateScanner(
         )
         val progress = HashingProgress(
             exactBytes = exact.sumOf { it.sizeBytes },
-            photos = if (wantSimilar) all.count { it.kind == MediaKind.PHOTO } else 0,
-            videos = if (wantSimilar) videoGrouper.candidates(all.ofKind(MediaKind.VIDEO)).size else 0,
+            expected = if (wantSimilar) {
+                ReadCosts(
+                    photos = all.count { it.kind == MediaKind.PHOTO },
+                    videos = videoGrouper.candidates(all.ofKind(MediaKind.VIDEO)).size,
+                    colorGate = colorGate,
+                )
+            } else {
+                ReadCosts.None
+            },
             onProgress = onProgress,
         )
 
@@ -81,10 +87,18 @@ class DuplicateScanner(
         val taken = collectExact(exact, groups, skip, progress)
         if (wantSimilar) {
             val remaining = all.filter { it.id !in taken }
-            val photos = hashPhotos(remaining.ofKind(MediaKind.PHOTO), skip, progress)
-            val videos = readFrames(videoGrouper.candidates(remaining.ofKind(MediaKind.VIDEO)), skip, progress)
-            collectSimilarPhotos(photos, settings.similarityThreshold, groups, colorGate, onProgress)
-            collectSimilarVideos(videos, settings.similarityThreshold, groups)
+            val photos = remaining.ofKind(MediaKind.PHOTO)
+            val videos = remaining.ofKind(MediaKind.VIDEO)
+            val candidates = videoGrouper.candidates(videos)
+            if (videos.size > 1) videos.filter { it.durationMs <= 0 }.forEach { skip.record(it, ok = false) }
+
+            val reading = progress.reading(ReadCosts(photos.size, candidates.size, colorGate))
+            val hashes = readAll(photos, parallelism, skip, reading::photos, reader::perceptualHash)
+            val videoLimit = minOf(parallelism, VIDEO_PARALLELISM)
+            val frames = readAll(candidates, videoLimit, skip, reading::videos, reader::frameSignature)
+            val histograms = if (colorGate) readHistograms(hashes.map { it.first }, reading) else emptyMap()
+            collectSimilarPhotos(hashes, settings.similarityThreshold, groups, histograms, onProgress)
+            collectSimilarVideos(frames, settings.similarityThreshold, groups)
         }
 
         onProgress(ScanProgress(ScanPhase.DONE, 1, 1))
@@ -108,7 +122,6 @@ class DuplicateScanner(
         val pass = progress.exact(candidates.size, candidates.sumOf { it.sizeBytes })
         val hashes = candidates
             .mapParallel(parallelism) { item ->
-                coroutineContext.ensureActive()
                 var counted = 0L
                 val hash = reader.contentHash(item) { bytes ->
                     // A read restarted after a failure must not count twice.
@@ -135,40 +148,35 @@ class DuplicateScanner(
         return taken
     }
 
-    private suspend fun hashPhotos(
-        photos: List<MediaItem>,
+    /** Leaves out files that [read] fails on and keeps the order. A lone file is not read. */
+    private suspend fun <T : Any> readAll(
+        files: List<MediaItem>,
+        limit: Int,
         skip: SkipTracker,
-        progress: HashingProgress,
-    ): List<Pair<MediaItem, PerceptualHash>> {
-        if (photos.size < 2) return emptyList()
-        val pass = progress.photos(photos.size)
-        return photos
-            .mapParallel(parallelism) { image ->
-                coroutineContext.ensureActive()
-                val hash = reader.perceptualHash(image)
-                skip.record(image, hash != null)
+        startPass: (Int) -> HashingProgress.Pass,
+        read: suspend (MediaItem) -> T?,
+    ): List<Pair<MediaItem, T>> {
+        if (files.size < 2) return emptyList()
+        val pass = startPass(files.size)
+        return files
+            .mapParallel(limit) { file ->
+                val content = read(file)
+                skip.record(file, content != null)
                 pass.onItem()
-                hash?.let { image to it }
+                content?.let { file to it }
             }
             .filterNotNull()
     }
 
-    private suspend fun readFrames(
-        videos: List<MediaItem>,
-        skip: SkipTracker,
-        progress: HashingProgress,
-    ): List<Pair<MediaItem, FrameSignature>> {
-        if (videos.size < 2) return emptyList()
-        val pass = progress.videos(videos.size)
-        return videos
-            .mapParallel(minOf(parallelism, VIDEO_PARALLELISM)) { video ->
-                coroutineContext.ensureActive()
-                val frames = reader.frameSignature(video)
-                skip.record(video, frames != null)
-                pass.onItem()
-                frames?.let { video to it }
-            }
-            .filterNotNull()
+    private suspend fun readHistograms(
+        photos: List<MediaItem>,
+        reading: HashingProgress.Reading,
+    ): Map<Long, IntArray?> {
+        if (photos.size < 2) return emptyMap()
+        val pass = reading.histograms(photos.size)
+        return photos
+            .mapParallel(parallelism) { photo -> (photo.id to reader.colorHistogram(photo)).also { pass.onItem() } }
+            .toMap()
     }
 
     private suspend fun collectSimilarVideos(
@@ -187,20 +195,15 @@ class DuplicateScanner(
         hashed: List<Pair<MediaItem, PerceptualHash>>,
         threshold: Int,
         groups: MutableList<DuplicateGroup>,
-        colorGate: Boolean,
+        histograms: Map<Long, IntArray?>,
         onProgress: (ScanProgress) -> Unit,
     ) {
         if (hashed.size < 2) return
 
         val images = hashed.map { it.first }
-        val histograms: Map<Long, IntArray?> = if (colorGate) {
-            images.mapParallel(parallelism) { it.id to reader.colorHistogram(it) }.toMap()
-        } else {
-            emptyMap()
-        }
         val tree = BkTree()
         hashed.forEachIndexed { index, (_, hash) -> tree.add(index, hash) }
-        val maxDistance = PerceptualHash.BIT_COUNT * (PERCENT - threshold) / PERCENT
+        val maxDistance = Similarity.maxDistance(threshold)
 
         val used = BooleanArray(hashed.size)
         for (i in hashed.indices) {
@@ -215,7 +218,10 @@ class DuplicateScanner(
             }
             // Scan order makes group order and the best-copy tie-break independent of tree layout.
             neighbors.sortBy { it.first }
-            formAround(neighbors, representative, hashed, colorGate, histograms, onProgress)?.let { formed ->
+            val formed = formAround(neighbors, i, hashed, histograms) {
+                onProgress(ScanProgress(ScanPhase.VERIFYING, i, hashed.size))
+            }
+            if (formed != null) {
                 formed.members.forEach {
                     used[it] = true
                     tree.remove(it, hashed[it].second)
@@ -238,38 +244,35 @@ class DuplicateScanner(
         class Hidden(override val members: List<Int>) : Formed
     }
 
-    /**
-     * The group [representative] leads from its aspect-compatible [neighbors], or null when fewer than two remain.
-     * Pixel-identical copies are settled before SIMILAR-tier exclusions apply.
-     */
+    /** Null when fewer than two neighbors remain. Pixel-identical copies are settled before SIMILAR-tier exclusions. */
     private suspend fun formAround(
         neighbors: List<Pair<Int, Int>>,
-        representative: MediaItem,
+        leader: Int,
         hashed: List<Pair<MediaItem, PerceptualHash>>,
-        colorGate: Boolean,
         histograms: Map<Long, IntArray?>,
-        onProgress: (ScanProgress) -> Unit,
+        onVerify: () -> Unit,
     ): Formed? {
         if (neighbors.size < 2) return null
         val digests = HashMap<Long, String>()
         if (neighbors.all { it.second == 0 } &&
-            samePixels(neighbors.map { hashed[it.first].first }, digests, onProgress)
+            samePixels(neighbors.map { hashed[it.first].first }, digests, onVerify)
         ) {
             return Formed.Shown(neighbors.map { it.first }, MatchKind.PIXELS, PERCENT)
         }
 
-        val members = neighbors.filter { (index, _) ->
+        val representative = hashed[leader].first
+        val allowed = neighbors.map { it.first }.filter { index ->
             val candidate = hashed[index].first
             !exclusions.isPairDenied(representative.id, candidate.id) &&
-                (!colorGate || colorCompatible(histograms[representative.id], histograms[candidate.id]))
+                colorCompatible(histograms[representative.id], histograms[candidate.id])
         }
-        if (members.size < 2) return null
-        val indices = members.map { it.first }
+        val indices = exclusions.withoutDeniedPairs(allowed, leader) { hashed[it].first.id }
+        if (indices.size < 2) return null
         val groupImages = indices.map { hashed[it].first }
         // The full set failed the pixel check, but the subset left by an exclusion may pass.
-        val subsetPixels = members.size < neighbors.size &&
-            members.all { it.second == 0 } &&
-            samePixels(groupImages, digests, onProgress)
+        val subsetPixels = indices.size < neighbors.size &&
+            indices.all { hashed[it].second == hashed[leader].second } &&
+            samePixels(groupImages, digests, onVerify)
         return when {
             subsetPixels -> Formed.Shown(indices, MatchKind.PIXELS, PERCENT)
             exclusions.isGroupHidden(groupImages.map { it.id }) -> Formed.Hidden(indices)
@@ -286,11 +289,11 @@ class DuplicateScanner(
     private suspend fun samePixels(
         images: List<MediaItem>,
         digests: MutableMap<Long, String>,
-        onProgress: (ScanProgress) -> Unit,
+        onVerify: () -> Unit,
     ): Boolean {
         val first = images.first()
         if (images.any { it.width != first.width || it.height != first.height }) return false
-        onProgress(ScanProgress(ScanPhase.VERIFYING, 0, 1))
+        onVerify()
         val reference = pixelDigest(first, digests) ?: return false
         for (index in 1 until images.size) {
             coroutineContext.ensureActive()
@@ -317,12 +320,26 @@ class DuplicateScanner(
         return ColorHistogram.distance(a, b) <= COLOR_GATE_MAX_DISTANCE
     }
 
+    /** Keeps the order. The first failure stops the rest. */
     private suspend fun <T, R> List<T>.mapParallel(
         limit: Int,
         transform: suspend (T) -> R,
     ): List<R> = coroutineScope {
-        val semaphore = Semaphore(limit)
-        map { item -> async(cpuDispatcher) { semaphore.withPermit { transform(item) } } }.awaitAll()
+        val next = AtomicInteger()
+        val workers = List(minOf(limit, size)) {
+            async(cpuDispatcher) {
+                val done = ArrayList<IndexedValue<R>>()
+                while (true) {
+                    // A cached read never suspends, so cancellation is checked here.
+                    ensureActive()
+                    val index = next.getAndIncrement()
+                    if (index >= this@mapParallel.size) break
+                    done += IndexedValue(index, transform(this@mapParallel[index]))
+                }
+                done
+            }
+        }
+        workers.awaitAll().flatten().sortedBy { it.index }.map { it.value }
     }
 
     companion object {
@@ -333,9 +350,6 @@ class DuplicateScanner(
         private const val PERCENT = 100
 
         private val SCAN_ORDER: Comparator<MediaItem> = MediaItem.OLDEST_FIRST.reversed()
-
-        internal suspend fun worstDistance(hashes: List<PerceptualHash>): Int =
-            Similarity.worstDistance(hashes, coroutineContext)
 
         private fun defaultParallelism(): Int =
             (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(2)

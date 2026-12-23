@@ -37,6 +37,6 @@ private const val ASPECT_TOLERANCE = 0.1f
 
 /** Keeps a portrait and a landscape apart. Unknown dimensions match anything. */
 internal fun aspectCompatible(a: MediaItem, b: MediaItem): Boolean {
-    if (a.height == 0 || b.height == 0) return true
+    if (a.pixels == 0L || b.pixels == 0L) return true
     return abs(a.aspect - b.aspect) <= ASPECT_TOLERANCE
 }
