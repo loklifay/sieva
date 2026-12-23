@@ -83,7 +83,7 @@ grouped with a landscape. The engine is plain Kotlin with no Android in it, in t
 
 Builds are on the [Releases](https://github.com/loklifay/sieva/releases/latest) page. Sieva needs
 Android 8.0 or newer. Each release is built and signed by GitHub Actions from its tag, with
-`SHA256SUMS.txt` and the R8 mapping beside the APK. Versions follow the build date: `v2026.12.8`.
+SHA-256 checksums and the R8 mapping beside the APK. Versions follow the build date: `v2026.12.8`.
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/hammer.svg"><img src=".github/icons/light/hammer.svg" width="18" height="18" align="absmiddle" alt=""></picture>&nbsp;<b>Building from source</b></summary>

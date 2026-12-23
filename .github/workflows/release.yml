@@ -124,9 +124,10 @@ jobs:
           BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           "$BUILD_TOOLS/apksigner" verify --print-certs "dist/$NAME.apk" | grep -E 'SHA-256|DN'
 
+          # Named after the APK so that the release page, which sorts assets by name, lists it last.
           cd dist
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          sha256sum "$NAME.apk" "$NAME.mapping.txt.gz" > "$NAME.sha256sums.txt"
+          cat "$NAME.sha256sums.txt"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

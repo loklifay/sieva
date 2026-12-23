@@ -83,7 +83,7 @@ Sieva, в её настройках. Носители вычитали толь�
 
 Сборки — на странице [Releases](https://github.com/loklifay/sieva/releases/latest). Нужен Android 8.0
 или новее. Каждый релиз собирается и подписывается GitHub Actions из своего тега, рядом с APK лежат
-`SHA256SUMS.txt` и маппинг R8. Версия — дата сборки: `v2026.12.8`.
+контрольные суммы SHA-256 и маппинг R8. Версия — дата сборки: `v2026.12.8`.
 
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/hammer.svg"><img src=".github/icons/light/hammer.svg" width="18" height="18" align="absmiddle" alt=""></picture>&nbsp;<b>Сборка из исходников</b></summary>
