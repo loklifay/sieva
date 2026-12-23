@@ -57,12 +57,12 @@ class DeletionCheckTest {
     @Test
     fun `nothing is deleted when the only copy to keep changed or is gone`() = runTest {
         assertEquals(CheckedTargets(emptySet(), setOf(1L)), check(setOf(2, 3), changed = setOf(1)))
-        assertEquals(CheckedTargets(emptySet(), setOf(1L)), check(setOf(2, 3), missing = setOf(1)))
+        assertEquals(CheckedTargets(emptySet(), emptySet(), setOf(1L)), check(setOf(2, 3), missing = setOf(1)))
     }
 
     @Test
     fun `another unchanged copy takes over for a lost keeper`() = runTest {
-        assertEquals(CheckedTargets(setOf(3L), setOf(1L)), check(setOf(3), missing = setOf(1)))
+        assertEquals(CheckedTargets(setOf(3L), emptySet(), setOf(1L)), check(setOf(3), missing = setOf(1)))
         assertEquals(listOf(3L to 2L), compared)
     }
 
@@ -70,6 +70,38 @@ class DeletionCheckTest {
     fun `a copy whose bytes are not proven equal stays`() = runTest {
         val differs = ByteComparer { a, _, _ -> a.id != 2L }
         assertEquals(CheckedTargets(setOf(3L), setOf(2L)), check(setOf(2, 3), bytes = differs))
+    }
+
+    @Test
+    fun `a copy differing from one that stays is compared with the next`() = runTest {
+        val quad = listOf(testGroup(1, listOf(1, 2, 3, 4)))
+        val firstDiffers = ByteComparer { a, b, _ ->
+            compared += a.id to b.id
+            b.id != 1L
+        }
+        assertEquals(CheckedTargets(setOf(3L), emptySet()), check(setOf(3), bytes = firstDiffers, groups = quad))
+        assertEquals(listOf(3L to 1L, 3L to 2L), compared)
+    }
+
+    @Test
+    fun `a copy matching none of those that stay is kept`() = runTest {
+        val differs = ByteComparer { _, _, _ -> false }
+        assertEquals(CheckedTargets(emptySet(), setOf(3L)), check(setOf(3), bytes = differs))
+    }
+
+    @Test
+    fun `further comparisons never move the progress back or past the end`() = runTest {
+        val reported = ArrayList<Float>()
+        val firstDiffers = ByteComparer { _, b, onBytes ->
+            repeat(if (b.id == 1L) 3 else 5) { onBytes(250) }
+            b.id != 1L
+        }
+        val quad = listOf(testGroup(1, listOf(1, 2, 3, 4)))
+        DeletionCheck(unchanged(quad), firstDiffers)
+            .run(DeletionSnapshot(quad, setOf(3, 4)), setOf(3, 4), compareBytes = true) { reported += it }
+
+        assertEquals(reported.sorted(), reported)
+        assertEquals(1f, reported.last())
     }
 
     @Test
@@ -105,6 +137,20 @@ class DeletionCheckTest {
             assertTrue(controller.groupIds().isEmpty(), "a single unchanged copy is no group")
             coordinator.dismiss(kept.session)
             assertEquals(DeletionState.Idle, coordinator.state.value)
+        }
+    }
+
+    @Test
+    fun `a file gone from the device leaves the results without counting as kept`() = runTest(dispatcher) {
+        val check = DeletionCheck(unchanged(triple, missing = setOf(2)), sameBytes)
+        withDeletion(dir, dispatcher, triple, systemDeleter(sender), check = check) { controller, coordinator ->
+            controller.toggle(2)
+            coordinator.request(permanent = true)
+            coordinator.confirmShown()
+            advanceUntilIdle()
+
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+            assertEquals(listOf(listOf(1L, 3L)), controller.groupIds())
         }
     }
 

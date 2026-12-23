@@ -4,11 +4,16 @@ import android.content.IntentSender
 import dev.loklifay.sieva.data.media.PhotoDeleter
 import dev.loklifay.sieva.data.media.SingleDelete
 import dev.loklifay.sieva.engine.model.ScanSettings
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -267,5 +272,144 @@ class DeletionCoordinatorTest {
             advanceUntilIdle()
             assertEquals(DeletionState.Idle, coordinator.state.value)
         }
+    }
+
+    @Test
+    fun `a failure drops the deferred batches even after a successful retry`() = runTest(dispatcher) {
+        val deleter = systemDeleter(sender, limit = 1)
+        withDeletion(dir, dispatcher, pairAndTriple, deleter) { controller, coordinator ->
+            listOf(2L, 5L).forEach(controller::toggle)
+            coordinator.request(permanent = true)
+            coordinator.confirmShown()
+            advanceUntilIdle()
+            coordinator.answer(ConfirmResult.FAILED_TO_OPEN)
+            advanceUntilIdle()
+
+            coordinator.retry((coordinator.state.value as DeletionState.Failed).session)
+            advanceUntilIdle()
+            coordinator.answer(ConfirmResult.CONFIRMED)
+            advanceUntilIdle()
+
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+            assertEquals(setOf(5L), controller.selected.value)
+        }
+    }
+
+    /** Confirms a deletion of [selected], finishes a second scan while its check waits, then lets the check go on. */
+    private suspend fun TestScope.confirmedBeforeNewScan(
+        selected: Set<Long>,
+        deleter: PhotoDeleter,
+        changed: Set<Long> = emptySet(),
+        block: suspend TestScope.(ScanController, DeletionCoordinator) -> Unit,
+    ) {
+        val release = CompletableDeferred<Unit>()
+        val files = unchanged(pairAndTriple, changed)
+        val check = DeletionCheck(
+            { kind, ids ->
+                release.await()
+                files.fingerprints(kind, ids)
+            },
+            { _, _, _ -> true },
+        )
+        withDeletion(dir, dispatcher, pairAndTriple, deleter, check = check) { controller, coordinator ->
+            selected.forEach(controller::toggle)
+            coordinator.request(permanent = true)
+            coordinator.confirmShown()
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+            assertTrue(controller.state.value is ScanState.Done)
+            assertTrue(coordinator.state.value is DeletionState.Working)
+            release.complete(Unit)
+            advanceUntilIdle()
+            block(controller, coordinator)
+        }
+    }
+
+    @Test
+    fun `a deletion outliving its scan removes from the new results only what it deleted`() = runTest(dispatcher) {
+        confirmedBeforeNewScan(setOf(2, 3), systemDeleter(sender), changed = setOf(2)) { controller, coordinator ->
+            assertEquals(listOf(listOf(1L, 2L, 3L), listOf(4L, 5L, 6L)), controller.groupIds())
+            coordinator.answer(ConfirmResult.CONFIRMED)
+            advanceUntilIdle()
+
+            assertEquals(listOf(listOf(1L, 2L), listOf(4L, 5L, 6L)), controller.groupIds())
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+        }
+    }
+
+    @Test
+    fun `a deletion outliving its scan offers no retry`() = runTest(dispatcher) {
+        confirmedBeforeNewScan(setOf(2), systemDeleter(sender)) { _, coordinator ->
+            coordinator.answer(ConfirmResult.FAILED_TO_OPEN)
+            advanceUntilIdle()
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+        }
+    }
+
+    @Test
+    fun `a deletion outliving its scan offers no deferred batch`() = runTest(dispatcher) {
+        confirmedBeforeNewScan(setOf(2, 5), systemDeleter(sender, limit = 1)) { controller, coordinator ->
+            coordinator.answer(ConfirmResult.CONFIRMED)
+            advanceUntilIdle()
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+            assertEquals(listOf(listOf(1L, 3L), listOf(4L, 5L, 6L)), controller.groupIds())
+        }
+    }
+
+    @Test
+    fun `an answer given just after a new scan started deletes nothing`() = runTest(dispatcher) {
+        val deleter = systemDeleter(sender, limit = 1)
+        withDeletion(dir, dispatcher, pairAndTriple, deleter) { controller, coordinator ->
+            suspend fun offered(vararg answers: ConfirmResult): DeletionState {
+                listOf(2L, 5L).forEach(controller::toggle)
+                coordinator.request(permanent = true)
+                for (answer in answers) {
+                    coordinator.confirmShown()
+                    advanceUntilIdle()
+                    coordinator.answer(answer)
+                    advanceUntilIdle()
+                }
+                return coordinator.state.value
+            }
+
+            val confirming = offered() as DeletionState.Confirming
+            controller.start(ScanSettings())
+            coordinator.confirm(confirming.session)
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+            advanceUntilIdle()
+
+            val failed = offered(ConfirmResult.FAILED_TO_OPEN) as DeletionState.Failed
+            controller.start(ScanSettings())
+            coordinator.retry(failed.session)
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+            advanceUntilIdle()
+
+            val deferred = offered(ConfirmResult.CONFIRMED) as DeletionState.Deferred
+            controller.start(ScanSettings())
+            coordinator.acceptDeferred(deferred.session)
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+            advanceUntilIdle()
+            verify(exactly = 2) { deleter.createRequest(any(), any()) }
+        }
+    }
+
+    @Test
+    fun `an offer is dropped by new results even if the scan before them was never observed`() = runTest(dispatcher) {
+        val results = MutableStateFlow<ScanState>(ScanState.Done(pairAndTriple, run = 1))
+        val controller = mockk<ScanController> {
+            every { state } returns results
+            every { deletionSnapshot(any()) } returns DeletionSnapshot(pairAndTriple, setOf(2), run = 1)
+        }
+        val check = DeletionCheck(unchanged(pairAndTriple)) { _, _, _ -> true }
+        val coordinator = DeletionCoordinator(
+            controller, systemDeleter(sender), FakeDeletionHost(), check, backgroundScope, dispatcher,
+        )
+        coordinator.request(permanent = true)
+        runCurrent()
+        assertTrue(coordinator.state.value is DeletionState.Confirming)
+
+        results.value = ScanState.Done(pairAndTriple, run = 2)
+        runCurrent()
+        assertEquals(DeletionState.Idle, coordinator.state.value)
     }
 }

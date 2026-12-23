@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -48,7 +47,11 @@ sealed interface ScanState {
     ) : ScanState
 
     /** [skipped] are the files no hashing method could read. */
-    data class Done(val groups: List<DuplicateGroup>, val skipped: List<MediaItem> = emptyList()) : ScanState
+    data class Done(
+        val groups: List<DuplicateGroup>,
+        val skipped: List<MediaItem> = emptyList(),
+        internal val run: Long = 0,
+    ) : ScanState
 
     /** The details are in the log only: a provider's message may carry URIs or text in the OS language. */
     data object Error : ScanState
@@ -108,8 +111,17 @@ class ScanController internal constructor(
     val state: StateFlow<ScanState> = _state.asStateFlow()
 
     /** Shared by the results grid and the viewer. */
-    private val _selected = MutableStateFlow<Set<Long>>(emptySet())
-    val selected: StateFlow<Set<Long>> = _selected.asStateFlow()
+    private val selection = MediaSelection()
+    val selected: StateFlow<Set<Long>> = selection.ids
+
+    private val _permanentDeletion = MutableStateFlow(true)
+
+    /** Resets to permanent with a new scan. */
+    val permanentDeletion: StateFlow<Boolean> = _permanentDeletion.asStateFlow()
+
+    fun setPermanentDeletion(value: Boolean) {
+        _permanentDeletion.value = value
+    }
 
     private val pruner = StorePruner(caches, exclusions, galleryIds, host)
 
@@ -123,9 +135,12 @@ class ScanController internal constructor(
         job?.cancel()
         selectAllJob?.cancel()
         lastSettings = settings
-        _selected.value = emptySet()
         val run = runs.incrementAndGet()
-        _state.value = ScanState.Scanning(ScanProgress.IDLE, run = run)
+        selection.change {
+            _state.value = ScanState.Scanning(ScanProgress.IDLE, run = run)
+            emptySet()
+        }
+        _permanentDeletion.value = true
         SievaLog.d(
             "scan start: method=${settings.method}, threshold=${settings.similarityThreshold}, " +
                 "minSize=${settings.minFileSizeBytes}B, kinds=${settings.kinds}, " +
@@ -152,6 +167,8 @@ class ScanController internal constructor(
             withContext(io) {
                 caches.ensureLoaded(settings.kinds)
                 exclusions.ensureLoaded()
+                // The scan matches corrections by id, and the gallery may have renumbered its files.
+                settings.kinds.forEach { pruner.reconcileRules(it) }
             }
             val result = scanner.scan(settings, colorGate = colorGate) { progress ->
                 publish(run) { it.copy(progress = progress, overall = maxOf(it.overall, progress.overallFraction())) }
@@ -160,7 +177,7 @@ class ScanController internal constructor(
                 "scan done: ${result.groups.size} groups, " +
                     "${result.groups.sumOf { it.items.size }} images, ${result.skipped.size} skipped",
             )
-            completed = publish(run) { ScanState.Done(result.groups, result.skipped) }
+            completed = publish(run) { ScanState.Done(result.groups, result.skipped, run) }
         } catch (cancellation: CancellationException) {
             publish(run) { ScanState.Idle }
             throw cancellation
@@ -199,42 +216,31 @@ class ScanController internal constructor(
         lastSettings?.let { start(it) }
     }
 
-    fun reset() {
-        job?.cancel()
-        selectAllJob?.cancel()
-        _selected.value = emptySet()
-        _state.value = ScanState.Idle
-    }
-
-    private fun currentGroups(): List<DuplicateGroup> = (_state.value as? ScanState.Done)?.groups.orEmpty()
-
-    fun toggle(imageId: Long) {
-        _selected.update { if (imageId in it) it - imageId else it + imageId }
-    }
+    fun toggle(imageId: Long) = selection.change { if (imageId in it) it - imageId else it + imageId }
 
     /** A null [kind] means all groups. */
-    private fun groupsOf(kind: MediaKind?): List<DuplicateGroup> =
-        currentGroups().filter { kind == null || it.kind == kind }
+    private fun groupsOf(kind: MediaKind? = null): List<DuplicateGroup> =
+        (_state.value as? ScanState.Done)?.groups.orEmpty().filter { kind == null || it.kind == kind }
 
-    /** Marks in groups of other kinds are kept. */
-    private fun select(kind: MediaKind?, ids: Collection<Long>) {
-        val scope = groupsOf(kind).flatMapTo(HashSet()) { group -> group.items.map { it.media.id } }
-        _selected.update { it - scope + ids }
-    }
-
-    /** Favourites are re-read from the gallery and stay unselected. */
+    /**
+     * Favourites are re-read from the gallery and stay unselected.
+     * Has no effect if another command changes the selection before the gallery answers.
+     */
     fun selectAllButBest(kind: MediaKind? = null) {
         val ids = groupsOf(kind).groupBy({ it.kind }, { group -> group.items.map { it.media.id } })
             .mapValues { it.value.flatten() }
         if (ids.isEmpty()) return
         selectAllJob?.cancel()
+        val command = selection.begin()
         selectAllJob = scope.launch {
             val fresh = source.freshFavorites(ids, io)
             if (fresh.isNotEmpty()) markFavorites(fresh)
-            val copies = groupsOf(kind).flatMap { group ->
-                group.items.filterNot { it.isBest || it.media.isFavorite || it.media.id in fresh }.map { it.media.id }
+            selection.finish(command) { marks ->
+                marks.replacedIn(groupsOf(kind)) { group ->
+                    group.items.filterNot { it.isBest || it.media.isFavorite || it.media.id in fresh }
+                        .map { it.media.id }
+                }
             }
-            select(kind, copies)
         }
     }
 
@@ -251,19 +257,23 @@ class ScanController internal constructor(
 
     fun clearSelection(kind: MediaKind? = null) {
         selectAllJob?.cancel()
-        select(kind, emptySet())
+        selection.change { marks -> marks.replacedIn(groupsOf(kind)) { emptyList() } }
     }
 
-    fun deletionSnapshot(kind: MediaKind? = null) = DeletionSnapshot(groupsOf(kind), _selected.value)
+    fun deletionSnapshot(kind: MediaKind? = null): DeletionSnapshot {
+        val done = _state.value as? ScanState.Done
+        val groups = done?.groups.orEmpty().filter { kind == null || it.kind == kind }
+        return DeletionSnapshot(groups, selected.value, done?.run ?: 0)
+    }
 
-    /** Also takes files changed since the scan or out of reach. */
+    /** Applies to whatever results are shown, unlike [removeStale]. */
     fun removeDeleted(ids: Set<Long>) {
-        if (ids.isEmpty()) return
-        editGroups { GroupEditor.removing(it, ids) }
-        _state.update { current ->
-            if (current !is ScanState.Done) return@update current
-            current.copy(skipped = current.skipped.filterNot { it.id in ids })
-        }
+        if (ids.isNotEmpty()) editResults { it.without(ids) }
+    }
+
+    /** Applies only to the results of scan [run]. */
+    internal fun removeStale(ids: Set<Long>, run: Long) {
+        if (ids.isNotEmpty()) editResults { if (it.run == run) it.without(ids) else it }
     }
 
     /** Selects every copy in [groupId] for deletion except the newest one (ties broken by id). */
@@ -297,7 +307,7 @@ class ScanController internal constructor(
 
     // Exclusions are SIMILAR-only: exact and pixel copies are the same photo.
     private fun similarGroup(groupId: Int): DuplicateGroup? =
-        currentGroups().find { it.id == groupId }?.takeIf { it.matchKind == MatchKind.SIMILAR }
+        groupsOf().find { it.id == groupId }?.takeIf { it.matchKind == MatchKind.SIMILAR }
 
     /** Ties are broken by id. */
     fun keepNewestAllGroups(kind: MediaKind? = null) = selectAcrossGroups(kind) { it.maxWithOrNull(byDateThenId) }
@@ -306,23 +316,21 @@ class ScanController internal constructor(
     fun keepOldestAllGroups(kind: MediaKind? = null) = selectAcrossGroups(kind) { it.minWithOrNull(byDateThenId) }
 
     private fun selectAcrossGroups(kind: MediaKind?, keep: (List<DuplicateItem>) -> DuplicateItem?) =
-        select(kind, groupsOf(kind).flatMap { allButKept(it, keep) })
+        selection.change { marks -> marks.replacedIn(groupsOf(kind)) { allButKept(it, keep) } }
 
     // Clears the group's earlier marks so a previously kept copy does not stay selected.
     private fun selectKeeping(groupId: Int, keep: (List<DuplicateItem>) -> DuplicateItem?) {
-        val group = currentGroups().find { it.id == groupId } ?: return
-        val groupIds = group.items.map { it.media.id }.toSet()
-        val toSelect = allButKept(group, keep)
-        _selected.update { it - groupIds + toSelect }
+        val group = groupsOf().find { it.id == groupId } ?: return
+        selection.change { marks -> marks.replacedIn(listOf(group)) { allButKept(it, keep) } }
     }
 
-    /** Edits the groups of a completed scan and drops removed ids from the selection. */
-    private fun editGroups(edit: (List<DuplicateGroup>) -> List<DuplicateGroup>) {
-        val done = _state.updateAndGet { current ->
-            if (current is ScanState.Done) current.copy(groups = edit(current.groups)) else current
-        } as? ScanState.Done ?: return
-        val present = done.groups.flatMapTo(HashSet()) { group -> group.items.map { it.media.id } }
-        _selected.update { selected -> selected.filterTo(HashSet()) { it in present } }
+    private fun editGroups(edit: (List<DuplicateGroup>) -> List<DuplicateGroup>) =
+        editResults { it.copy(groups = edit(it.groups)) }
+
+    /** Also drops removed ids from the selection. */
+    private fun editResults(edit: (ScanState.Done) -> ScanState.Done) {
+        _state.update { current -> if (current is ScanState.Done) edit(current) else current }
+        selection.retain { groupsOf().mediaIds() }
     }
 
     private companion object {
@@ -338,16 +346,30 @@ class ScanController internal constructor(
     }
 }
 
-// A failed read falls back to the favourite flags from the scan.
+private fun List<DuplicateGroup>.mediaIds(): Set<Long> =
+    flatMapTo(HashSet()) { group -> group.items.map { it.media.id } }
+
+/** Marks outside [groups] are kept. */
+private fun Set<Long>.replacedIn(groups: List<DuplicateGroup>, choose: (DuplicateGroup) -> List<Long>): Set<Long> =
+    this - groups.mediaIds() + groups.flatMap(choose)
+
+private fun ScanState.Done.without(ids: Set<Long>) =
+    copy(groups = GroupEditor.removing(groups, ids), skipped = skipped.filterNot { it.id in ids })
+
+// A kind whose read failed falls back to the favourite flags from the scan.
 @Suppress("TooGenericExceptionCaught")
 private suspend fun MediaSource.freshFavorites(
     ids: Map<MediaKind, List<Long>>,
     io: CoroutineDispatcher,
-): Set<Long> = try {
-    withContext(io) { ids.flatMapTo(HashSet()) { (kind, some) -> favoriteIds(kind, some) } }
-} catch (cancellation: CancellationException) {
-    throw cancellation
-} catch (e: Exception) {
-    SievaLog.w("favourites could not be re-read, using the flags from the scan", e)
-    emptySet()
+): Set<Long> = withContext(io) {
+    ids.flatMapTo(HashSet()) { (kind, some) ->
+        try {
+            favoriteIds(kind, some)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (e: Exception) {
+            SievaLog.w("$kind favourites could not be re-read, using the flags from the scan", e)
+            emptySet()
+        }
+    }
 }

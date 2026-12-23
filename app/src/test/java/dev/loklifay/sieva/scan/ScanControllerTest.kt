@@ -154,7 +154,7 @@ class ScanControllerTest {
 
             releaseSecond.complete(Unit)
             advanceUntilIdle()
-            assertEquals(ScanState.Done(emptyList(), emptyList()), controller.state.value)
+            assertEquals(ScanState.Done(emptyList(), emptyList(), run = 2), controller.state.value)
         }
     }
 
@@ -189,7 +189,7 @@ class ScanControllerTest {
             controller.retry()
             advanceUntilIdle()
             assertEquals(2, host.starts)
-            assertEquals(ScanState.Done(emptyList(), emptyList()), controller.state.value)
+            assertEquals(ScanState.Done(emptyList(), emptyList(), run = 2), controller.state.value)
         }
     }
 
@@ -324,7 +324,7 @@ class ScanControllerTest {
         controller(cacheEnabled = flow { awaitCancellation() }, cache = cache) { controller ->
             controller.start(ScanSettings())
             advanceUntilIdle()
-            assertEquals(ScanState.Done(emptyList(), emptyList()), controller.state.value)
+            assertEquals(ScanState.Done(emptyList(), emptyList(), run = 1), controller.state.value)
             assertNull(cachedDuringScan)
             assertArrayEquals(stored, File(dir, CACHE_FILE).readBytes())
         }
@@ -364,7 +364,7 @@ class ScanControllerTest {
             controller.start(ScanSettings())
             advanceUntilIdle()
             assertTrue(exclusions.isPairDenied(1, 2))
-            assertEquals(ScanState.Done(emptyList(), emptyList()), controller.state.value)
+            assertEquals(ScanState.Done(emptyList(), emptyList(), run = 1), controller.state.value)
         }
     }
 
@@ -392,6 +392,44 @@ class ScanControllerTest {
             assertFalse(exclusions.isPairDenied(101, 102))
             assertFalse(exclusions.isPairDenied(3, 1))
             assertTrue(DuplicateExclusions(dir).isPairDenied(103, 101))
+        }
+    }
+
+    private fun renumbered(vararg items: MediaItem) = object : GalleryIds {
+        private val listing = items.associate { it.id + 100 to MediaFingerprint.of(it) }
+
+        override suspend fun existingIds(kind: MediaKind): Set<Long> = listing.keys
+
+        override suspend fun existingItems(kind: MediaKind): Map<Long, MediaFingerprint?> = listing
+    }
+
+    @Test
+    fun `the first scan after the gallery is renumbered already applies the denied pairs`() = runTest(dispatcher) {
+        val exclusions = DuplicateExclusions(dir).apply { denyPair(image(1), image(2)) }
+        galleryIds = renumbered(image(1), image(2))
+        var deniedDuringScan = false
+        runs += { _ ->
+            deniedDuringScan = exclusions.isPairDenied(101, 102) && !exclusions.isPairDenied(1, 2)
+            empty
+        }
+        controller(exclusions = exclusions) { controller ->
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+            assertTrue(deniedDuringScan)
+        }
+    }
+
+    @Test
+    fun `pairs moved to new ids are saved even when the scan is stopped`() = runTest(dispatcher) {
+        val exclusions = DuplicateExclusions(dir).apply { denyPair(image(1), image(2)) }
+        galleryIds = renumbered(image(1), image(2))
+        runs += { _ -> awaitCancellation() }
+        controller(exclusions = exclusions) { controller ->
+            controller.start(ScanSettings())
+            advanceUntilIdle()
+            assertTrue(controller.cancel((controller.state.value as ScanState.Scanning).run))
+            advanceUntilIdle()
+            assertTrue(DuplicateExclusions(dir).isPairDenied(101, 102))
         }
     }
 
@@ -567,7 +605,7 @@ class ScanControllerTest {
 
             assertFalse(controller.cancel(run))
             advanceUntilIdle()
-            assertEquals(ScanState.Done(emptyList(), emptyList()), controller.state.value)
+            assertEquals(ScanState.Done(emptyList(), emptyList(), run = 1), controller.state.value)
         }
     }
 

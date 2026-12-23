@@ -1,6 +1,7 @@
 package dev.loklifay.sieva.scan
 
-import dev.loklifay.sieva.data.media.GalleryIds
+import dev.loklifay.sieva.data.media.CurrentFiles
+import dev.loklifay.sieva.data.media.MediaFingerprint
 import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.util.GalleryAccess
@@ -11,42 +12,45 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** Keeps finished results within what the app can read now, such as after a partial grant is narrowed in Settings. */
+/** Limits finished results to files that are still readable, unedited and out of the trash. */
 class GalleryAccessCheck internal constructor(
     private val controller: ScanController,
-    private val galleryIds: GalleryIds,
+    private val currentFiles: CurrentFiles,
     private val host: ScanHost,
     private val io: CoroutineDispatcher,
 ) {
     @Inject
-    constructor(controller: ScanController, galleryIds: GalleryIds, host: ScanHost) :
-        this(controller, galleryIds, host, Dispatchers.IO)
+    constructor(controller: ScanController, currentFiles: CurrentFiles, host: ScanHost) :
+        this(controller, currentFiles, host, Dispatchers.IO)
 
-    /** Returns the files that can no longer be read. A failed listing keeps all. */
+    /**
+     * Returns the dropped files, also when newer results came up meanwhile: their cached decodes are outdated too.
+     * A renamed file stays. A failed query keeps all.
+     */
     suspend fun dropInaccessible(): List<MediaItem> {
         val done = controller.state.value as? ScanState.Done ?: return emptyList()
         val shown = done.groups.flatMap { group -> group.items.map { it.media } } + done.skipped
         val gone = shown.groupBy { it.kind }.flatMap { (kind, items) ->
-            val accessible = accessibleIds(kind) ?: return@flatMap emptyList()
-            items.filter { it.id !in accessible }
+            val current = fingerprints(kind, items) ?: return@flatMap emptyList()
+            items.filterNot { current[it.id]?.sameContent(MediaFingerprint.of(it)) == true }
         }
         if (gone.isNotEmpty()) {
-            controller.removeDeleted(gone.mapTo(HashSet()) { it.id })
-            SievaLog.d("${gone.size} files no longer accessible, dropped from the results")
+            controller.removeStale(gone.mapTo(HashSet()) { it.id }, done.run)
+            SievaLog.d("${gone.size} shown files are gone, changed or out of reach")
         }
         return gone
     }
 
-    /** Null when the gallery could not be listed. */
+    /** Null when the gallery could not be queried. */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun accessibleIds(kind: MediaKind): Set<Long>? {
-        if (host.galleryAccess(kind) == GalleryAccess.NONE) return emptySet()
+    private suspend fun fingerprints(kind: MediaKind, items: List<MediaItem>): Map<Long, MediaFingerprint>? {
+        if (host.galleryAccess(kind) == GalleryAccess.NONE) return emptyMap()
         return try {
-            withContext(io) { galleryIds.existingIds(kind) }
+            withContext(io) { currentFiles.fingerprints(kind, items.map { it.id }) }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (e: Exception) {
-            SievaLog.w("gallery could not be listed, results kept", e)
+            SievaLog.w("gallery could not be queried, results kept", e)
             null
         }
     }

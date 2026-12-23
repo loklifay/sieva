@@ -109,8 +109,7 @@ class DeletionCoordinator internal constructor(
     val trashSupported: Boolean get() = deleter.trashSupported
 
     init {
-        // A new scan makes an unconfirmed batch or a pending retry refer to a selection no longer on screen.
-        scope.launch { controller.state.collect { if (it !is ScanState.Done) dropInactive() } }
+        scope.launch { controller.state.collect { dropOutdated() } }
     }
 
     /**
@@ -131,7 +130,7 @@ class DeletionCoordinator internal constructor(
         true
     }
 
-    fun confirm(sessionId: Long) = withSession<DeletionState.Confirming>(sessionId, "confirm") { _, active ->
+    fun confirm(sessionId: Long) = withCurrentResults<DeletionState.Confirming>(sessionId, "confirm") { active ->
         begin(active)
     }
 
@@ -151,12 +150,12 @@ class DeletionCoordinator internal constructor(
     }
 
     /** Repeats the confirmed photos still on the device, in the session's original mode. */
-    fun retry(sessionId: Long) = withSession<DeletionState.Failed>(sessionId, "retry") { _, active ->
+    fun retry(sessionId: Long) = withCurrentResults<DeletionState.Failed>(sessionId, "retry") { active ->
         begin(active)
     }
 
     /** Opens the confirm dialog for the next deferred batch. */
-    fun acceptDeferred(sessionId: Long) = withSession<DeletionState.Deferred>(sessionId, "deferred") { _, active ->
+    fun acceptDeferred(sessionId: Long) = withCurrentResults<DeletionState.Deferred>(sessionId, "deferred") { active ->
         offer(active, active.deferred.first())
         active.deferred = active.deferred.drop(1)
     }
@@ -198,6 +197,19 @@ class DeletionCoordinator internal constructor(
         if (current is T && active != null && active.id == sessionId) block(current, active) else ignore(action)
     }
 
+    /** [withSession] that ends the session once its results are off the screen. */
+    private inline fun <reified T : DeletionState> withCurrentResults(
+        sessionId: Long,
+        action: String,
+        block: (Session) -> Unit,
+    ) = withSession<T>(sessionId, action) { _, active ->
+        if (active.isOutdated()) end("the scan changed before the $action") else block(active)
+    }
+
+    /** Whether the session's results are off the screen. */
+    private fun Session.isOutdated(): Boolean =
+        (controller.state.value as? ScanState.Done)?.run != snapshot.run
+
     private fun ignore(action: String) {
         SievaLog.w("$action ignored: it matches no current deletion step")
     }
@@ -229,12 +241,12 @@ class DeletionCoordinator internal constructor(
         synchronized(lock) {
             // The check may have been dismissed after its last read.
             if (session !== active) throw CancellationException("the deletion was dismissed")
-            active.kept += confirmed.size - safe.size
+            active.kept += confirmed.count { it.id !in checked.safe && it.id !in checked.missing }
             active.targets = safe
             active.run = run
             _state.value = DeletionState.Working(active.id)
         }
-        controller.removeDeleted(checked.stale)
+        controller.removeStale(checked.stale + checked.missing, active.snapshot.run)
         run.start()
     }
 
@@ -275,9 +287,11 @@ class DeletionCoordinator internal constructor(
     private fun settle(active: Session, finished: DeleteStep.Finished) {
         active.targets = active.targets.filterNot { it.id in finished.deleted }
         when {
+            active.isOutdated() -> end("finished as ${finished.end} after the scan changed")
             finished.end == DeleteEnd.CANCELLED -> close(active, "cancelled by the user")
             finished.end != DeleteEnd.COMPLETED && active.targets.isNotEmpty() -> {
                 SievaLog.w("deletion ended ${finished.end} with ${active.targets.size} photos left")
+                active.deferred = emptyList()
                 _state.value = DeletionState.Failed(active.id, finished.end, active.targets.size)
             }
             active.deferred.isNotEmpty() -> _state.value = DeletionState.Deferred(
@@ -296,7 +310,9 @@ class DeletionCoordinator internal constructor(
         _state.value = DeletionState.Kept(active.id, active.kept)
     }
 
-    private fun dropInactive() = synchronized(lock) {
+    /** Ends a session waiting for the user once its results are off the screen. */
+    private fun dropOutdated() = synchronized(lock) {
+        if (session?.isOutdated() != true) return@synchronized
         when (_state.value) {
             is DeletionState.Confirming, is DeletionState.Failed, is DeletionState.Deferred, is DeletionState.Kept ->
                 end("the scan changed")

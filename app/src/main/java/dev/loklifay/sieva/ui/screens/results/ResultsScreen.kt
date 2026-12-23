@@ -136,7 +136,7 @@ fun ResultsScreen(
     val allGroups = done?.groups.orEmpty()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val kinds = remember(allGroups) { kindsOf(allGroups) }
-    val shownKind = shownKind(allGroups, filter)
+    val shownKind = remember(allGroups, filter) { shownKind(allGroups, filter) }
     val groups = remember(allGroups, shownKind) { allGroups.filter { shownKind == null || it.kind == shownKind } }
     val skipped = done?.skipped.orEmpty()
 
@@ -146,8 +146,8 @@ fun ResultsScreen(
                 groups = groups,
                 skipped = skipped,
                 onBack = onBack,
-                onKeepNewestAll = viewModel::keepNewestAllGroups,
-                onKeepOldestAll = viewModel::keepOldestAllGroups,
+                onKeepNewestAll = { viewModel.keepNewestAllGroups(shownKind) },
+                onKeepOldestAll = { viewModel.keepOldestAllGroups(shownKind) },
             )
 
             if (kinds.size > 1) {
@@ -193,12 +193,12 @@ fun ResultsScreen(
                     selectedBytes = summary.bytes,
                     permanent = permanent,
                     onPermanentChange = viewModel::setPermanent.takeIf { viewModel.trashSupported },
-                    onSelectAllButBest = viewModel::selectAllButBest,
-                    onClear = viewModel::clearSelection,
+                    onSelectAllButBest = { viewModel.selectAllButBest(shownKind) },
+                    onClear = { viewModel.clearSelection(shownKind) },
                     deleteEnabled = !deletion.isActive,
                     checking = deletion as? DeletionState.Checking,
                     onStopCheck = viewModel::dismissDeletion,
-                    onDelete = viewModel::requestDelete,
+                    onDelete = { viewModel.requestDelete(shownKind) },
                 )
             }
         }

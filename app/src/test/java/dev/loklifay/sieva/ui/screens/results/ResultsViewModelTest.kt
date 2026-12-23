@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.loklifay.sieva.engine.model.MediaKind
+import dev.loklifay.sieva.engine.model.ScanSettings
 import dev.loklifay.sieva.scan.ConfirmResult
 import dev.loklifay.sieva.scan.DeletionCoordinator
 import dev.loklifay.sieva.scan.DeletionState
@@ -22,6 +24,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -49,7 +52,7 @@ class ResultsViewModelTest {
             val viewModel = viewModel(ViewModelStore(), controller, coordinator)
             controller.toggle(2)
             viewModel.setPermanent(false)
-            viewModel.requestDelete()
+            viewModel.requestDelete(null)
             viewModel.confirmDelete((viewModel.deletionState.value as DeletionState.Confirming).session)
             advanceUntilIdle()
             coordinator.answer(ConfirmResult.FAILED_TO_OPEN)
@@ -70,7 +73,7 @@ class ResultsViewModelTest {
             val store = ViewModelStore()
             val viewModel = viewModel(store, controller, coordinator)
             controller.toggle(2)
-            viewModel.requestDelete()
+            viewModel.requestDelete(null)
             viewModel.confirmDelete((viewModel.deletionState.value as DeletionState.Confirming).session)
             store.clear()
             advanceUntilIdle()
@@ -79,6 +82,43 @@ class ResultsViewModelTest {
             coordinator.answer(ConfirmResult.CONFIRMED)
             advanceUntilIdle()
             assertEquals(listOf(listOf(1L, 3L), listOf(4L, 5L, 6L)), controller.groupIds())
+        }
+    }
+
+    @Test
+    fun `the chosen mode survives leaving the results and returns to permanent with a new scan`() =
+        runTest(dispatcher) {
+            withDeletion(dir, dispatcher, groups, systemDeleter(sender)) { controller, coordinator ->
+                viewModel(ViewModelStore(), controller, coordinator).setPermanent(false)
+
+                val reopened = viewModel(ViewModelStore(), controller, coordinator)
+                assertFalse(reopened.permanent.value)
+                controller.toggle(2)
+                reopened.requestDelete(null)
+                assertFalse((coordinator.state.value as DeletionState.Confirming).permanent)
+
+                controller.start(ScanSettings())
+                advanceUntilIdle()
+                assertTrue(reopened.permanent.value)
+            }
+        }
+
+    @Test
+    fun `an action for a kind that has left the results does not widen to the others`() = runTest(dispatcher) {
+        val mixed = listOf(testGroup(1, listOf(1, 2)), testGroup(2, listOf(3, 4, 5), MediaKind.VIDEO))
+        withDeletion(dir, dispatcher, mixed, systemDeleter(sender)) { controller, coordinator ->
+            val viewModel = viewModel(ViewModelStore(), controller, coordinator)
+            viewModel.setFilter(MediaKind.PHOTO)
+            controller.toggle(4)
+            controller.removeDeleted(setOf(1L))
+
+            viewModel.requestDelete(MediaKind.PHOTO)
+            viewModel.selectAllButBest(MediaKind.PHOTO)
+            viewModel.clearSelection(MediaKind.PHOTO)
+            advanceUntilIdle()
+
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+            assertEquals(setOf(4L), controller.selected.value)
         }
     }
 }

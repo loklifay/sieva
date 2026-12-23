@@ -41,13 +41,14 @@ internal suspend fun TestScope.withDeletion(
     deleter: PhotoDeleter,
     host: FakeDeletionHost = FakeDeletionHost(),
     check: DeletionCheck = DeletionCheck(unchanged(groups)) { _, _, _ -> true },
+    favorites: suspend (MediaKind, Collection<Long>) -> Set<Long> = { _, _ -> emptySet() },
     block: suspend TestScope.(ScanController, DeletionCoordinator) -> Unit,
 ) {
     val scanner = mockk<DuplicateScanner> {
         coEvery { scan(any(), any(), any()) } returns ScanResult(groups, emptyList())
     }
     val source = mockk<MediaSource> {
-        coEvery { favoriteIds(any(), any()) } returns emptySet()
+        coEvery { favoriteIds(any(), any()) } coAnswers { favorites(firstArg(), secondArg()) }
     }
     val settings = mockk<SettingsRepository> {
         every { colorGateEnabled } returns flowOf(false)
