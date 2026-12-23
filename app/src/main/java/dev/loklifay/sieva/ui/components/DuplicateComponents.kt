@@ -50,6 +50,7 @@ import dev.loklifay.sieva.R
 import dev.loklifay.sieva.engine.model.DuplicateGroup
 import dev.loklifay.sieva.engine.model.DuplicateItem
 import dev.loklifay.sieva.engine.model.MatchKind
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.ui.theme.Radius
 import dev.loklifay.sieva.ui.theme.Spacing
@@ -83,6 +84,18 @@ fun MatchBadge(
     }
 }
 
+/** TalkBack text for the colours and glyphs of a thumbnail. Empty when it has none. */
+@Composable
+internal fun copyStatus(item: DuplicateItem, markedForDeletion: Boolean): String = listOfNotNull(
+    stringResource(item.media.kind.labelRes()).takeIf { item.media.kind != MediaKind.PHOTO },
+    item.media.lengthText(),
+    stringResource(R.string.tile_marked_for_deletion).takeIf { markedForDeletion },
+    stringResource(R.string.viewer_this_is_best).takeIf { item.isBest },
+    stringResource(R.string.viewer_favorite).takeIf { item.media.isFavorite },
+).joinToString(", ")
+
+private fun MediaItem.lengthText(): String? = durationMs.takeIf { it > 0 }?.let(::formatDuration)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DuplicateTile(
@@ -100,15 +113,7 @@ fun DuplicateTile(
         else -> sieva.border
     }
     val borderWidth = if (selected || item.isBest) 2.dp else 1.dp
-    // The status is otherwise only a colour and a decorative glyph. TalkBack reads it from here.
-    val length = item.media.durationMs.takeIf { it > 0 }?.let(::formatDuration)
-    val status = listOfNotNull(
-        stringResource(item.media.kind.labelRes()).takeIf { item.media.kind != MediaKind.PHOTO },
-        length,
-        stringResource(R.string.tile_marked_for_deletion).takeIf { selected },
-        stringResource(R.string.viewer_this_is_best).takeIf { item.isBest },
-        stringResource(R.string.viewer_favorite).takeIf { item.media.isFavorite },
-    ).joinToString(", ")
+    val status = copyStatus(item, markedForDeletion = selected)
 
     Column(modifier) {
         Box(
@@ -130,7 +135,11 @@ fun DuplicateTile(
             )
 
             if (item.media.kind != MediaKind.PHOTO) {
-                KindTag(item.media.kind, length, Modifier.align(Alignment.BottomStart).padding(Spacing.xs))
+                KindTag(
+                    item.media.kind,
+                    item.media.lengthText(),
+                    Modifier.align(Alignment.BottomStart).padding(Spacing.xs),
+                )
             }
 
             StatusDot(

@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +21,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,11 +40,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -58,12 +61,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -91,6 +96,7 @@ import dev.loklifay.sieva.scan.ScanState
 import dev.loklifay.sieva.ui.components.DropInaccessibleOnResume
 import dev.loklifay.sieva.ui.components.MatchBadge
 import dev.loklifay.sieva.ui.components.MediaThumbnail
+import dev.loklifay.sieva.ui.components.copyStatus
 import dev.loklifay.sieva.ui.components.galleryImageRequestBuilder
 import dev.loklifay.sieva.ui.components.rememberGalleryImageRequest
 import dev.loklifay.sieva.ui.components.mirroredInRtl
@@ -103,6 +109,8 @@ import dev.loklifay.sieva.util.formatBytes
 import dev.loklifay.sieva.util.formatDuration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -146,40 +154,23 @@ fun ViewerScreen(
         val scope = rememberCoroutineScope()
         // A large virtual page count mapped by modulo gives endless, cyclic swiping in both directions.
         val realCount = group.items.size
-        // Open at the tapped copy: offset the cyclic base (a multiple of realCount) so page % realCount lands on it.
         val initialIndex = group.items.indexOfFirst { it.media.id == imageId }.coerceAtLeast(0)
-        val startPage = remember(realCount, initialIndex) { CYCLIC_BASE - CYCLIC_BASE % realCount + initialIndex }
-        val pagerState = rememberPagerState(initialPage = startPage, pageCount = { CYCLIC_PAGES })
+        val pagerState = rememberPagerState(initialPage = CYCLIC_BASE, pageCount = { CYCLIC_PAGES })
         var difference by remember { mutableStateOf(false) }
         var zoomed by remember { mutableStateOf(false) }
 
-        // The settled photo by id: when the group shrinks under the viewer, the pager is moved back onto it.
-        var currentId by rememberSaveable { mutableLongStateOf(group.items[initialIndex].media.id) }
-        var currentIndex by rememberSaveable { mutableIntStateOf(initialIndex) }
+        // When the group shrinks under the viewer, the settled page keeps its photo and the others move around it.
         val ids = remember(group.items) { group.items.map { it.media.id } }
-        var syncedIds by remember { mutableStateOf(ids) }
-        val latestIds by rememberUpdatedState(ids)
-        LaunchedEffect(pagerState) {
-            snapshotFlow { pagerState.settledPage }.collect { page ->
-                if (syncedIds != latestIds) return@collect
-                currentIndex = page % latestIds.size
-                currentId = latestIds[currentIndex]
-            }
-        }
-        LaunchedEffect(ids) {
-            val target = remapIndex(currentId, currentIndex, ids)
-            val page = remapPage(pagerState.currentPage, target, ids.size)
-            if (page != pagerState.currentPage) pagerState.scrollToPage(page)
-            currentIndex = target
-            currentId = ids[target]
-            syncedIds = ids
+        var shownIds by rememberSaveable(stateSaver = IdsSaver) { mutableStateOf(ids) }
+        var pageShift by rememberSaveable { mutableIntStateOf(initialIndex - CYCLIC_BASE) }
+        if (shownIds != ids) {
+            val settledPage = pagerState.settledPage
+            val previousIndex = copyIndex(settledPage, pageShift, shownIds.size)
+            pageShift = remapIndex(shownIds[previousIndex], previousIndex, ids) - settledPage
+            shownIds = ids
         }
 
-        val index = if (syncedIds == ids) {
-            pagerState.currentPage % realCount
-        } else {
-            remapIndex(currentId, currentIndex, ids)
-        }
+        val index = copyIndex(pagerState.currentPage, pageShift, realCount)
         val current = group.items[index]
         val best = group.best
         // Counterpart for the diff: the best copy, or the other copy of a two-copy group when viewing the best.
@@ -201,7 +192,7 @@ fun ViewerScreen(
             userScrollEnabled = !zoomed && !showDifference,
             beyondViewportPageCount = 1,
         ) { page ->
-            val realPage = page % realCount
+            val realPage = copyIndex(page, pageShift, realCount)
             val isCurrent = page == pagerState.currentPage
             if (diffTarget != null && realPage == index) {
                 DifferenceLayer(
@@ -255,6 +246,7 @@ fun ViewerScreen(
         BottomPanel(
             group = group,
             current = current,
+            currentIndex = index,
             best = best,
             selectedIds = selected,
             onSelectIndex = { target ->
@@ -296,8 +288,10 @@ internal class ZoomPan {
 internal fun remapIndex(id: Long, previousIndex: Int, ids: List<Long>): Int =
     ids.indexOf(id).takeIf { it >= 0 } ?: previousIndex.coerceIn(0, ids.lastIndex)
 
-/** The page of [page]'s cycle of [count] that shows [index]. */
-internal fun remapPage(page: Int, index: Int, count: Int): Int = page - page % count + index
+/** Pages cycle through the [count] copies, offset by [shift]. */
+internal fun copyIndex(page: Int, shift: Int, count: Int): Int = (page + shift).mod(count)
+
+private val IdsSaver = Saver<List<Long>, LongArray>(save = { it.toLongArray() }, restore = { it.toList() })
 
 /** Keeps a view scaled about its centre from leaving the viewport: at most (scale - 1) * size / 2 each way. */
 internal fun clampPan(offset: Offset, scale: Float, width: Float, height: Float): Offset {
@@ -348,7 +342,7 @@ internal fun Modifier.zoomGestures(zoom: ZoomPan, captureAtRest: Boolean, action
 private fun ReportZoom(zoom: ZoomPan, isCurrent: Boolean, onZoomChange: (Boolean) -> Unit) {
     val currentOnZoomChange by rememberUpdatedState(onZoomChange)
     val zoomed = zoom.isZoomed
-    LaunchedEffect(zoomed, isCurrent) { if (isCurrent) currentOnZoomChange(zoomed) }
+    LaunchedEffect(zoom, zoomed, isCurrent) { if (isCurrent) currentOnZoomChange(zoomed) }
 }
 
 @Composable
@@ -358,7 +352,7 @@ private fun ZoomablePage(
     onZoomChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val zoom = remember { ZoomPan() }
+    val zoom = remember(image.id) { ZoomPan() }
     ReportZoom(zoom, isCurrent, onZoomChange)
     AsyncImage(
         model = rememberGalleryImageRequest(image),
@@ -397,11 +391,11 @@ private fun DifferenceLayer(
     LaunchedEffect(current, counterpart) {
         val loader = SingletonImageLoader.get(context)
         val base = loadBitmap(loader, context, current)
-        val overlay = loadBitmap(loader, context, counterpart)
+        val overlay = if (base != null) loadBitmap(loader, context, counterpart) else null
         state = if (base != null && overlay != null) {
             val align = alignments[current, counterpart] ?: withContext(Dispatchers.Default) {
                 try {
-                    alignmentOffset(base, overlay)
+                    alignmentOffset(base, overlay) { ensureActive() }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
@@ -458,18 +452,27 @@ private suspend fun loadBitmap(loader: ImageLoader, context: android.content.Con
 }
 
 /** The fractional overlay translation (as a share of the draw size) that best lines it up with base. */
-private fun alignmentOffset(base: Bitmap, overlay: Bitmap): Offset {
-    val best = bestAlignment(lumaGrid(base, ALIGN_GRID), lumaGrid(overlay, ALIGN_GRID), ALIGN_GRID, ALIGN_WINDOW)
+private fun alignmentOffset(base: Bitmap, overlay: Bitmap, checkActive: () -> Unit): Offset {
+    val baseGrid = lumaGrid(base, ALIGN_GRID)
+    val overlayGrid = lumaGrid(overlay, ALIGN_GRID)
+    val best = bestAlignment(baseGrid, overlayGrid, ALIGN_GRID, ALIGN_WINDOW, checkActive)
     // base[x] matched overlay[x+dx], so the overlay is drawn shifted by the opposite amount.
     return Offset(-best.x.toFloat() / ALIGN_GRID, -best.y.toFloat() / ALIGN_GRID)
 }
 
 /**
- * The (dx, dy) in ±[window] minimising the SAD between [a] and [b] over a central [grid]×[grid] window.
- * Ties go to the smaller |dx| + |dy|, starting from (0, 0), so a flat grid is never shifted.
+ * The (dx, dy) in ±[window] minimising the SAD over a central [grid]×[grid] window. [checkActive] may throw to stop.
+ * Ties go to the smaller |dx| + |dy|, so a flat grid is never shifted.
  */
-internal fun bestAlignment(a: IntArray, b: IntArray, grid: Int, window: Int): IntOffset {
-    fun score(dx: Int, dy: Int): Long {
+internal fun bestAlignment(
+    a: IntArray,
+    b: IntArray,
+    grid: Int,
+    window: Int,
+    checkActive: () -> Unit = {},
+): IntOffset {
+    /** A partial sum above [limit] once it is exceeded. */
+    fun score(dx: Int, dy: Int, limit: Long): Long {
         var sum = 0L
         for (y in window until grid - window) {
             val baseRow = y * grid
@@ -477,14 +480,18 @@ internal fun bestAlignment(a: IntArray, b: IntArray, grid: Int, window: Int): In
             for (x in window until grid - window) {
                 sum += abs(a[baseRow + x] - b[overlayRow + x]).toLong()
             }
+            if (sum > limit) return sum
         }
         return sum
     }
     var best = IntOffset.Zero
-    var bestScore = score(0, 0)
+    var bestScore = score(0, 0, Long.MAX_VALUE)
+    if (bestScore == 0L) return best
     for (dy in -window..window) {
+        checkActive()
         for (dx in -window..window) {
-            val candidate = score(dx, dy)
+            if (dx == 0 && dy == 0) continue
+            val candidate = score(dx, dy, bestScore)
             val closer = abs(dx) + abs(dy) < abs(best.x) + abs(best.y)
             if (candidate < bestScore || (candidate == bestScore && closer)) {
                 bestScore = candidate
@@ -559,6 +566,7 @@ private fun TopControls(
 private fun BottomPanel(
     group: DuplicateGroup,
     current: DuplicateItem,
+    currentIndex: Int,
     best: DuplicateItem,
     selectedIds: Set<Long>,
     onSelectIndex: (Int) -> Unit,
@@ -579,11 +587,15 @@ private fun BottomPanel(
         VsBest(current = current, best = best)
         Spacer(Modifier.height(Spacing.sm))
 
+        val filmstrip = rememberLazyListState(initialFirstVisibleItemIndex = currentIndex)
+        val currentThumbPx = with(LocalDensity.current) { CURRENT_THUMB_SIDE.roundToPx() }
+        LaunchedEffect(current.media.id) { filmstrip.reveal(currentIndex, current.media.id, currentThumbPx) }
         LazyRow(
+            state = filmstrip,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            itemsIndexed(group.items) { index, item ->
+            itemsIndexed(group.items, key = { _, item -> item.media.id }) { index, item ->
                 FilmstripThumb(
                     item = item,
                     isCurrent = item.media.id == current.media.id,
@@ -599,7 +611,7 @@ private fun BottomPanel(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(Radius.xl))
                 .background(if (isSelected) RinvaDark.dangerHover else Color.White.copy(alpha = 0.12f))
-                .clickable(onClick = onToggleDelete)
+                .clickable(role = Role.Button, onClick = onToggleDelete)
                 .padding(Spacing.md),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -687,6 +699,28 @@ private fun VsBest(current: DuplicateItem, best: DuplicateItem) {
     }
 }
 
+/** Does nothing when the item is fully visible. The distance is taken once it has grown to [settledSize]. */
+private suspend fun LazyListState.reveal(index: Int, key: Long, settledSize: Int) {
+    snapshotFlow { layoutInfo.totalItemsCount }.first { it > index }
+    fun item() = layoutInfo.visibleItemsInfo.find { it.key == key }
+    if (item() == null) animateScrollToItem(index)
+    val settled = snapshotFlow { item() }.first { it == null || it.size >= settledSize } ?: return
+    val distance = revealDistance(
+        start = settled.offset,
+        end = settled.offset + settled.size,
+        viewportStart = layoutInfo.viewportStartOffset,
+        viewportEnd = layoutInfo.viewportEndOffset,
+    )
+    if (distance != 0) animateScrollBy(distance.toFloat())
+}
+
+/** 0 when [start]..[end] is already inside the viewport. */
+internal fun revealDistance(start: Int, end: Int, viewportStart: Int, viewportEnd: Int): Int = when {
+    start < viewportStart -> start - viewportStart
+    end > viewportEnd -> end - viewportEnd
+    else -> 0
+}
+
 @Composable
 private fun FilmstripThumb(
     item: DuplicateItem,
@@ -706,14 +740,19 @@ private fun FilmstripThumb(
         isSelected || item.isBest -> 2.dp
         else -> 1.dp
     }
-    val side by animateDpAsState(if (isCurrent) 68.dp else 54.dp, label = "thumbSize")
+    val side by animateDpAsState(if (isCurrent) CURRENT_THUMB_SIDE else THUMB_SIDE, label = "thumbSize")
     val borderWidth by animateDpAsState(targetBorder, label = "thumbBorder")
+    val status = copyStatus(item, markedForDeletion = isSelected)
     MediaThumbnail(
         item.media,
         glyphSize = 20.dp,
         glyphTint = Color.White.copy(alpha = 0.6f),
         modifier = Modifier
-            .semantics { selected = isCurrent }
+            .semantics {
+                selected = isCurrent
+                // A stateDescription would replace the spoken "selected".
+                if (status.isNotEmpty()) contentDescription = status
+            }
             .size(side)
             .clip(RoundedCornerShape(Radius.md))
             .border(borderWidth, ring, RoundedCornerShape(Radius.md))
@@ -752,6 +791,8 @@ private fun GlyphButton(
     }
 }
 
+private val THUMB_SIDE = 54.dp
+private val CURRENT_THUMB_SIDE = 68.dp
 private const val DIFF_DECODE = 1600
 private const val ALIGN_GRID = 160
 private const val ALIGN_WINDOW = 16

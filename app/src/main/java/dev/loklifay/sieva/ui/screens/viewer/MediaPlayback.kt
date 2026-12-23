@@ -79,6 +79,9 @@ internal class MediaPlayback(private val context: Context, private val item: Med
         private set
 
     private var player: MediaPlayer? = null
+
+    /** [pause] clears it, so a player prepared in the background stays silent. */
+    private var playWhenReady = false
     private var surface: Surface? = null
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val attributes = AudioAttributes.Builder()
@@ -99,13 +102,14 @@ internal class MediaPlayback(private val context: Context, private val item: Med
     fun toggle() = when {
         isPlaying -> pause()
         status == PlaybackStatus.READY -> play()
-        status == PlaybackStatus.PREPARING -> Unit
+        status == PlaybackStatus.PREPARING -> playWhenReady = true
         else -> open()
     }
 
     private fun open() {
         release()
         status = PlaybackStatus.PREPARING
+        playWhenReady = true
         val opened = MediaPlayer()
         player = opened
         opened.setAudioAttributes(attributes)
@@ -117,7 +121,7 @@ internal class MediaPlayback(private val context: Context, private val item: Med
             status = PlaybackStatus.READY
             if (it.duration > 0) durationMs = it.duration.toLong()
             if (positionMs > 0) seekTo(positionMs)
-            play()
+            if (playWhenReady) play()
         }
         opened.setOnCompletionListener {
             pause()
@@ -147,6 +151,7 @@ internal class MediaPlayback(private val context: Context, private val item: Med
     }
 
     fun pause() {
+        playWhenReady = false
         if (!isPlaying) return
         player?.pause()
         isPlaying = false

@@ -3,8 +3,9 @@ package dev.loklifay.sieva.ui.screens.viewer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntOffset
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
-import kotlin.math.abs
+import java.util.concurrent.CancellationException
 
 class ViewerMathTest {
     private val grid = 20
@@ -51,9 +52,42 @@ class ViewerMathTest {
     }
 
     @Test
-    fun `a remapped page stays in the current cycle and shows the target`() {
-        val page = remapPage(page = 50_002, index = 1, count = 3)
-        assertEquals(1, page % 3)
-        assertEquals(true, abs(page - 50_002) < 3)
+    fun `pages cycle through the copies in both directions`() {
+        assertEquals(listOf(2, 0, 1, 2, 0), (49_999..50_003).map { copyIndex(it, shift = -50_000, count = 3) })
+    }
+
+    @Test
+    fun `an item inside the viewport needs no scroll`() {
+        assertEquals(0, revealDistance(start = 0, end = 68, viewportStart = 0, viewportEnd = 68))
+    }
+
+    @Test
+    fun `an item cut off at either edge is scrolled by the hidden part`() {
+        assertEquals(-20, revealDistance(start = -20, end = 48, viewportStart = 0, viewportEnd = 300))
+        assertEquals(14, revealDistance(start = 246, end = 314, viewportStart = 0, viewportEnd = 300))
+    }
+
+    @Test
+    fun `equal scores away from zero prefer the smaller shift`() {
+        val a = IntArray(grid * grid) { i -> if (i % grid == 9) 255 else 0 }
+        val b = IntArray(grid * grid) { i -> if (i % grid == 7 || i % grid == 10) 255 else 0 }
+        assertEquals(IntOffset(1, 0), bestAlignment(a, b, grid, window))
+    }
+
+    @Test
+    fun `equal grids are not searched`() {
+        val flat = IntArray(grid * grid) { 100 }
+        bestAlignment(flat, flat.copyOf(), grid, window) { error("searched") }
+    }
+
+    @Test
+    fun `a cancelled search stops at the next row of shifts`() {
+        val a = IntArray(grid * grid) { it % 7 }
+        val b = IntArray(grid * grid) { it % 5 }
+        var rows = 0
+        assertThrows(CancellationException::class.java) {
+            bestAlignment(a, b, grid, window) { if (++rows == 2) throw CancellationException() }
+        }
+        assertEquals(2, rows)
     }
 }
