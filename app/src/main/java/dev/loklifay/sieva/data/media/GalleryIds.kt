@@ -1,25 +1,31 @@
 package dev.loklifay.sieva.data.media
 
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
+import dev.loklifay.sieva.engine.model.MediaKind
 
-/** The ids of every image MediaStore still holds, trashed and pending ones included. */
+/** Trashed and pending files are included. */
 fun interface GalleryIds {
     /** Throws when the provider does not answer: an empty set would read as an empty gallery. */
-    suspend fun existingIds(): Set<Long>
+    suspend fun existingIds(kind: MediaKind): Set<Long>
 
-    /** The listing of [existingIds] with each photo's fingerprint, null where the source does not provide one. */
-    suspend fun existingPhotos(): Map<Long, PhotoFingerprint?> = existingIds().associateWith { null }
+    /** A fingerprint is null where the source does not provide one. */
+    suspend fun existingItems(kind: MediaKind): Map<Long, MediaFingerprint?> = existingIds(kind).associateWith { null }
+}
+
+fun interface CurrentFiles {
+    /** Leaves out trashed and missing files. Throws when the gallery cannot be queried. */
+    suspend fun fingerprints(kind: MediaKind, ids: Collection<Long>): Map<Long, MediaFingerprint>
 }
 
 /**
- * A photo's identity apart from its MediaStore id, which a rebuild of the media database may renumber.
- * Size and modification time decide whether an id still names the same photo. The name only narrows a rebind.
+ * A file's identity apart from its MediaStore id, which a rebuild of the media database may renumber.
+ * Size and modification time decide whether an id still names the same file. The name only narrows a rebind.
  */
-data class PhotoFingerprint(val sizeBytes: Long, val dateModifiedSeconds: Long, val displayName: String) {
-    fun sameContent(other: PhotoFingerprint): Boolean =
+data class MediaFingerprint(val sizeBytes: Long, val dateModifiedSeconds: Long, val displayName: String) {
+    fun sameContent(other: MediaFingerprint): Boolean =
         sizeBytes == other.sizeBytes && dateModifiedSeconds == other.dateModifiedSeconds
 
     companion object {
-        fun of(image: GalleryImage) = PhotoFingerprint(image.sizeBytes, image.dateModifiedSeconds, image.displayName)
+        fun of(item: MediaItem) = MediaFingerprint(item.sizeBytes, item.dateModifiedSeconds, item.displayName)
     }
 }

@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · Duplikaty</string>
 
     <string name="scan_title">Znajdź duplikaty</string>
-    <string name="scan_subtitle">Przeskanuj galerię w poszukiwaniu identycznych i podobnych zdjęć.</string>
+    <string name="scan_subtitle">Przeskanuj galerię w poszukiwaniu identycznych i podobnych plików.</string>
+    <string name="kind_photos">Zdjęcia</string>
+    <string name="kind_videos">Filmy</string>
+    <string name="kind_audio">Audio</string>
+    <string name="kind_audio_hint">Tylko identyczne kopie</string>
+    <string name="kind_refused">Android nie przyznał dostępu do tych plików. Możesz na niego zezwolić w ustawieniach systemu.</string>
     <string name="scan_method">Czego szukać</string>
     <string name="scan_method_exact">Tylko identyczne</string>
     <string name="scan_method_perceptual">Tylko podobne</string>
@@ -73,10 +78,10 @@
     <string name="albums_mode_include">Tylko te</string>
     <string name="albums_mode_exclude">Wszystkie oprócz</string>
     <plurals name="albums_count">
-        <item quantity="one">%1$d zdjęcie</item>
-        <item quantity="few">%1$d zdjęcia</item>
-        <item quantity="many">%1$d zdjęć</item>
-        <item quantity="other">%1$d zdjęcia</item>
+        <item quantity="one">%1$d plik</item>
+        <item quantity="few">%1$d pliki</item>
+        <item quantity="many">%1$d plików</item>
+        <item quantity="other">%1$d pliku</item>
     </plurals>
     <string name="albums_empty">Nie znaleziono albumów</string>
     <string name="albums_missing">Brak w galerii</string>
@@ -92,7 +97,7 @@
     <string name="permission_select_more">Wybierz więcej zdjęć</string>
 
     <string name="scanning_title">Skanowanie…</string>
-    <string name="scanning_phase_scanning">Zbieranie zdjęć</string>
+    <string name="scanning_phase_scanning">Zbieranie plików</string>
     <string name="scanning_phase_hashing">Odczyt zawartości</string>
     <string name="scanning_phase_comparing">Porównywanie obrazów</string>
     <string name="scanning_phase_verifying">Weryfikacja dopasowań</string>
@@ -103,6 +108,7 @@
     <string name="scan_error_text">Podczas odczytu galerii coś poszło nie tak. Spróbuj ponownie.</string>
 
     <string name="results_title">Duplikaty</string>
+    <string name="results_filter_all">Wszystko</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="one">%1$d grupa</item>
@@ -165,42 +171,42 @@
     <string name="delete_mode_permanent">Usuń na zawsze</string>
     <string name="delete_action">Usuń zaznaczone</string>
     <plurals name="delete_confirm_title">
-        <item quantity="one">Usunąć %1$d zdjęcie?</item>
-        <item quantity="few">Usunąć %1$d zdjęcia?</item>
-        <item quantity="many">Usunąć %1$d zdjęć?</item>
-        <item quantity="other">Usunąć %1$d zdjęcia?</item>
+        <item quantity="one">Usunąć %1$d plik?</item>
+        <item quantity="few">Usunąć %1$d pliki?</item>
+        <item quantity="many">Usunąć %1$d plików?</item>
+        <item quantity="other">Usunąć %1$d pliku?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="one">%1$d zdjęcie (%2$s) zostanie przeniesione do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
-        <item quantity="few">%1$d zdjęcia (%2$s) zostaną przeniesione do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
-        <item quantity="many">%1$d zdjęć (%2$s) zostanie przeniesionych do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
-        <item quantity="other">%1$d zdjęcia (%2$s) zostanie przeniesione do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
+        <item quantity="one">%1$d plik (%2$s) zostanie przeniesiony do kosza. Możesz go przywrócić w ciągu 30 dni.</item>
+        <item quantity="few">%1$d pliki (%2$s) zostaną przeniesione do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
+        <item quantity="many">%1$d plików (%2$s) zostanie przeniesionych do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
+        <item quantity="other">%1$d pliku (%2$s) zostanie przeniesione do kosza. Możesz je przywrócić w ciągu 30 dni.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="one">%1$d zdjęcie (%2$s) zostanie trwale usunięte. Tej operacji nie można cofnąć.</item>
-        <item quantity="few">%1$d zdjęcia (%2$s) zostaną trwale usunięte. Tej operacji nie można cofnąć.</item>
-        <item quantity="many">%1$d zdjęć (%2$s) zostanie trwale usuniętych. Tej operacji nie można cofnąć.</item>
-        <item quantity="other">%1$d zdjęcia (%2$s) zostanie trwale usunięte. Tej operacji nie można cofnąć.</item>
+        <item quantity="one">%1$d plik (%2$s) zostanie trwale usunięty. Tej operacji nie można cofnąć.</item>
+        <item quantity="few">%1$d pliki (%2$s) zostaną trwale usunięte. Tej operacji nie można cofnąć.</item>
+        <item quantity="many">%1$d plików (%2$s) zostanie trwale usuniętych. Tej operacji nie można cofnąć.</item>
+        <item quantity="other">%1$d pliku (%2$s) zostanie trwale usunięte. Tej operacji nie można cofnąć.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="one">%1$d grupa zniknie w całości — nie zostanie żadna kopia tego ujęcia.</item>
-        <item quantity="few">%1$d grupy znikną w całości — nie zostanie żadna kopia tych ujęć.</item>
-        <item quantity="many">%1$d grup zniknie w całości — nie zostanie żadna kopia tych ujęć.</item>
-        <item quantity="other">%1$d grupy zniknie w całości — nie zostanie żadna kopia tych ujęć.</item>
+        <item quantity="one">%1$d grupa zniknie w całości — nie zostanie żadna kopia tego pliku.</item>
+        <item quantity="few">%1$d grupy znikną w całości — nie zostanie żadna kopia tych plików.</item>
+        <item quantity="many">%1$d grup zniknie w całości — nie zostanie żadna kopia tych plików.</item>
+        <item quantity="other">%1$d grupy zniknie w całości — nie zostanie żadna kopia tych plików.</item>
     </plurals>
     <string name="delete_failed">System nie mógł rozpocząć usuwania. Spróbuj ponownie.</string>
     <string name="exclusions_not_saved">Nie zapisano poprawki. Zostanie utracona po zamknięciu aplikacji.</string>
     <plurals name="delete_refused">
-        <item quantity="one">Nie udało się usunąć %1$d zdjęcia.</item>
-        <item quantity="few">Nie udało się usunąć %1$d zdjęć.</item>
-        <item quantity="many">Nie udało się usunąć %1$d zdjęć.</item>
-        <item quantity="other">Nie udało się usunąć %1$d zdjęcia.</item>
+        <item quantity="one">Nie udało się usunąć %1$d pliku.</item>
+        <item quantity="few">Nie udało się usunąć %1$d plików.</item>
+        <item quantity="many">Nie udało się usunąć %1$d plików.</item>
+        <item quantity="other">Nie udało się usunąć %1$d pliku.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="one">Jeszcze %1$d zaznaczone zdjęcie czeka na usunięcie.</item>
-        <item quantity="few">Jeszcze %1$d zaznaczone zdjęcia czekają na usunięcie.</item>
-        <item quantity="many">Jeszcze %1$d zaznaczonych zdjęć czeka na usunięcie.</item>
-        <item quantity="other">Jeszcze %1$d zaznaczonego zdjęcia czeka na usunięcie.</item>
+        <item quantity="one">Jeszcze %1$d zaznaczony plik czeka na usunięcie.</item>
+        <item quantity="few">Jeszcze %1$d zaznaczone pliki czekają na usunięcie.</item>
+        <item quantity="many">Jeszcze %1$d zaznaczonych plików czeka na usunięcie.</item>
+        <item quantity="other">Jeszcze %1$d zaznaczonego pliku czeka na usunięcie.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="one">Usuń jeszcze %1$d</item>
@@ -208,6 +214,13 @@
         <item quantity="many">Usuń jeszcze %1$d</item>
         <item quantity="other">Usuń jeszcze %1$d</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="one">Zachowano %1$d plik: zmiana po skanowaniu lub brak potwierdzenia kopii.</item>
+        <item quantity="few">Zachowano %1$d pliki: zmiana po skanowaniu lub brak potwierdzenia kopii.</item>
+        <item quantity="many">Zachowano %1$d plików: zmiana po skanowaniu lub brak potwierdzenia kopii.</item>
+        <item quantity="other">Zachowano %1$d pliku: zmiana po skanowaniu lub brak potwierdzenia kopii.</item>
+    </plurals>
+    <string name="delete_checking">Sprawdzanie kopii: %1$d%%</string>
     <string name="tile_marked_for_deletion">Oznaczone do usunięcia</string>
 
     <string name="viewer_difference">Różnica</string>
@@ -222,6 +235,10 @@
     <string name="viewer_delete_best">Oznacz najlepszą kopię do usunięcia</string>
     <string name="viewer_unmark">Zachowaj tę kopię</string>
     <string name="viewer_favorite">W ulubionych</string>
+    <string name="viewer_play">Odtwórz</string>
+    <string name="viewer_pause">Wstrzymaj</string>
+    <string name="viewer_seek">Pozycja</string>
+    <string name="viewer_play_failed">Tego pliku nie można odtworzyć na tym urządzeniu.</string>
 
     <string name="notif_channel_progress_name">Postęp skanowania</string>
     <string name="notif_channel_result_name">Wyniki skanowania</string>

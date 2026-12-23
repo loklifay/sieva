@@ -1,7 +1,8 @@
 package dev.loklifay.sieva.scan
 
 import dev.loklifay.sieva.data.media.GalleryIds
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.util.GalleryAccess
 import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.CancellationException
@@ -21,26 +22,27 @@ class GalleryAccessCheck internal constructor(
     constructor(controller: ScanController, galleryIds: GalleryIds, host: ScanHost) :
         this(controller, galleryIds, host, Dispatchers.IO)
 
-    /** Drops the images the app can no longer read from the results and returns them. A failed listing keeps all. */
-    suspend fun dropInaccessible(): List<GalleryImage> {
+    /** Returns the files that can no longer be read. A failed listing keeps all. */
+    suspend fun dropInaccessible(): List<MediaItem> {
         val done = controller.state.value as? ScanState.Done ?: return emptyList()
-        val shown = done.groups.flatMap { group -> group.images.map { it.image } } + done.skipped
-        if (shown.isEmpty()) return emptyList()
-        val accessible = accessibleIds() ?: return emptyList()
-        val gone = shown.filter { it.id !in accessible }
+        val shown = done.groups.flatMap { group -> group.items.map { it.media } } + done.skipped
+        val gone = shown.groupBy { it.kind }.flatMap { (kind, items) ->
+            val accessible = accessibleIds(kind) ?: return@flatMap emptyList()
+            items.filter { it.id !in accessible }
+        }
         if (gone.isNotEmpty()) {
             controller.removeDeleted(gone.mapTo(HashSet()) { it.id })
-            SievaLog.d("${gone.size} images no longer accessible, dropped from the results")
+            SievaLog.d("${gone.size} files no longer accessible, dropped from the results")
         }
         return gone
     }
 
-    /** The ids the app can read now, or null when the gallery could not be listed. */
+    /** Null when the gallery could not be listed. */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun accessibleIds(): Set<Long>? {
-        if (host.galleryAccess() == GalleryAccess.NONE) return emptySet()
+    private suspend fun accessibleIds(kind: MediaKind): Set<Long>? {
+        if (host.galleryAccess(kind) == GalleryAccess.NONE) return emptySet()
         return try {
-            withContext(io) { galleryIds.existingIds() }
+            withContext(io) { galleryIds.existingIds(kind) }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (e: Exception) {

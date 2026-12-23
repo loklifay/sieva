@@ -82,13 +82,15 @@ import com.composables.icons.lucide.R as LucideR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.loklifay.sieva.R
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.scan.GalleryAccessCheck
 import dev.loklifay.sieva.scan.ScanController
 import dev.loklifay.sieva.scan.ScanState
 import dev.loklifay.sieva.ui.components.DropInaccessibleOnResume
 import dev.loklifay.sieva.ui.components.MatchBadge
+import dev.loklifay.sieva.ui.components.MediaThumbnail
 import dev.loklifay.sieva.ui.components.galleryImageRequestBuilder
 import dev.loklifay.sieva.ui.components.rememberGalleryImageRequest
 import dev.loklifay.sieva.ui.components.mirroredInRtl
@@ -98,6 +100,7 @@ import dev.loklifay.sieva.ui.theme.RinvaDark
 import dev.loklifay.sieva.ui.theme.Spacing
 import dev.loklifay.sieva.util.SievaLog
 import dev.loklifay.sieva.util.formatBytes
+import dev.loklifay.sieva.util.formatDuration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -116,7 +119,7 @@ class ViewerViewModel @Inject constructor(
     internal val alignments = AlignmentCache()
     fun toggle(imageId: Long) = controller.toggle(imageId)
 
-    suspend fun dropInaccessible(): List<GalleryImage> = accessCheck.dropInaccessible()
+    suspend fun dropInaccessible(): List<MediaItem> = accessCheck.dropInaccessible()
 }
 
 @Composable
@@ -142,18 +145,18 @@ fun ViewerScreen(
 
         val scope = rememberCoroutineScope()
         // A large virtual page count mapped by modulo gives endless, cyclic swiping in both directions.
-        val realCount = group.images.size
+        val realCount = group.items.size
         // Open at the tapped copy: offset the cyclic base (a multiple of realCount) so page % realCount lands on it.
-        val initialIndex = group.images.indexOfFirst { it.image.id == imageId }.coerceAtLeast(0)
+        val initialIndex = group.items.indexOfFirst { it.media.id == imageId }.coerceAtLeast(0)
         val startPage = remember(realCount, initialIndex) { CYCLIC_BASE - CYCLIC_BASE % realCount + initialIndex }
         val pagerState = rememberPagerState(initialPage = startPage, pageCount = { CYCLIC_PAGES })
         var difference by remember { mutableStateOf(false) }
         var zoomed by remember { mutableStateOf(false) }
 
         // The settled photo by id: when the group shrinks under the viewer, the pager is moved back onto it.
-        var currentId by rememberSaveable { mutableLongStateOf(group.images[initialIndex].image.id) }
+        var currentId by rememberSaveable { mutableLongStateOf(group.items[initialIndex].media.id) }
         var currentIndex by rememberSaveable { mutableIntStateOf(initialIndex) }
-        val ids = remember(group.images) { group.images.map { it.image.id } }
+        val ids = remember(group.items) { group.items.map { it.media.id } }
         var syncedIds by remember { mutableStateOf(ids) }
         val latestIds by rememberUpdatedState(ids)
         LaunchedEffect(pagerState) {
@@ -177,18 +180,19 @@ fun ViewerScreen(
         } else {
             remapIndex(currentId, currentIndex, ids)
         }
-        val current = group.images[index]
+        val current = group.items[index]
         val best = group.best
         // Counterpart for the diff: the best copy, or the other copy of a two-copy group when viewing the best.
         val counterpart = when {
-            current.image.id != best.image.id -> best
-            realCount == 2 -> group.images.first { it.image.id != current.image.id }
+            current.media.id != best.media.id -> best
+            realCount == 2 -> group.items.first { it.media.id != current.media.id }
             else -> null
         }
-        val canDiff = counterpart != null
+        val canDiff = counterpart != null && group.kind == MediaKind.PHOTO
+        val playback = rememberPlayback(current.media)
         val differenceSupported = remember { BlendMode.Difference.isSupported() }
         // Non-null only while the diff is on and has a counterpart.
-        val diffTarget = if (difference) counterpart else null
+        val diffTarget = if (difference && canDiff) counterpart else null
         val showDifference = diffTarget != null
 
         HorizontalPager(
@@ -201,16 +205,22 @@ fun ViewerScreen(
             val isCurrent = page == pagerState.currentPage
             if (diffTarget != null && realPage == index) {
                 DifferenceLayer(
-                    current = current.image,
-                    counterpart = diffTarget.image,
+                    current = current.media,
+                    counterpart = diffTarget.media,
                     alignments = viewModel.alignments,
                     isCurrent = isCurrent,
                     onZoomChange = { zoomed = it },
                     modifier = Modifier.fillMaxSize(),
                 )
+            } else if (group.kind != MediaKind.PHOTO) {
+                PlaybackPage(
+                    item = group.items[realPage].media,
+                    playback = playback.takeIf { isCurrent },
+                    modifier = Modifier.fillMaxSize(),
+                )
             } else {
                 ZoomablePage(
-                    image = group.images[realPage].image,
+                    image = group.items[realPage].media,
                     isCurrent = isCurrent,
                     onZoomChange = { zoomed = it },
                     modifier = Modifier.fillMaxSize(),
@@ -250,8 +260,9 @@ fun ViewerScreen(
             onSelectIndex = { target ->
                 scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + (target - index)) }
             },
-            onToggleDelete = { viewModel.toggle(current.image.id) },
-            isSelected = current.image.id in selected,
+            onToggleDelete = { viewModel.toggle(current.media.id) },
+            isSelected = current.media.id in selected,
+            playback = playback,
             modifier = Modifier.align(Alignment.BottomCenter).systemBarsPadding(),
         )
     }
@@ -342,7 +353,7 @@ private fun ReportZoom(zoom: ZoomPan, isCurrent: Boolean, onZoomChange: (Boolean
 
 @Composable
 private fun ZoomablePage(
-    image: GalleryImage,
+    image: MediaItem,
     isCurrent: Boolean,
     onZoomChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -371,8 +382,8 @@ private sealed interface DiffState {
  */
 @Composable
 private fun DifferenceLayer(
-    current: GalleryImage,
-    counterpart: GalleryImage,
+    current: MediaItem,
+    counterpart: MediaItem,
     alignments: AlignmentCache,
     isCurrent: Boolean,
     onZoomChange: (Boolean) -> Unit,
@@ -438,7 +449,7 @@ private fun DifferenceLayer(
     }
 }
 
-private suspend fun loadBitmap(loader: ImageLoader, context: android.content.Context, image: GalleryImage): Bitmap? {
+private suspend fun loadBitmap(loader: ImageLoader, context: android.content.Context, image: MediaItem): Bitmap? {
     val request = galleryImageRequestBuilder(context, image)
         .size(DIFF_DECODE, DIFF_DECODE)
         .allowHardware(false)
@@ -547,12 +558,13 @@ private fun TopControls(
 @Composable
 private fun BottomPanel(
     group: DuplicateGroup,
-    current: DuplicateImage,
-    best: DuplicateImage,
+    current: DuplicateItem,
+    best: DuplicateItem,
     selectedIds: Set<Long>,
     onSelectIndex: (Int) -> Unit,
     onToggleDelete: () -> Unit,
     isSelected: Boolean,
+    playback: MediaPlayback?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -561,7 +573,8 @@ private fun BottomPanel(
             .background(Color.Black.copy(alpha = 0.6f))
             .padding(Spacing.md),
     ) {
-        ImageMeta(image = current.image)
+        if (playback != null) PlaybackControls(playback)
+        ImageMeta(image = current.media)
         Spacer(Modifier.height(Spacing.xs))
         VsBest(current = current, best = best)
         Spacer(Modifier.height(Spacing.sm))
@@ -570,11 +583,11 @@ private fun BottomPanel(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            itemsIndexed(group.images) { index, item ->
+            itemsIndexed(group.items) { index, item ->
                 FilmstripThumb(
                     item = item,
-                    isCurrent = item.image.id == current.image.id,
-                    isSelected = item.image.id in selectedIds,
+                    isCurrent = item.media.id == current.media.id,
+                    isSelected = item.media.id in selectedIds,
                     onClick = { onSelectIndex(index) },
                 )
             }
@@ -615,7 +628,7 @@ private fun BottomPanel(
 }
 
 @Composable
-private fun ImageMeta(image: GalleryImage) {
+private fun ImageMeta(image: MediaItem) {
     val context = LocalContext.current
     val date = remember(image.dateModifiedSeconds) {
         android.text.format.DateUtils.formatDateTime(
@@ -650,26 +663,33 @@ private fun ImageMeta(image: GalleryImage) {
 }
 
 @Composable
-private fun VsBest(current: DuplicateImage, best: DuplicateImage) {
+private fun VsBest(current: DuplicateItem, best: DuplicateItem) {
     val context = LocalContext.current
-    val resolution = stringResource(R.string.viewer_resolution, current.image.width, current.image.height)
-    val size = formatBytes(context, current.image.sizeBytes)
-    val detail = if (current.image.id == best.image.id) {
+    val media = current.media
+    val resolution = stringResource(R.string.viewer_resolution, media.width, media.height)
+    val size = formatBytes(context, current.media.sizeBytes)
+    val facts = listOfNotNull(
+        // MediaStore leaves the size of some videos unknown, and audio has none.
+        resolution.takeIf { media.pixels > 0 },
+        media.durationMs.takeIf { it > 0 }?.let(::formatDuration),
+        size,
+    ).joinToString(" · ")
+    val detail = if (current.media.id == best.media.id) {
         stringResource(R.string.viewer_this_is_best)
     } else {
-        val sizeDelta = current.image.sizeBytes - best.image.sizeBytes
+        val sizeDelta = current.media.sizeBytes - best.media.sizeBytes
         val sign = if (sizeDelta >= 0) "+" else "-"
         "${stringResource(R.string.viewer_vs_best)}  $sign${formatBytes(context, abs(sizeDelta))}"
     }
     Column {
-        Text("$resolution · $size", color = Color.White, style = MaterialTheme.typography.labelLarge)
+        Text(facts, color = Color.White, style = MaterialTheme.typography.labelLarge)
         Text(detail, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
     }
 }
 
 @Composable
 private fun FilmstripThumb(
-    item: DuplicateImage,
+    item: DuplicateItem,
     isCurrent: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
@@ -688,10 +708,10 @@ private fun FilmstripThumb(
     }
     val side by animateDpAsState(if (isCurrent) 68.dp else 54.dp, label = "thumbSize")
     val borderWidth by animateDpAsState(targetBorder, label = "thumbBorder")
-    AsyncImage(
-        model = rememberGalleryImageRequest(item.image),
-        contentDescription = item.image.displayName,
-        contentScale = ContentScale.Crop,
+    MediaThumbnail(
+        item.media,
+        glyphSize = 20.dp,
+        glyphTint = Color.White.copy(alpha = 0.6f),
         modifier = Modifier
             .semantics { selected = isCurrent }
             .size(side)

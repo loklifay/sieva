@@ -39,23 +39,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
-import coil3.compose.AsyncImage
 import com.composables.icons.lucide.R as LucideR
 import dev.loklifay.sieva.R
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
 import dev.loklifay.sieva.engine.model.MatchKind
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.ui.theme.Radius
 import dev.loklifay.sieva.ui.theme.Spacing
 import dev.loklifay.sieva.ui.theme.sieva
 import dev.loklifay.sieva.util.formatBytes
+import dev.loklifay.sieva.util.formatDuration
 
 /**
  * The group's match type as an outlined pill (border in the match colour, no fill).
@@ -86,7 +86,7 @@ fun MatchBadge(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DuplicateTile(
-    item: DuplicateImage,
+    item: DuplicateItem,
     selected: Boolean,
     onToggle: () -> Unit,
     onOpen: () -> Unit,
@@ -101,10 +101,13 @@ fun DuplicateTile(
     }
     val borderWidth = if (selected || item.isBest) 2.dp else 1.dp
     // The status is otherwise only a colour and a decorative glyph. TalkBack reads it from here.
+    val length = item.media.durationMs.takeIf { it > 0 }?.let(::formatDuration)
     val status = listOfNotNull(
+        stringResource(item.media.kind.labelRes()).takeIf { item.media.kind != MediaKind.PHOTO },
+        length,
         stringResource(R.string.tile_marked_for_deletion).takeIf { selected },
         stringResource(R.string.viewer_this_is_best).takeIf { item.isBest },
-        stringResource(R.string.viewer_favorite).takeIf { item.image.isFavorite },
+        stringResource(R.string.viewer_favorite).takeIf { item.media.isFavorite },
     ).joinToString(", ")
 
     Column(modifier) {
@@ -121,12 +124,14 @@ fun DuplicateTile(
                 }
                 .combinedClickable(onClick = onToggle, onLongClick = onLongClick),
         ) {
-            AsyncImage(
-                model = rememberGalleryImageRequest(item.image),
-                contentDescription = item.image.displayName,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Radius.lg)),
+            MediaThumbnail(
+                item.media,
+                Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Radius.lg)),
             )
+
+            if (item.media.kind != MediaKind.PHOTO) {
+                KindTag(item.media.kind, length, Modifier.align(Alignment.BottomStart).padding(Spacing.xs))
+            }
 
             StatusDot(
                 selected = selected,
@@ -134,7 +139,7 @@ fun DuplicateTile(
                 modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.xs),
             )
 
-            if (item.image.isFavorite) {
+            if (item.media.isFavorite) {
                 Icon(
                     painterResource(LucideR.drawable.lucide_ic_star),
                     contentDescription = null,
@@ -164,13 +169,34 @@ fun DuplicateTile(
             )
         }
         Text(
-            text = formatBytes(LocalContext.current, item.image.sizeBytes),
+            text = formatBytes(LocalContext.current, item.media.sizeBytes),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp),
         )
+    }
+}
+
+/** For videos and audio. Includes the length when known. */
+@Composable
+private fun KindTag(kind: MediaKind, length: String?, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(Radius.sm))
+            .background(Color.Black.copy(alpha = 0.45f))
+            .padding(horizontal = 5.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(kind.iconRes()),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(12.dp),
+        )
+        if (length != null) Text(length, color = Color.White, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -279,7 +305,7 @@ fun LazyListScope.groupCardItems(
     onNotDuplicate: (Long) -> Unit,
     spacedFromPrevious: Boolean,
 ) {
-    val images = group.images
+    val images = group.items
     val rowCount = (images.size + TILES_PER_ROW - 1) / TILES_PER_ROW
 
     item(key = "g${group.id}-h", contentType = "group-header") {
@@ -321,7 +347,7 @@ private fun GroupHeaderItem(
         MatchBadge(group)
         Box(Modifier.weight(1f))
         Text(
-            pluralStringResource(R.plurals.group_count, group.images.size, group.images.size),
+            pluralStringResource(R.plurals.group_count, group.items.size, group.items.size),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -370,7 +396,7 @@ private fun GroupHeaderItem(
 @Composable
 private fun GroupRowItem(
     group: DuplicateGroup,
-    rowItems: List<DuplicateImage>,
+    rowItems: List<DuplicateItem>,
     selectedIds: Set<Long>,
     last: Boolean,
     onToggle: (Long) -> Unit,
@@ -381,7 +407,7 @@ private fun GroupRowItem(
     val isSimilar = group.matchKind == MatchKind.SIMILAR
     var tileMenuId by remember { mutableStateOf<Long?>(null) }
     // Rows are keyed by index, so an edit to the group can move the sheet's photo out of this row.
-    val menuTarget = tileMenuId?.takeIf { id -> isSimilar && rowItems.any { it.image.id == id } }
+    val menuTarget = tileMenuId?.takeIf { id -> isSimilar && rowItems.any { it.media.id == id } }
     LaunchedEffect(menuTarget) { if (menuTarget == null) tileMenuId = null }
     Row(
         Modifier
@@ -394,11 +420,11 @@ private fun GroupRowItem(
             Box(Modifier.weight(1f).testTag(DUPLICATE_TILE_TAG)) {
                 DuplicateTile(
                     item = item,
-                    selected = item.image.id in selectedIds,
-                    onToggle = { onToggle(item.image.id) },
-                    onOpen = { onOpen(group.id, item.image.id) },
+                    selected = item.media.id in selectedIds,
+                    onToggle = { onToggle(item.media.id) },
+                    onOpen = { onOpen(group.id, item.media.id) },
                     onLongClick = {
-                        if (isSimilar) tileMenuId = item.image.id else onOpen(group.id, item.image.id)
+                        if (isSimilar) tileMenuId = item.media.id else onOpen(group.id, item.media.id)
                     },
                 )
             }

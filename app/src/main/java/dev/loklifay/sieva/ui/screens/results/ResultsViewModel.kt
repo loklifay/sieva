@@ -1,12 +1,15 @@
 package dev.loklifay.sieva.ui.screens.results
 
 import androidx.lifecycle.ViewModel
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateGroup
+import dev.loklifay.sieva.engine.model.MediaItem
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.scan.ConfirmResult
 import dev.loklifay.sieva.scan.DeletionCoordinator
 import dev.loklifay.sieva.scan.DeletionState
 import dev.loklifay.sieva.scan.GalleryAccessCheck
 import dev.loklifay.sieva.scan.ScanController
+import dev.loklifay.sieva.scan.ScanState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,17 +38,30 @@ class ResultsViewModel @Inject constructor(
         _permanent.value = value || !trashSupported
     }
 
+    private val _filter = MutableStateFlow<MediaKind?>(null)
+
+    /** Null for all kinds. [shownKind] tells whether it still applies. */
+    val filter: StateFlow<MediaKind?> = _filter.asStateFlow()
+
+    fun setFilter(kind: MediaKind?) {
+        _filter.value = kind
+    }
+
+    /** Bulk actions and deletion cover exactly the groups on screen. */
+    private fun shownKind(): MediaKind? =
+        shownKind((controller.state.value as? ScanState.Done)?.groups.orEmpty(), _filter.value)
+
     fun toggle(imageId: Long) = controller.toggle(imageId)
 
-    fun selectAllButBest() = controller.selectAllButBest()
+    fun selectAllButBest() = controller.selectAllButBest(shownKind())
 
     fun keepNewest(groupId: Int) = controller.keepNewest(groupId)
 
     fun keepOldest(groupId: Int) = controller.keepOldest(groupId)
 
-    fun keepNewestAllGroups() = controller.keepNewestAllGroups()
+    fun keepNewestAllGroups() = controller.keepNewestAllGroups(shownKind())
 
-    fun keepOldestAllGroups() = controller.keepOldestAllGroups()
+    fun keepOldestAllGroups() = controller.keepOldestAllGroups(shownKind())
 
     fun hideGroup(groupId: Int) = controller.hideGroup(groupId)
 
@@ -55,13 +71,13 @@ class ResultsViewModel @Inject constructor(
 
     fun dismissExclusionsUnsaved() = controller.exclusionsSaver.dismiss()
 
-    fun clearSelection() = controller.clearSelection()
+    fun clearSelection() = controller.clearSelection(shownKind())
 
-    suspend fun dropInaccessible(): List<GalleryImage> = accessCheck.dropInaccessible()
+    suspend fun dropInaccessible(): List<MediaItem> = accessCheck.dropInaccessible()
 
     /** Opens the confirm dialog for the selection in the current mode. */
     fun requestDelete() {
-        deletion.request(_permanent.value)
+        deletion.request(_permanent.value, shownKind())
     }
 
     fun confirmDelete(session: Long) = deletion.confirm(session)
@@ -81,4 +97,13 @@ class ResultsViewModel @Inject constructor(
         deletion.onPermissionResult(session, step, granted)
 
     fun reset() = controller.reset()
+}
+
+/** In display order. */
+internal fun kindsOf(groups: List<DuplicateGroup>): List<MediaKind> = groups.map { it.kind }.distinct().sorted()
+
+/** Null once [filter] would hide everything or nothing. */
+internal fun shownKind(groups: List<DuplicateGroup>, filter: MediaKind?): MediaKind? {
+    val kinds = kindsOf(groups)
+    return filter?.takeIf { it in kinds && kinds.size > 1 }
 }

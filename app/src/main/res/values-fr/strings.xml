@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · Doublons</string>
 
     <string name="scan_title">Trouver les doublons</string>
-    <string name="scan_subtitle">Analysez votre galerie à la recherche de photos identiques ou similaires.</string>
+    <string name="scan_subtitle">Analysez votre galerie à la recherche de fichiers identiques ou similaires.</string>
+    <string name="kind_photos">Photos</string>
+    <string name="kind_videos">Vidéos</string>
+    <string name="kind_audio">Audio</string>
+    <string name="kind_audio_hint">Copies identiques uniquement</string>
+    <string name="kind_refused">Android n\'a pas accordé l\'accès à ces fichiers. Vous pouvez l\'autoriser dans les paramètres du système.</string>
     <string name="scan_method">Que rechercher</string>
     <string name="scan_method_exact">Identiques uniquement</string>
     <string name="scan_method_perceptual">Similaires uniquement</string>
@@ -71,9 +76,9 @@
     <string name="albums_mode_include">Seulement ceux-ci</string>
     <string name="albums_mode_exclude">Tous sauf</string>
     <plurals name="albums_count">
-        <item quantity="one">%1$d photo</item>
-        <item quantity="many">%1$d photos</item>
-        <item quantity="other">%1$d photos</item>
+        <item quantity="one">%1$d fichier</item>
+        <item quantity="many">%1$d fichiers</item>
+        <item quantity="other">%1$d fichiers</item>
     </plurals>
     <string name="albums_empty">Aucun album trouvé</string>
     <string name="albums_missing">Absent de la galerie</string>
@@ -89,7 +94,7 @@
     <string name="permission_select_more">Sélectionner d\'autres photos</string>
 
     <string name="scanning_title">Analyse en cours…</string>
-    <string name="scanning_phase_scanning">Collecte des photos</string>
+    <string name="scanning_phase_scanning">Collecte des fichiers</string>
     <string name="scanning_phase_hashing">Lecture du contenu</string>
     <string name="scanning_phase_comparing">Comparaison des images</string>
     <string name="scanning_phase_verifying">Vérification des correspondances</string>
@@ -100,6 +105,7 @@
     <string name="scan_error_text">Une erreur s\'est produite lors de la lecture de la galerie. Réessayez.</string>
 
     <string name="results_title">Doublons</string>
+    <string name="results_filter_all">Tout</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="one">%1$d groupe</item>
@@ -157,42 +163,48 @@
     <string name="delete_mode_permanent">Définitivement</string>
     <string name="delete_action">Supprimer la sélection</string>
     <plurals name="delete_confirm_title">
-        <item quantity="one">Supprimer %1$d photo ?</item>
-        <item quantity="many">Supprimer %1$d photos ?</item>
-        <item quantity="other">Supprimer %1$d photos ?</item>
+        <item quantity="one">Supprimer %1$d fichier ?</item>
+        <item quantity="many">Supprimer %1$d fichiers ?</item>
+        <item quantity="other">Supprimer %1$d fichiers ?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="one">%1$d photo (%2$s) sera placée dans la corbeille. Vous pourrez la restaurer pendant 30 jours.</item>
-        <item quantity="many">%1$d photos (%2$s) seront placées dans la corbeille. Vous pourrez les restaurer pendant 30 jours.</item>
-        <item quantity="other">%1$d photos (%2$s) seront placées dans la corbeille. Vous pourrez les restaurer pendant 30 jours.</item>
+        <item quantity="one">%1$d fichier (%2$s) sera placé dans la corbeille. Vous pourrez le restaurer pendant 30 jours.</item>
+        <item quantity="many">%1$d fichiers (%2$s) seront placés dans la corbeille. Vous pourrez les restaurer pendant 30 jours.</item>
+        <item quantity="other">%1$d fichiers (%2$s) seront placés dans la corbeille. Vous pourrez les restaurer pendant 30 jours.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="one">%1$d photo (%2$s) sera supprimée définitivement. Cette action est irréversible.</item>
-        <item quantity="many">%1$d photos (%2$s) seront supprimées définitivement. Cette action est irréversible.</item>
-        <item quantity="other">%1$d photos (%2$s) seront supprimées définitivement. Cette action est irréversible.</item>
+        <item quantity="one">%1$d fichier (%2$s) sera supprimé définitivement. Cette action est irréversible.</item>
+        <item quantity="many">%1$d fichiers (%2$s) seront supprimés définitivement. Cette action est irréversible.</item>
+        <item quantity="other">%1$d fichiers (%2$s) seront supprimés définitivement. Cette action est irréversible.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="one">%1$d groupe serait entièrement effacé — il ne resterait aucune copie de ce cliché.</item>
-        <item quantity="many">%1$d groupes seraient entièrement effacés — il ne resterait aucune copie de ces clichés.</item>
-        <item quantity="other">%1$d groupes seraient entièrement effacés — il ne resterait aucune copie de ces clichés.</item>
+        <item quantity="one">%1$d groupe serait entièrement effacé — il ne resterait aucune copie de ce fichier.</item>
+        <item quantity="many">%1$d groupes seraient entièrement effacés — il ne resterait aucune copie de ces fichiers.</item>
+        <item quantity="other">%1$d groupes seraient entièrement effacés — il ne resterait aucune copie de ces fichiers.</item>
     </plurals>
     <string name="delete_failed">Le système n\'a pas pu lancer la suppression. Réessayez.</string>
     <string name="exclusions_not_saved">Correction non enregistrée. Elle sera perdue à la fermeture de l\'app.</string>
     <plurals name="delete_refused">
-        <item quantity="one">Impossible de supprimer %1$d photo.</item>
-        <item quantity="many">Impossible de supprimer %1$d photos.</item>
-        <item quantity="other">Impossible de supprimer %1$d photos.</item>
+        <item quantity="one">Impossible de supprimer %1$d fichier.</item>
+        <item quantity="many">Impossible de supprimer %1$d fichiers.</item>
+        <item quantity="other">Impossible de supprimer %1$d fichiers.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="one">%1$d autre photo sélectionnée attend encore d\'être supprimée.</item>
-        <item quantity="many">%1$d autres photos sélectionnées attendent encore d\'être supprimées.</item>
-        <item quantity="other">%1$d autres photos sélectionnées attendent encore d\'être supprimées.</item>
+        <item quantity="one">%1$d autre fichier sélectionné attend encore d\'être supprimé.</item>
+        <item quantity="many">%1$d autres fichiers sélectionnés attendent encore d\'être supprimés.</item>
+        <item quantity="other">%1$d autres fichiers sélectionnés attendent encore d\'être supprimés.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="one">Supprimer %1$d de plus</item>
         <item quantity="many">Supprimer %1$d de plus</item>
         <item quantity="other">Supprimer %1$d de plus</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="one">%1$d fichier a été conservé : il a changé après l\'analyse ou sa copie n\'a pas pu être confirmée.</item>
+        <item quantity="many">%1$d fichiers ont été conservés : ils ont changé après l\'analyse ou leurs copies n\'ont pas pu être confirmées.</item>
+        <item quantity="other">%1$d fichiers ont été conservés : ils ont changé après l\'analyse ou leurs copies n\'ont pas pu être confirmées.</item>
+    </plurals>
+    <string name="delete_checking">Vérification des copies : %1$d%%</string>
     <string name="tile_marked_for_deletion">Marquée pour suppression</string>
 
     <string name="viewer_difference">Différence</string>
@@ -207,6 +219,10 @@
     <string name="viewer_delete_best">Marquer la meilleure copie à supprimer</string>
     <string name="viewer_unmark">Garder cette copie</string>
     <string name="viewer_favorite">Dans les favoris</string>
+    <string name="viewer_play">Lire</string>
+    <string name="viewer_pause">Pause</string>
+    <string name="viewer_seek">Position</string>
+    <string name="viewer_play_failed">Ce fichier ne peut pas être lu sur cet appareil.</string>
 
     <string name="notif_channel_progress_name">Progression de l\'analyse</string>
     <string name="notif_channel_result_name">Résultats de l\'analyse</string>

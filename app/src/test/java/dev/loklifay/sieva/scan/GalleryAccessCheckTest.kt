@@ -1,14 +1,15 @@
 package dev.loklifay.sieva.scan
 
-import dev.loklifay.sieva.data.cache.DuplicateExclusions
-import dev.loklifay.sieva.data.cache.ScanCache
+import dev.loklifay.sieva.engine.model.MediaKind
+import dev.loklifay.sieva.data.cache.ExclusionStores
+import dev.loklifay.sieva.data.cache.ScanCaches
 import dev.loklifay.sieva.data.media.GalleryIds
 import dev.loklifay.sieva.data.settings.SettingsRepository
 import dev.loklifay.sieva.engine.DuplicateScanner
-import dev.loklifay.sieva.engine.GalleryImageSource
+import dev.loklifay.sieva.engine.MediaSource
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanResult
 import dev.loklifay.sieva.engine.model.ScanSettings
@@ -45,7 +46,7 @@ class GalleryAccessCheckTest {
     private val host = object : ScanHost {
         override fun startService() = Unit
 
-        override fun galleryAccess(): GalleryAccess = access
+        override fun galleryAccess(kind: MediaKind): GalleryAccess = access
 
         override fun missingDeletePermission(): String? = null
     }
@@ -60,7 +61,7 @@ class GalleryAccessCheckTest {
 
             assertEquals(listOf(2L), dropped.map { it.id })
             val groups = (controller.state.value as ScanState.Done).groups
-            assertEquals(listOf(listOf(3L, 4L, 5L)), groups.map { group -> group.images.map { it.image.id } })
+            assertEquals(listOf(listOf(3L, 4L, 5L)), groups.map { group -> group.items.map { it.media.id } })
             assertEquals(setOf(4L), controller.selected.value)
         }
     }
@@ -71,7 +72,7 @@ class GalleryAccessCheckTest {
             accessibleIds = { setOf(4L, 5L) }
             check.dropInaccessible()
 
-            val images = (controller.state.value as ScanState.Done).groups.single().images
+            val images = (controller.state.value as ScanState.Done).groups.single().items
             assertEquals(1, images.count { it.isBest })
         }
     }
@@ -126,7 +127,7 @@ class GalleryAccessCheckTest {
 
     private suspend fun TestScope.withResult(
         vararg groups: DuplicateGroup,
-        skipped: List<GalleryImage> = emptyList(),
+        skipped: List<MediaItem> = emptyList(),
         block: suspend TestScope.(ScanController, GalleryAccessCheck) -> Unit,
     ) {
         val settings = mockk<SettingsRepository> {
@@ -136,12 +137,12 @@ class GalleryAccessCheckTest {
         val scanner = mockk<DuplicateScanner> {
             coEvery { scan(any(), any(), any()) } returns ScanResult(groups.toList(), skipped)
         }
-        val source = mockk<GalleryImageSource>()
+        val source = mockk<MediaSource>()
         val galleryIds = GalleryIds { accessibleIds() }
         val scope = CoroutineScope(SupervisorJob() + dispatcher)
         try {
             val controller = ScanController(
-                scanner, ScanCache(dir), DuplicateExclusions(dir), source, galleryIds, settings, host,
+                scanner, ScanCaches(dir), ExclusionStores(dir), source, galleryIds, settings, host,
                 scope, dispatcher,
             )
             controller.start(ScanSettings())
@@ -154,12 +155,12 @@ class GalleryAccessCheckTest {
 
     private fun group(id: Int, vararg ids: Long) = DuplicateGroup(
         id = id,
-        images = ids.mapIndexed { index, imageId -> DuplicateImage(image(imageId), isBest = index == 0) },
+        items = ids.mapIndexed { index, imageId -> DuplicateItem(image(imageId), isBest = index == 0) },
         matchKind = MatchKind.EXACT,
         similarityPercent = 100,
     )
 
-    private fun image(id: Long) = GalleryImage(
+    private fun image(id: Long) = MediaItem(
         id = id,
         uri = "content://media/external/images/media/$id",
         displayName = "$id.jpg",

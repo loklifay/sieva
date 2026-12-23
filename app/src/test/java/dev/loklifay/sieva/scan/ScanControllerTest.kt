@@ -1,17 +1,20 @@
 package dev.loklifay.sieva.scan
 
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.data.cache.DuplicateExclusions
+import dev.loklifay.sieva.data.cache.ExclusionStores
 import dev.loklifay.sieva.data.cache.ScanCache
+import dev.loklifay.sieva.data.cache.ScanCaches
 import dev.loklifay.sieva.data.media.GalleryIds
-import dev.loklifay.sieva.data.media.PhotoFingerprint
+import dev.loklifay.sieva.data.media.MediaFingerprint
 import dev.loklifay.sieva.data.settings.SettingsRepository
 import dev.loklifay.sieva.engine.DuplicateScanner
-import dev.loklifay.sieva.engine.GalleryImageSource
-import dev.loklifay.sieva.engine.ImageContentReader
+import dev.loklifay.sieva.engine.MediaSource
+import dev.loklifay.sieva.engine.ContentReader
 import dev.loklifay.sieva.engine.PerceptualHash
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanPhase
@@ -57,7 +60,7 @@ class ScanControllerTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val scanner = mockk<DuplicateScanner>()
-    private val source = mockk<GalleryImageSource> { coEvery { favoriteIds(any()) } returns emptySet() }
+    private val source = mockk<MediaSource> { coEvery { favoriteIds(any(), any()) } returns emptySet() }
     private val settings = mockk<SettingsRepository>()
     private var galleryIds = GalleryIds { emptySet() }
     private val host = FakeHost()
@@ -71,7 +74,7 @@ class ScanControllerTest {
             starts++
         }
 
-        override fun galleryAccess(): GalleryAccess = access
+        override fun galleryAccess(kind: MediaKind): GalleryAccess = access
 
         override fun missingDeletePermission(): String? = null
     }
@@ -89,7 +92,9 @@ class ScanControllerTest {
         val scope = CoroutineScope(SupervisorJob() + dispatcher)
         try {
             val controller = ScanController(
-                engine, cache, exclusions, source, galleryIds, settings, host, scope, dispatcher,
+                engine, ScanCaches(MediaKind.entries.associateWith { cache }),
+                ExclusionStores(mapOf(MediaKind.PHOTO to exclusions)),
+                source, galleryIds, settings, host, scope, dispatcher,
             )
             block(controller)
         } finally {
@@ -189,15 +194,15 @@ class ScanControllerTest {
     }
 
     /** Hashing blocks on [gate] past cancellation, like a decode the coroutine cannot interrupt. */
-    private class GatedReader : ImageContentReader {
+    private class GatedReader : ContentReader {
         val gate = CompletableDeferred<Unit>()
         val entered = AtomicInteger()
         val inFlight = AtomicInteger()
         val maxInFlight = AtomicInteger()
 
-        override suspend fun contentHash(image: GalleryImage): String? = null
+        override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? = null
 
-        override suspend fun perceptualHash(image: GalleryImage): PerceptualHash {
+        override suspend fun perceptualHash(image: MediaItem): PerceptualHash {
             entered.incrementAndGet()
             maxInFlight.accumulateAndGet(inFlight.incrementAndGet(), ::maxOf)
             try {
@@ -208,11 +213,11 @@ class ScanControllerTest {
             return PerceptualHash(LongArray(PerceptualHash.WORDS) { image.id * it })
         }
 
-        override suspend fun pixelDigest(image: GalleryImage): String? = null
+        override suspend fun pixelDigest(image: MediaItem): String? = null
     }
 
     private fun gatedScanner(reader: GatedReader): DuplicateScanner {
-        val images = mockk<GalleryImageSource> { coEvery { images(any()) } returns (1L..4L).map { image(it) } }
+        val images = mockk<MediaSource> { coEvery { items(any(), any()) } returns (1L..4L).map { image(it) } }
         return DuplicateScanner(images, reader, parallelism = 2, cpuDispatcher = dispatcher)
     }
 
@@ -366,18 +371,18 @@ class ScanControllerTest {
     @Test
     fun `a pair denied before the gallery is renumbered stays denied under the new ids`() = runTest(dispatcher) {
         val exclusions = DuplicateExclusions(dir)
-        var listing = emptyMap<Long, PhotoFingerprint?>()
+        var listing = emptyMap<Long, MediaFingerprint?>()
         galleryIds = object : GalleryIds {
-            override suspend fun existingIds(): Set<Long> = listing.keys
+            override suspend fun existingIds(kind: MediaKind): Set<Long> = listing.keys
 
-            override suspend fun existingPhotos(): Map<Long, PhotoFingerprint?> = listing
+            override suspend fun existingItems(kind: MediaKind): Map<Long, MediaFingerprint?> = listing
         }
         val similar = group(1, 1, 2, 3, similar = true)
         withGroups(similar, exclusions = exclusions) { controller ->
             controller.notDuplicate(1, 3)
             advanceUntilIdle()
             // A rebuilt SD-card volume: every photo is listed again under a new id.
-            listing = similar.images.associate { it.image.id + 100 to PhotoFingerprint.of(it.image) }
+            listing = similar.items.associate { it.media.id + 100 to MediaFingerprint.of(it.media) }
             runs += { _ -> empty }
             controller.start(ScanSettings())
             advanceUntilIdle()
@@ -394,7 +399,7 @@ class ScanControllerTest {
     fun `a photo in the trash keeps its denied pair and cached hash`() = runTest(dispatcher) {
         val cache = ScanCache(dir)
         val exclusions = DuplicateExclusions(dir).apply { denyPair(image(1), image(3)) }
-        coEvery { source.images(0) } returns listOf(image(1), image(2))
+        coEvery { source.items(any(), 0) } returns listOf(image(1), image(2))
         galleryIds = GalleryIds { setOf(1L, 2L, 3L) }
         runs += { _ ->
             cache.putContentHash(image(3), "abc")
@@ -467,7 +472,7 @@ class ScanControllerTest {
     fun `within the same second the higher id is the newest copy`() = runTest(dispatcher) {
         val sameSecond = DuplicateGroup(
             id = 1,
-            images = listOf(7L, 3L, 9L).map { DuplicateImage(image(it), isBest = it == 7L) },
+            items = listOf(7L, 3L, 9L).map { DuplicateItem(image(it), isBest = it == 7L) },
             matchKind = MatchKind.EXACT,
             similarityPercent = 100,
         )
@@ -504,19 +509,19 @@ class ScanControllerTest {
 
     @Test
     fun `selecting all duplicates skips a photo favourited after the scan and stars it`() = runTest(dispatcher) {
-        coEvery { source.favoriteIds(any()) } returns setOf(3L)
+        coEvery { source.favoriteIds(any(), any()) } returns setOf(3L)
         withGroups(group(1, 1, 2, 3, favourites = setOf(2L))) { controller ->
             controller.selectAllButBest()
             advanceUntilIdle()
             assertEquals(emptySet<Long>(), controller.selected.value)
-            val images = (controller.state.value as ScanState.Done).groups.single().images
-            assertEquals(listOf(false, true, true), images.map { it.image.isFavorite })
+            val images = (controller.state.value as ScanState.Done).groups.single().items
+            assertEquals(listOf(false, true, true), images.map { it.media.isFavorite })
         }
     }
 
     @Test
     fun `a failed favourites read falls back to the flags from the scan`() = runTest(dispatcher) {
-        coEvery { source.favoriteIds(any()) } throws IllegalStateException("null cursor")
+        coEvery { source.favoriteIds(any(), any()) } throws IllegalStateException("null cursor")
         withGroups(group(1, 1, 2, 3, favourites = setOf(2L))) { controller ->
             controller.selectAllButBest()
             advanceUntilIdle()
@@ -608,7 +613,7 @@ class ScanControllerTest {
             controller.removeDeleted(setOf(2L, 3L))
 
             val groups = (controller.state.value as ScanState.Done).groups
-            assertEquals(listOf(listOf(4L, 5L)), groups.map { group -> group.images.map { it.image.id } })
+            assertEquals(listOf(listOf(4L, 5L)), groups.map { group -> group.items.map { it.media.id } })
             assertEquals(setOf(4L), controller.selected.value)
         }
     }
@@ -633,15 +638,15 @@ class ScanControllerTest {
         favourites: Set<Long> = emptySet(),
     ) = DuplicateGroup(
         id = id,
-        images = ids.mapIndexed { index, imageId ->
+        items = ids.mapIndexed { index, imageId ->
             val image = image(imageId).copy(dateModifiedSeconds = imageId, isFavorite = imageId in favourites)
-            DuplicateImage(image, isBest = index == 0)
+            DuplicateItem(image, isBest = index == 0)
         },
         matchKind = if (similar) MatchKind.SIMILAR else MatchKind.EXACT,
         similarityPercent = 100,
     )
 
-    private fun image(id: Long) = GalleryImage(
+    private fun image(id: Long) = MediaItem(
         id = id,
         uri = "content://media/external/images/media/$id",
         displayName = "$id.jpg",

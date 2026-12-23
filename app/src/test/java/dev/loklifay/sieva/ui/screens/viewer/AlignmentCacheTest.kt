@@ -1,14 +1,14 @@
 package dev.loklifay.sieva.ui.screens.viewer
 
 import androidx.compose.ui.geometry.Offset
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class AlignmentCacheTest {
     private fun image(id: Long, modified: Long = 1_700_000_000) =
-        GalleryImage(id, "content://m/$id", "$id.jpg", 100, 10, 10, modified, null)
+        MediaItem(id, "content://m/$id", "$id.jpg", 100, 10, 10, modified, null)
 
     private val offset = Offset(0.1f, -0.05f)
 

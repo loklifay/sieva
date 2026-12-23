@@ -4,8 +4,8 @@ import android.content.IntentSender
 import dev.loklifay.sieva.data.media.PhotoDeleter
 import dev.loklifay.sieva.data.media.SingleDelete
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.MatchKind
 import io.mockk.every
 import io.mockk.mockk
@@ -199,9 +199,9 @@ class DeletionTest {
 
         fun group(id: Int, vararg ids: Long) = DuplicateGroup(
             id = id,
-            images = ids.mapIndexed { index, imageId ->
-                DuplicateImage(
-                    GalleryImage(
+            items = ids.mapIndexed { index, imageId ->
+                DuplicateItem(
+                    MediaItem(
                         id = imageId,
                         uri = uri(imageId),
                         displayName = "$imageId.jpg",

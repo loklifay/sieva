@@ -1,6 +1,6 @@
 package dev.loklifay.sieva.engine
 
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanSettings
@@ -19,11 +19,11 @@ class MatchKindCasesTest {
     private class Reader(
         private val grids: Map<Long, FloatArray>,
         private val pixels: Map<Long, String>,
-    ) : ImageContentReader {
-        override suspend fun contentHash(image: GalleryImage): String? = null
-        override suspend fun perceptualHash(image: GalleryImage) = grids[image.id]?.let { PerceptualHasher.hash(it) }
-        override suspend fun pixelDigest(image: GalleryImage) = pixels[image.id]
-        override suspend fun colorHistogram(image: GalleryImage): IntArray? = null
+    ) : ContentReader {
+        override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? = null
+        override suspend fun perceptualHash(image: MediaItem) = grids[image.id]?.let { PerceptualHasher.hash(it) }
+        override suspend fun pixelDigest(image: MediaItem) = pixels[image.id]
+        override suspend fun colorHistogram(image: MediaItem): IntArray? = null
     }
 
     /** Waves plus fixed texture: on a smooth grid any noise flips most pHash bits. */

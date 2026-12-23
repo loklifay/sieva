@@ -5,7 +5,12 @@
 
     <!-- Настройка поиска -->
     <string name="scan_title">Поиск дубликатов</string>
-    <string name="scan_subtitle">Просканируйте галерею на идентичные и похожие фото.</string>
+    <string name="scan_subtitle">Просканируйте галерею на идентичные и похожие файлы.</string>
+    <string name="kind_photos">Фото</string>
+    <string name="kind_videos">Видео</string>
+    <string name="kind_audio">Аудио</string>
+    <string name="kind_audio_hint">Только идентичные копии</string>
+    <string name="kind_refused">Android не дал доступ к этим файлам. Его можно разрешить в настройках системы.</string>
     <string name="scan_method">Что искать</string>
     <string name="scan_method_exact">Только идентичные</string>
     <string name="scan_method_perceptual">Только похожие</string>
@@ -77,10 +82,10 @@
     <string name="albums_mode_include">Только эти</string>
     <string name="albums_mode_exclude">Все, кроме</string>
     <plurals name="albums_count">
-        <item quantity="one">%1$d фото</item>
-        <item quantity="few">%1$d фото</item>
-        <item quantity="many">%1$d фото</item>
-        <item quantity="other">%1$d фото</item>
+        <item quantity="one">%1$d файл</item>
+        <item quantity="few">%1$d файла</item>
+        <item quantity="many">%1$d файлов</item>
+        <item quantity="other">%1$d файла</item>
     </plurals>
     <string name="albums_empty">Альбомы не найдены</string>
     <string name="albums_missing">Нет в галерее</string>
@@ -98,7 +103,7 @@
 
     <!-- Прогресс сканирования -->
     <string name="scanning_title">Сканирование…</string>
-    <string name="scanning_phase_scanning">Сбор фотографий</string>
+    <string name="scanning_phase_scanning">Сбор файлов</string>
     <string name="scanning_phase_hashing">Чтение содержимого</string>
     <string name="scanning_phase_comparing">Сравнение изображений</string>
     <string name="scanning_phase_verifying">Проверка совпадений</string>
@@ -110,6 +115,7 @@
 
     <!-- Результаты -->
     <string name="results_title">Дубликаты</string>
+    <string name="results_filter_all">Все</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="one">%1$d группа</item>
@@ -174,42 +180,42 @@
     <string name="delete_mode_permanent">Удалить навсегда</string>
     <string name="delete_action">Удалить выбранные</string>
     <plurals name="delete_confirm_title">
-        <item quantity="one">Удалить %1$d фото?</item>
-        <item quantity="few">Удалить %1$d фото?</item>
-        <item quantity="many">Удалить %1$d фото?</item>
-        <item quantity="other">Удалить %1$d фото?</item>
+        <item quantity="one">Удалить %1$d файл?</item>
+        <item quantity="few">Удалить %1$d файла?</item>
+        <item quantity="many">Удалить %1$d файлов?</item>
+        <item quantity="other">Удалить %1$d файла?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="one">%1$d фото (%2$s) будет перемещено в корзину. Восстановить можно в течение 30 дней.</item>
-        <item quantity="few">%1$d фото (%2$s) будут перемещены в корзину. Их можно вернуть в течение 30 дней.</item>
-        <item quantity="many">%1$d фото (%2$s) будут перемещены в корзину. Их можно вернуть в течение 30 дней.</item>
-        <item quantity="other">%1$d фото (%2$s) будут перемещены в корзину. Их можно вернуть в течение 30 дней.</item>
+        <item quantity="one">%1$d файл (%2$s) будет перемещён в корзину. Восстановить можно в течение 30 дней.</item>
+        <item quantity="few">%1$d файла (%2$s) будут перемещены в корзину. Их можно вернуть в течение 30 дней.</item>
+        <item quantity="many">%1$d файлов (%2$s) будут перемещены в корзину. Их можно вернуть в течение 30 дней.</item>
+        <item quantity="other">%1$d файла (%2$s) будут перемещены в корзину. Их можно вернуть в течение 30 дней.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="one">%1$d фото (%2$s) будет удалено безвозвратно. Отменить это нельзя.</item>
-        <item quantity="few">%1$d фото (%2$s) будут удалены безвозвратно. Отменить это нельзя.</item>
-        <item quantity="many">%1$d фото (%2$s) будут удалены безвозвратно. Отменить это нельзя.</item>
-        <item quantity="other">%1$d фото (%2$s) будут удалены безвозвратно. Отменить это нельзя.</item>
+        <item quantity="one">%1$d файл (%2$s) будет удалён безвозвратно. Отменить это нельзя.</item>
+        <item quantity="few">%1$d файла (%2$s) будут удалены безвозвратно. Отменить это нельзя.</item>
+        <item quantity="many">%1$d файлов (%2$s) будут удалены безвозвратно. Отменить это нельзя.</item>
+        <item quantity="other">%1$d файла (%2$s) будут удалены безвозвратно. Отменить это нельзя.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="one">%1$d группа исчезнет целиком — от этих снимков не останется ни одной копии.</item>
-        <item quantity="few">%1$d группы исчезнут целиком — от этих снимков не останется ни одной копии.</item>
-        <item quantity="many">%1$d групп исчезнут целиком — от этих снимков не останется ни одной копии.</item>
-        <item quantity="other">%1$d группы исчезнут целиком — от этих снимков не останется ни одной копии.</item>
+        <item quantity="one">%1$d группа исчезнет целиком — от этих файлов не останется ни одной копии.</item>
+        <item quantity="few">%1$d группы исчезнут целиком — от этих файлов не останется ни одной копии.</item>
+        <item quantity="many">%1$d групп исчезнут целиком — от этих файлов не останется ни одной копии.</item>
+        <item quantity="other">%1$d группы исчезнут целиком — от этих файлов не останется ни одной копии.</item>
     </plurals>
     <string name="delete_failed">Не удалось запустить системное удаление. Попробуйте ещё раз.</string>
     <string name="exclusions_not_saved">Исправление не сохранено. Оно пропадёт после закрытия приложения.</string>
     <plurals name="delete_refused">
-        <item quantity="one">Не удалось удалить %1$d фото.</item>
-        <item quantity="few">Не удалось удалить %1$d фото.</item>
-        <item quantity="many">Не удалось удалить %1$d фото.</item>
-        <item quantity="other">Не удалось удалить %1$d фото.</item>
+        <item quantity="one">Не удалось удалить %1$d файл.</item>
+        <item quantity="few">Не удалось удалить %1$d файла.</item>
+        <item quantity="many">Не удалось удалить %1$d файлов.</item>
+        <item quantity="other">Не удалось удалить %1$d файла.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="one">Ещё %1$d выбранное фото ждёт удаления.</item>
-        <item quantity="few">Ещё %1$d выбранных фото ждут удаления.</item>
-        <item quantity="many">Ещё %1$d выбранных фото ждут удаления.</item>
-        <item quantity="other">Ещё %1$d выбранного фото ждут удаления.</item>
+        <item quantity="one">Ещё %1$d выбранный файл ждёт удаления.</item>
+        <item quantity="few">Ещё %1$d выбранных файла ждут удаления.</item>
+        <item quantity="many">Ещё %1$d выбранных файлов ждут удаления.</item>
+        <item quantity="other">Ещё %1$d выбранного файла ждут удаления.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="one">Удалить ещё %1$d</item>
@@ -217,6 +223,13 @@
         <item quantity="many">Удалить ещё %1$d</item>
         <item quantity="other">Удалить ещё %1$d</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="one">%1$d файл оставлен: он изменился после сканирования или копию не удалось подтвердить.</item>
+        <item quantity="few">%1$d файла оставлены: они изменились после сканирования или копии не удалось подтвердить.</item>
+        <item quantity="many">%1$d файлов оставлены: они изменились после сканирования или копии не удалось подтвердить.</item>
+        <item quantity="other">%1$d файла оставлены: они изменились после сканирования или копии не удалось подтвердить.</item>
+    </plurals>
+    <string name="delete_checking">Проверка копий: %1$d%%</string>
     <string name="tile_marked_for_deletion">Помечено на удаление</string>
 
     <!-- Полноэкранное сравнение -->
@@ -232,6 +245,10 @@
     <string name="viewer_delete_best">Пометить лучшую копию на удаление</string>
     <string name="viewer_unmark">Оставить эту копию</string>
     <string name="viewer_favorite">В избранном</string>
+    <string name="viewer_play">Воспроизвести</string>
+    <string name="viewer_pause">Пауза</string>
+    <string name="viewer_seek">Позиция</string>
+    <string name="viewer_play_failed">Этот файл не воспроизводится на этом устройстве.</string>
 
     <!-- Уведомление сканирования -->
     <string name="notif_channel_progress_name">Прогресс сканирования</string>

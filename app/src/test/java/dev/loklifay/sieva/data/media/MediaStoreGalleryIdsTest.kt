@@ -1,5 +1,6 @@
 package dev.loklifay.sieva.data.media
 
+import dev.loklifay.sieva.engine.model.MediaKind
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
@@ -25,7 +26,7 @@ class MediaStoreGalleryIdsTest {
     fun `existingIds asks MediaStore for trashed and pending photos too`() = runTest {
         val provider = Robolectric.setupContentProvider(RecordingProvider::class.java, MediaStore.AUTHORITY)
 
-        val ids = MediaStoreImageSource(RuntimeEnvironment.getApplication()).existingIds()
+        val ids = MediaStoreSource(RuntimeEnvironment.getApplication()).existingIds(MediaKind.PHOTO)
 
         assertEquals(setOf(7L, 9L), ids)
         val arguments = requireNotNull(provider.queryArgs) { "the query carried no arguments" }
@@ -38,7 +39,7 @@ class MediaStoreGalleryIdsTest {
     fun `existingIds below Android 11 runs a plain query`() = runTest {
         val provider = Robolectric.setupContentProvider(RecordingProvider::class.java, MediaStore.AUTHORITY)
 
-        val ids = MediaStoreImageSource(RuntimeEnvironment.getApplication()).existingIds()
+        val ids = MediaStoreSource(RuntimeEnvironment.getApplication()).existingIds(MediaKind.PHOTO)
 
         assertEquals(setOf(7L, 9L), ids)
         assertFalse(provider.queryArgs?.containsKey(MediaStore.QUERY_ARG_MATCH_TRASHED) == true)
@@ -46,15 +47,15 @@ class MediaStoreGalleryIdsTest {
 
     @Test
     @Config(sdk = [30])
-    fun `existingPhotos lists fingerprints from the same query`() = runTest {
+    fun `existingItems lists fingerprints from the same query`() = runTest {
         val provider = Robolectric.setupContentProvider(RecordingProvider::class.java, MediaStore.AUTHORITY)
 
-        val photos = MediaStoreImageSource(RuntimeEnvironment.getApplication()).existingPhotos()
+        val photos = MediaStoreSource(RuntimeEnvironment.getApplication()).existingItems(MediaKind.PHOTO)
 
         assertEquals(
             mapOf(
-                7L to PhotoFingerprint(sizeBytes = 700, dateModifiedSeconds = 70, displayName = "7.jpg"),
-                9L to PhotoFingerprint(sizeBytes = 900, dateModifiedSeconds = 90, displayName = "9"),
+                7L to MediaFingerprint(sizeBytes = 700, dateModifiedSeconds = 70, displayName = "7.jpg"),
+                9L to MediaFingerprint(sizeBytes = 900, dateModifiedSeconds = 90, displayName = "9"),
             ),
             photos,
         )

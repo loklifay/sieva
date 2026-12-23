@@ -2,7 +2,7 @@ package dev.loklifay.sieva.engine
 
 import dev.loklifay.sieva.engine.model.AlbumSelection
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanSettings
@@ -30,18 +30,18 @@ class DuplicateEngineTest {
         val histograms: Map<Long, IntArray> = emptyMap(),
         val phashes: Map<Long, PerceptualHash> = emptyMap(),
         val pixelsFailOnce: Set<Long> = emptySet(),
-    ) : ImageContentReader {
+    ) : ContentReader {
         val pixelReads = ConcurrentLinkedQueue<Long>()
 
-        override suspend fun contentHash(image: GalleryImage) = hashes[image.id]
-        override suspend fun perceptualHash(image: GalleryImage) =
+        override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit) = hashes[item.id]
+        override suspend fun perceptualHash(image: MediaItem) =
             phashes[image.id] ?: grids[image.id]?.let { PerceptualHasher.hash(it) }
-        override suspend fun pixelDigest(image: GalleryImage): String? {
+        override suspend fun pixelDigest(image: MediaItem): String? {
             val firstRead = image.id !in pixelReads
             pixelReads.add(image.id)
             return if (firstRead && image.id in pixelsFailOnce) null else pixels[image.id]
         }
-        override suspend fun colorHistogram(image: GalleryImage) = histograms[image.id]
+        override suspend fun colorHistogram(image: MediaItem) = histograms[image.id]
     }
 
     private fun histogramOf(r: Int, g: Int, b: Int): IntArray =
@@ -58,7 +58,7 @@ class DuplicateEngineTest {
     /** A hash with exactly the bits in [set] on, so distances between test hashes are chosen, not found. */
     private val similar90 = ScanSettings(method = HashMethod.PERCEPTUAL, similarityThreshold = 90, minFileSizeBytes = 0)
 
-    private fun ids(groups: List<DuplicateGroup>) = groups.map { group -> group.images.map { it.image.id } }
+    private fun ids(groups: List<DuplicateGroup>) = groups.map { group -> group.items.map { it.media.id } }
 
     private fun gradientGrid(): FloatArray {
         val side = PerceptualHasher.INPUT_SIDE
@@ -203,7 +203,7 @@ class DuplicateEngineTest {
 
         assertEquals(1, groups.size)
         assertEquals(MatchKind.EXACT, groups.first().matchKind)
-        assertEquals(setOf(1L, 2L), groups.first().images.map { it.image.id }.toSet())
+        assertEquals(setOf(1L, 2L), groups.first().items.map { it.media.id }.toSet())
     }
 
     @Test
@@ -219,7 +219,7 @@ class DuplicateEngineTest {
 
         val groups = scanner.scan(ScanSettings(method = HashMethod.EXACT, minFileSizeBytes = 300L * 1_024)) {}.groups
 
-        assertEquals(listOf(setOf(3L, 4L)), groups.map { group -> group.images.map { it.image.id }.toSet() })
+        assertEquals(listOf(setOf(3L, 4L)), groups.map { group -> group.items.map { it.media.id }.toSet() })
     }
 
     @Test
@@ -247,7 +247,7 @@ class DuplicateEngineTest {
         ) {}.groups
 
         assertEquals(1, groups.size)
-        assertEquals(setOf(1L, 2L), groups.first().images.map { it.image.id }.toSet())
+        assertEquals(setOf(1L, 2L), groups.first().items.map { it.media.id }.toSet())
     }
 
     @Test
@@ -270,7 +270,7 @@ class DuplicateEngineTest {
         ) {}.groups
 
         assertEquals(1, groups.size)
-        assertEquals(setOf(3L, 4L), groups.first().images.map { it.image.id }.toSet())
+        assertEquals(setOf(3L, 4L), groups.first().items.map { it.media.id }.toSet())
     }
 
     @Test
@@ -291,7 +291,7 @@ class DuplicateEngineTest {
 
         assertEquals(1, groups.size)
         assertEquals(MatchKind.SIMILAR, groups.first().matchKind)
-        assertEquals(2L, groups.first().best.image.id)
+        assertEquals(2L, groups.first().best.media.id)
     }
 
     @Test
@@ -311,7 +311,7 @@ class DuplicateEngineTest {
         ) {}.groups
 
         assertEquals(MatchKind.PIXELS, groups.first().matchKind)
-        assertEquals(1L, groups.first().best.image.id)
+        assertEquals(1L, groups.first().best.media.id)
     }
 
     @Test
@@ -329,7 +329,7 @@ class DuplicateEngineTest {
             ScanSettings(method = HashMethod.EXACT, minFileSizeBytes = 0),
         ) {}
 
-        assertEquals(setOf(1L, 3L), result.groups.first().images.map { it.image.id }.toSet())
+        assertEquals(setOf(1L, 3L), result.groups.first().items.map { it.media.id }.toSet())
         assertEquals(listOf(b), result.skipped)
     }
 
@@ -427,7 +427,7 @@ class DuplicateEngineTest {
 
         val group = scanner.scan(similar90) {}.groups.single()
 
-        assertEquals(listOf(3L, 2L, 1L), group.images.map { it.image.id })
+        assertEquals(listOf(3L, 2L, 1L), group.items.map { it.media.id })
         assertEquals(85, group.similarityPercent)
     }
 
@@ -493,8 +493,8 @@ class DuplicateEngineTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `hashing runs on the injected dispatcher in virtual time`() = runTest {
-        val delaying = object : ImageContentReader by FakeReader() {
-            override suspend fun perceptualHash(image: GalleryImage): PerceptualHash? {
+        val delaying = object : ContentReader by FakeReader() {
+            override suspend fun perceptualHash(image: MediaItem): PerceptualHash? {
                 delay(HASH_DELAY_MS)
                 return PerceptualHasher.hash(gradientGrid())
             }
@@ -530,7 +530,7 @@ class DuplicateEngineTest {
         val images = listOf(7L to 50L, 3L to 50L, 1L to 99L, 9L to 50L)
             .map { (id, seconds) -> image(id).copy(dateModifiedSeconds = seconds) }
 
-        assertEquals(listOf(3L, 7L, 9L, 1L), images.sortedWith(GalleryImage.OLDEST_FIRST).map { it.id })
+        assertEquals(listOf(3L, 7L, 9L, 1L), images.sortedWith(MediaItem.OLDEST_FIRST).map { it.id })
     }
 
     @Test

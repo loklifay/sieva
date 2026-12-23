@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · 중복 사진</string>
 
     <string name="scan_title">중복 찾기</string>
-    <string name="scan_subtitle">갤러리에서 똑같은 사진과 비슷한 사진을 찾습니다.</string>
+    <string name="scan_subtitle">갤러리에서 똑같은 파일과 비슷한 파일을 찾습니다.</string>
+    <string name="kind_photos">사진</string>
+    <string name="kind_videos">동영상</string>
+    <string name="kind_audio">오디오</string>
+    <string name="kind_audio_hint">똑같은 사본만</string>
+    <string name="kind_refused">Android가 이 파일에 대한 접근을 허용하지 않았습니다. 시스템 설정에서 허용할 수 있습니다.</string>
     <string name="scan_method">찾을 대상</string>
     <string name="scan_method_exact">동일한 사진만</string>
     <string name="scan_method_perceptual">유사한 사진만</string>
@@ -67,7 +72,7 @@
     <string name="albums_mode_include">선택한 것만</string>
     <string name="albums_mode_exclude">선택한 것 제외</string>
     <plurals name="albums_count">
-        <item quantity="other">사진 %1$d장</item>
+        <item quantity="other">파일 %1$d개</item>
     </plurals>
     <string name="albums_empty">앨범이 없습니다</string>
     <string name="albums_missing">갤러리에 없음</string>
@@ -83,7 +88,7 @@
     <string name="permission_select_more">사진 더 선택</string>
 
     <string name="scanning_title">스캔 중…</string>
-    <string name="scanning_phase_scanning">사진 수집 중</string>
+    <string name="scanning_phase_scanning">파일 수집 중</string>
     <string name="scanning_phase_hashing">내용 읽는 중</string>
     <string name="scanning_phase_comparing">이미지 비교 중</string>
     <string name="scanning_phase_verifying">일치 항목 확인 중</string>
@@ -94,6 +99,7 @@
     <string name="scan_error_text">갤러리를 읽는 중에 문제가 발생했습니다. 다시 시도하세요.</string>
 
     <string name="results_title">중복 사진</string>
+    <string name="results_filter_all">전체</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="other">그룹 %1$d개</item>
@@ -141,28 +147,32 @@
     <string name="delete_mode_permanent">영구 삭제</string>
     <string name="delete_action">선택 항목 삭제</string>
     <plurals name="delete_confirm_title">
-        <item quantity="other">사진 %1$d장을 삭제할까요?</item>
+        <item quantity="other">파일 %1$d개를 삭제할까요?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="other">사진 %1$d장(%2$s)을 휴지통으로 이동합니다. 30일 동안 복원할 수 있습니다.</item>
+        <item quantity="other">파일 %1$d개(%2$s)를 휴지통으로 이동합니다. 30일 동안 복원할 수 있습니다.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="other">사진 %1$d장(%2$s)을 영구 삭제합니다. 이 작업은 되돌릴 수 없습니다.</item>
+        <item quantity="other">파일 %1$d개(%2$s)를 영구 삭제합니다. 이 작업은 되돌릴 수 없습니다.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="other">그룹 %1$d개가 통째로 삭제되어 해당 사진의 사본이 하나도 남지 않습니다.</item>
+        <item quantity="other">그룹 %1$d개가 통째로 삭제되어 해당 파일의 사본이 하나도 남지 않습니다.</item>
     </plurals>
     <string name="delete_failed">시스템에서 삭제를 시작하지 못했습니다. 다시 시도하세요.</string>
     <string name="exclusions_not_saved">수정 사항을 저장하지 못했습니다. 앱을 닫으면 사라집니다.</string>
     <plurals name="delete_refused">
-        <item quantity="other">사진 %1$d장을 삭제하지 못했습니다.</item>
+        <item quantity="other">파일 %1$d개를 삭제하지 못했습니다.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="other">선택한 사진 %1$d장이 아직 삭제를 기다리고 있습니다.</item>
+        <item quantity="other">선택한 파일 %1$d개가 아직 삭제를 기다리고 있습니다.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="other">%1$d장 더 삭제</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="other">파일 %1$d개를 남겨 두었습니다. 스캔 후 변경되었거나 사본을 확인할 수 없었습니다.</item>
+    </plurals>
+    <string name="delete_checking">사본 확인 중: %1$d%%</string>
     <string name="tile_marked_for_deletion">삭제 표시됨</string>
 
     <string name="viewer_difference">차이</string>
@@ -177,6 +187,10 @@
     <string name="viewer_delete_best">최상 사본에 삭제 표시</string>
     <string name="viewer_unmark">이 사본 남기기</string>
     <string name="viewer_favorite">즐겨찾기에 있음</string>
+    <string name="viewer_play">재생</string>
+    <string name="viewer_pause">일시정지</string>
+    <string name="viewer_seek">재생 위치</string>
+    <string name="viewer_play_failed">이 기기에서 재생할 수 없는 파일입니다.</string>
 
     <string name="notif_channel_progress_name">스캔 진행 상황</string>
     <string name="notif_channel_result_name">스캔 결과</string>

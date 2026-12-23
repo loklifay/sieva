@@ -2,9 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Reading the gallery. READ_MEDIA_IMAGES on Android 13+, the legacy storage read below it,
-         and USER_SELECTED for the Android 14+ partial-access flow. -->
+    <!-- READ_MEDIA_* on Android 13+, the legacy storage read below it, and USER_SELECTED for the
+         Android 14+ partial-access flow. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />

@@ -1,8 +1,8 @@
 package dev.loklifay.sieva.data.cache
 
-import dev.loklifay.sieva.data.media.PhotoFingerprint
+import dev.loklifay.sieva.data.media.MediaFingerprint
 import dev.loklifay.sieva.engine.XxHash64
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -531,7 +531,7 @@ class DuplicateExclusionsTest {
         assertTrue(exclusions.isPairDenied(1L, 2L))
     }
 
-    private fun photo(id: Long, size: Long = 1_000 + id, date: Long = id, name: String = "$id.jpg") = GalleryImage(
+    private fun photo(id: Long, size: Long = 1_000 + id, date: Long = id, name: String = "$id.jpg") = MediaItem(
         id = id,
         uri = "content://media/external/images/media/$id",
         displayName = name,
@@ -542,10 +542,10 @@ class DuplicateExclusionsTest {
         bucketName = null,
     )
 
-    private fun photos(vararg ids: Long): List<GalleryImage> = ids.map { photo(it) }
+    private fun photos(vararg ids: Long): List<MediaItem> = ids.map { photo(it) }
 
-    private fun gallery(vararg images: GalleryImage): Map<Long, PhotoFingerprint?> =
-        images.associate { it.id to PhotoFingerprint.of(it) }
+    private fun gallery(vararg images: MediaItem): Map<Long, MediaFingerprint?> =
+        images.associate { it.id to MediaFingerprint.of(it) }
 
     private fun groupHash(vararg ids: Long): Long {
         val bytes = ByteArray(ids.size * Long.SIZE_BYTES)

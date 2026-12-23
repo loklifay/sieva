@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · Дублікати</string>
 
     <string name="scan_title">Пошук дублікатів</string>
-    <string name="scan_subtitle">Проскануйте галерею на ідентичні та схожі фото.</string>
+    <string name="scan_subtitle">Проскануйте галерею на ідентичні та схожі файли.</string>
+    <string name="kind_photos">Фото</string>
+    <string name="kind_videos">Відео</string>
+    <string name="kind_audio">Аудіо</string>
+    <string name="kind_audio_hint">Лише ідентичні копії</string>
+    <string name="kind_refused">Android не надав доступу до цих файлів. Його можна дозволити в налаштуваннях системи.</string>
     <string name="scan_method">Що шукати</string>
     <string name="scan_method_exact">Лише ідентичні</string>
     <string name="scan_method_perceptual">Лише схожі</string>
@@ -73,10 +78,10 @@
     <string name="albums_mode_include">Лише ці</string>
     <string name="albums_mode_exclude">Усі, крім</string>
     <plurals name="albums_count">
-        <item quantity="one">%1$d фото</item>
-        <item quantity="few">%1$d фото</item>
-        <item quantity="many">%1$d фото</item>
-        <item quantity="other">%1$d фото</item>
+        <item quantity="one">%1$d файл</item>
+        <item quantity="few">%1$d файли</item>
+        <item quantity="many">%1$d файлів</item>
+        <item quantity="other">%1$d файлу</item>
     </plurals>
     <string name="albums_empty">Альбомів не знайдено</string>
     <string name="albums_missing">Немає в галереї</string>
@@ -92,7 +97,7 @@
     <string name="permission_select_more">Вибрати ще фото</string>
 
     <string name="scanning_title">Сканування…</string>
-    <string name="scanning_phase_scanning">Збір фотографій</string>
+    <string name="scanning_phase_scanning">Збір файлів</string>
     <string name="scanning_phase_hashing">Читання вмісту</string>
     <string name="scanning_phase_comparing">Порівняння зображень</string>
     <string name="scanning_phase_verifying">Перевірка збігів</string>
@@ -103,6 +108,7 @@
     <string name="scan_error_text">Під час читання галереї щось пішло не так. Спробуйте ще раз.</string>
 
     <string name="results_title">Дублікати</string>
+    <string name="results_filter_all">Усі</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="one">%1$d група</item>
@@ -165,42 +171,42 @@
     <string name="delete_mode_permanent">Стерти назавжди</string>
     <string name="delete_action">Видалити вибрані</string>
     <plurals name="delete_confirm_title">
-        <item quantity="one">Видалити %1$d фото?</item>
-        <item quantity="few">Видалити %1$d фото?</item>
-        <item quantity="many">Видалити %1$d фото?</item>
-        <item quantity="other">Видалити %1$d фото?</item>
+        <item quantity="one">Видалити %1$d файл?</item>
+        <item quantity="few">Видалити %1$d файли?</item>
+        <item quantity="many">Видалити %1$d файлів?</item>
+        <item quantity="other">Видалити %1$d файлу?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="one">%1$d фото (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
-        <item quantity="few">%1$d фото (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
-        <item quantity="many">%1$d фото (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
-        <item quantity="other">%1$d фото (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
+        <item quantity="one">%1$d файл (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
+        <item quantity="few">%1$d файли (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
+        <item quantity="many">%1$d файлів (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
+        <item quantity="other">%1$d файлу (%2$s) буде переміщено в кошик. Відновити можна протягом 30 днів.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="one">%1$d фото (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
-        <item quantity="few">%1$d фото (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
-        <item quantity="many">%1$d фото (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
-        <item quantity="other">%1$d фото (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
+        <item quantity="one">%1$d файл (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
+        <item quantity="few">%1$d файли (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
+        <item quantity="many">%1$d файлів (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
+        <item quantity="other">%1$d файлу (%2$s) буде видалено назавжди. Скасувати це неможливо.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="one">%1$d група зникне повністю — від цих знімків не залишиться жодної копії.</item>
-        <item quantity="few">%1$d групи зникнуть повністю — від цих знімків не залишиться жодної копії.</item>
-        <item quantity="many">%1$d груп зникнуть повністю — від цих знімків не залишиться жодної копії.</item>
-        <item quantity="other">%1$d групи зникнуть повністю — від цих знімків не залишиться жодної копії.</item>
+        <item quantity="one">%1$d група зникне повністю — від цих файлів не залишиться жодної копії.</item>
+        <item quantity="few">%1$d групи зникнуть повністю — від цих файлів не залишиться жодної копії.</item>
+        <item quantity="many">%1$d груп зникнуть повністю — від цих файлів не залишиться жодної копії.</item>
+        <item quantity="other">%1$d групи зникнуть повністю — від цих файлів не залишиться жодної копії.</item>
     </plurals>
     <string name="delete_failed">Не вдалося запустити системне видалення. Спробуйте ще раз.</string>
     <string name="exclusions_not_saved">Виправлення не збережено. Воно зникне після закриття застосунку.</string>
     <plurals name="delete_refused">
-        <item quantity="one">Не вдалося видалити %1$d фото.</item>
-        <item quantity="few">Не вдалося видалити %1$d фото.</item>
-        <item quantity="many">Не вдалося видалити %1$d фото.</item>
-        <item quantity="other">Не вдалося видалити %1$d фото.</item>
+        <item quantity="one">Не вдалося видалити %1$d файл.</item>
+        <item quantity="few">Не вдалося видалити %1$d файли.</item>
+        <item quantity="many">Не вдалося видалити %1$d файлів.</item>
+        <item quantity="other">Не вдалося видалити %1$d файлу.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="one">Ще %1$d вибране фото чекає на видалення.</item>
-        <item quantity="few">Ще %1$d вибрані фото чекають на видалення.</item>
-        <item quantity="many">Ще %1$d вибраних фото чекають на видалення.</item>
-        <item quantity="other">Ще %1$d вибраного фото чекають на видалення.</item>
+        <item quantity="one">Ще %1$d вибраний файл чекає на видалення.</item>
+        <item quantity="few">Ще %1$d вибрані файли чекають на видалення.</item>
+        <item quantity="many">Ще %1$d вибраних файлів чекають на видалення.</item>
+        <item quantity="other">Ще %1$d вибраного файлу чекають на видалення.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="one">Видалити ще %1$d</item>
@@ -208,6 +214,13 @@
         <item quantity="many">Видалити ще %1$d</item>
         <item quantity="other">Видалити ще %1$d</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="one">%1$d файл залишено: після сканування відбулися зміни або копію не вдалося підтвердити.</item>
+        <item quantity="few">%1$d файли залишено: після сканування відбулися зміни або копію не вдалося підтвердити.</item>
+        <item quantity="many">%1$d файлів залишено: після сканування відбулися зміни або копію не вдалося підтвердити.</item>
+        <item quantity="other">%1$d файлу залишено: після сканування відбулися зміни або копію не вдалося підтвердити.</item>
+    </plurals>
+    <string name="delete_checking">Перевірка копій: %1$d%%</string>
     <string name="tile_marked_for_deletion">Позначено для видалення</string>
 
     <string name="viewer_difference">Різниця</string>
@@ -222,6 +235,10 @@
     <string name="viewer_delete_best">Позначити найкращу копію на видалення</string>
     <string name="viewer_unmark">Залишити цю копію</string>
     <string name="viewer_favorite">В обраному</string>
+    <string name="viewer_play">Відтворити</string>
+    <string name="viewer_pause">Пауза</string>
+    <string name="viewer_seek">Позиція</string>
+    <string name="viewer_play_failed">Цей файл не відтворюється на цьому пристрої.</string>
 
     <string name="notif_channel_progress_name">Прогрес сканування</string>
     <string name="notif_channel_result_name">Результати сканування</string>

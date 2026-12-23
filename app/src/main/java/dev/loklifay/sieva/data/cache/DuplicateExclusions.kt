@@ -1,9 +1,9 @@
 package dev.loklifay.sieva.data.cache
 
-import dev.loklifay.sieva.data.media.PhotoFingerprint
+import dev.loklifay.sieva.data.media.MediaFingerprint
 import dev.loklifay.sieva.engine.ExclusionRules
 import dev.loklifay.sieva.engine.XxHash64
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.util.SievaLog
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
@@ -18,14 +18,15 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Pairs of images declared "not the same shot" and dismissed groups, keyed by MediaStore id. Thread-safe.
- * [denyPair] and [hideGroup] touch memory only. Every id a rule names keeps its [PhotoFingerprint] for [reconcile].
+ * Pairs of files of one kind declared "not the same shot" and dismissed groups, keyed by MediaStore id. Thread-safe.
+ * [denyPair] and [hideGroup] touch memory only. Every id a rule names keeps its [MediaFingerprint] for [reconcile].
  */
 class DuplicateExclusions internal constructor(
     private val directory: File,
+    private val fileName: String = FILE_NAME,
     private val openFile: (File) -> InputStream,
 ) : ExclusionRules {
-    constructor(directory: File) : this(directory, { it.inputStream() })
+    constructor(directory: File, fileName: String = FILE_NAME) : this(directory, fileName, { it.inputStream() })
 
     private data class PairKey(val low: Long, val high: Long)
 
@@ -34,7 +35,7 @@ class DuplicateExclusions internal constructor(
         val pairs: List<PairKey>,
         val hidden: List<Long>,
         val members: Map<Long, List<Long>>,
-        val fingerprints: Map<Long, PhotoFingerprint>,
+        val fingerprints: Map<Long, MediaFingerprint>,
     )
 
     private sealed interface ReadResult {
@@ -50,7 +51,7 @@ class DuplicateExclusions internal constructor(
 
     // Guarded by rulesLock, as is every write to the two sets above. Reads of the sets stay lock-free.
     private val hiddenMembers = HashMap<Long, List<Long>>()
-    private val fingerprints = HashMap<Long, PhotoFingerprint>()
+    private val fingerprints = HashMap<Long, MediaFingerprint>()
 
     // Serializes the file. Taken before rulesLock when both are held.
     private val lock = Any()
@@ -77,21 +78,21 @@ class DuplicateExclusions internal constructor(
     }
 
     /** Records that [a] and [b] are not the same shot. Order-independent. In memory only. See [persist]. */
-    fun denyPair(a: GalleryImage, b: GalleryImage) {
+    fun denyPair(a: MediaItem, b: MediaItem) {
         if (a.id == b.id) return
         synchronized(rulesLock) {
-            fingerprints[a.id] = PhotoFingerprint.of(a)
-            fingerprints[b.id] = PhotoFingerprint.of(b)
+            fingerprints[a.id] = MediaFingerprint.of(a)
+            fingerprints[b.id] = MediaFingerprint.of(b)
             deniedPairs.add(keyOf(a.id, b.id))
         }
     }
 
     /** Dismisses the exact set [images]. The group resurfaces if its membership changes. In memory only. */
-    fun hideGroup(images: List<GalleryImage>) {
+    fun hideGroup(images: List<MediaItem>) {
         val members = images.map { it.id }.sorted()
         val hash = groupHash(members)
         synchronized(rulesLock) {
-            images.forEach { fingerprints[it.id] = PhotoFingerprint.of(it) }
+            images.forEach { fingerprints[it.id] = MediaFingerprint.of(it) }
             hiddenMembers[hash] = members
             hiddenGroups.add(hash)
         }
@@ -101,9 +102,9 @@ class DuplicateExclusions internal constructor(
      * Matches the rules against [current], the whole gallery. A rule whose id is gone or names another photo moves
      * to the only unclaimed photo with its fingerprint, or is dropped. An unknown fingerprint keeps the id. Blocking.
      */
-    fun reconcile(current: Map<Long, PhotoFingerprint?>) {
+    fun reconcile(current: Map<Long, MediaFingerprint?>) {
         ensureLoaded()
-        val idsByFingerprint = HashMap<PhotoFingerprint, MutableList<Long>>()
+        val idsByFingerprint = HashMap<MediaFingerprint, MutableList<Long>>()
         for ((id, fingerprint) in current) {
             if (fingerprint != null) idsByFingerprint.getOrPut(fingerprint) { ArrayList(1) }.add(id)
         }
@@ -119,8 +120,8 @@ class DuplicateExclusions internal constructor(
 
     /** Old id to new id, or to null when its rules are dropped. Ids not in the map keep their rules. */
     private fun idMoves(
-        current: Map<Long, PhotoFingerprint?>,
-        idsByFingerprint: Map<PhotoFingerprint, List<Long>>,
+        current: Map<Long, MediaFingerprint?>,
+        idsByFingerprint: Map<MediaFingerprint, List<Long>>,
     ): Map<Long, Long?> {
         val referenced = referencedIds()
         val moves = HashMap<Long, Long?>()
@@ -304,10 +305,10 @@ class DuplicateExclusions internal constructor(
 
     private fun readFingerprinted(input: DataInputStream): Contents {
         val fingerprintCount = readCount(input, FINGERPRINT_MIN_BYTES, "fingerprints")
-        val fingerprints = HashMap<Long, PhotoFingerprint>(fingerprintCount)
+        val fingerprints = HashMap<Long, MediaFingerprint>(fingerprintCount)
         repeat(fingerprintCount) {
             val id = input.readLong()
-            fingerprints[id] = PhotoFingerprint(input.readLong(), input.readLong(), input.readUTF())
+            fingerprints[id] = MediaFingerprint(input.readLong(), input.readLong(), input.readUTF())
         }
         val pairs = readPairs(input)
         val hiddenCount = readCount(input, HIDDEN_MIN_BYTES, "groups")
@@ -371,7 +372,7 @@ class DuplicateExclusions internal constructor(
         return XxHash64.hash(bytes)
     }
 
-    private fun file(): File = File(directory, FILE_NAME)
+    private fun file(): File = File(directory, fileName)
 
     private companion object {
         const val FILE_NAME = "duplicate-exclusions.bin"

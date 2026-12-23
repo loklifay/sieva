@@ -7,7 +7,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil3.SingletonImageLoader
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import kotlinx.coroutines.launch
 
 /**
@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
  * Narrowing a partial grant in Settings does not restart the process.
  */
 @Composable
-fun DropInaccessibleOnResume(dropInaccessible: suspend () -> List<GalleryImage>) {
+fun DropInaccessibleOnResume(dropInaccessible: suspend () -> List<MediaItem>) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentDropInaccessible by rememberUpdatedState(dropInaccessible)

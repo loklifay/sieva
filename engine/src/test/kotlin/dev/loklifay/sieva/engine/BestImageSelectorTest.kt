@@ -31,7 +31,7 @@ class BestImageSelectorTest {
         for (kind in listOf(MatchKind.EXACT, MatchKind.SIMILAR)) {
             val marked = BestImageSelector.mark(images, kind)
 
-            assertEquals(images, marked.map { it.image })
+            assertEquals(images, marked.map { it.media })
             assertEquals(listOf(BestImageSelector.bestIndex(images, kind)), marked.indices.filter { marked[it].isBest })
         }
         assertTrue(BestImageSelector.mark(images, MatchKind.EXACT)[1].isBest)

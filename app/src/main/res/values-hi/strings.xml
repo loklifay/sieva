@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · डुप्लिकेट</string>
 
     <string name="scan_title">डुप्लिकेट खोजें</string>
-    <string name="scan_subtitle">गैलरी में एक जैसी और मिलती-जुलती फ़ोटो खोजें।</string>
+    <string name="scan_subtitle">गैलरी में एक जैसी और मिलती-जुलती फ़ाइलें खोजें।</string>
+    <string name="kind_photos">फ़ोटो</string>
+    <string name="kind_videos">वीडियो</string>
+    <string name="kind_audio">ऑडियो</string>
+    <string name="kind_audio_hint">केवल एक जैसी कॉपी</string>
+    <string name="kind_refused">Android ने इन फ़ाइलों का ऐक्सेस नहीं दिया। आप सिस्टम सेटिंग में इसकी अनुमति दे सकते हैं।</string>
     <string name="scan_method">क्या खोजें</string>
     <string name="scan_method_exact">सिर्फ़ एक जैसी</string>
     <string name="scan_method_perceptual">सिर्फ़ मिलती-जुलती</string>
@@ -69,8 +74,8 @@
     <string name="albums_mode_include">सिर्फ़ ये</string>
     <string name="albums_mode_exclude">इनके सिवा सभी</string>
     <plurals name="albums_count">
-        <item quantity="one">%1$d फ़ोटो</item>
-        <item quantity="other">%1$d फ़ोटो</item>
+        <item quantity="one">%1$d फ़ाइल</item>
+        <item quantity="other">%1$d फ़ाइलें</item>
     </plurals>
     <string name="albums_empty">कोई एल्बम नहीं मिला</string>
     <string name="albums_missing">गैलरी में नहीं</string>
@@ -86,7 +91,7 @@
     <string name="permission_select_more">और फ़ोटो चुनें</string>
 
     <string name="scanning_title">स्कैन हो रहा है…</string>
-    <string name="scanning_phase_scanning">फ़ोटो इकट्ठा की जा रही हैं</string>
+    <string name="scanning_phase_scanning">फ़ाइलें इकट्ठा की जा रही हैं</string>
     <string name="scanning_phase_hashing">कॉन्टेंट पढ़ा जा रहा है</string>
     <string name="scanning_phase_comparing">तस्वीरों की तुलना हो रही है</string>
     <string name="scanning_phase_verifying">मिलानों की जाँच हो रही है</string>
@@ -97,6 +102,7 @@
     <string name="scan_error_text">गैलरी पढ़ते समय कुछ गलत हो गया। फिर से कोशिश करें।</string>
 
     <string name="results_title">डुप्लिकेट</string>
+    <string name="results_filter_all">सभी</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="one">%1$d समूह</item>
@@ -149,35 +155,40 @@
     <string name="delete_mode_permanent">हमेशा के लिए हटाएँ</string>
     <string name="delete_action">चुनी हुई हटाएँ</string>
     <plurals name="delete_confirm_title">
-        <item quantity="one">%1$d फ़ोटो हटाएँ?</item>
-        <item quantity="other">%1$d फ़ोटो हटाएँ?</item>
+        <item quantity="one">%1$d फ़ाइल हटाएँ?</item>
+        <item quantity="other">%1$d फ़ाइलें हटाएँ?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="one">%1$d फ़ोटो (%2$s) ट्रैश में चली जाएगी। आप इसे 30 दिनों तक वापस ला सकते हैं।</item>
-        <item quantity="other">%1$d फ़ोटो (%2$s) ट्रैश में चली जाएँगी। आप इन्हें 30 दिनों तक वापस ला सकते हैं।</item>
+        <item quantity="one">%1$d फ़ाइल (%2$s) ट्रैश में चली जाएगी। आप इसे 30 दिनों तक वापस ला सकते हैं।</item>
+        <item quantity="other">%1$d फ़ाइलें (%2$s) ट्रैश में चली जाएँगी। आप इन्हें 30 दिनों तक वापस ला सकते हैं।</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="one">%1$d फ़ोटो (%2$s) हमेशा के लिए हट जाएगी। इसे वापस नहीं लाया जा सकता।</item>
-        <item quantity="other">%1$d फ़ोटो (%2$s) हमेशा के लिए हट जाएँगी। इन्हें वापस नहीं लाया जा सकता।</item>
+        <item quantity="one">%1$d फ़ाइल (%2$s) हमेशा के लिए हट जाएगी। इसे वापस नहीं लाया जा सकता।</item>
+        <item quantity="other">%1$d फ़ाइलें (%2$s) हमेशा के लिए हट जाएँगी। इन्हें वापस नहीं लाया जा सकता।</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="one">%1$d समूह पूरा मिट जाएगा — उस तस्वीर की कोई कॉपी नहीं बचेगी।</item>
-        <item quantity="other">%1$d समूह पूरे मिट जाएँगे — उन तस्वीरों की कोई कॉपी नहीं बचेगी।</item>
+        <item quantity="one">%1$d समूह पूरा मिट जाएगा — उस फ़ाइल की कोई कॉपी नहीं बचेगी।</item>
+        <item quantity="other">%1$d समूह पूरे मिट जाएँगे — उन फ़ाइलों की कोई कॉपी नहीं बचेगी।</item>
     </plurals>
     <string name="delete_failed">सिस्टम हटाना शुरू नहीं कर सका। फिर से कोशिश करें।</string>
     <string name="exclusions_not_saved">सुधार सहेजा नहीं गया। ऐप बंद होने पर यह खो जाएगा।</string>
     <plurals name="delete_refused">
-        <item quantity="one">%1$d फ़ोटो हटाई नहीं जा सकी।</item>
-        <item quantity="other">%1$d फ़ोटो हटाई नहीं जा सकीं।</item>
+        <item quantity="one">%1$d फ़ाइल हटाई नहीं जा सकी।</item>
+        <item quantity="other">%1$d फ़ाइलें हटाई नहीं जा सकीं।</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="one">चुनी गई %1$d और फ़ोटो अभी हटाई जानी बाकी है।</item>
-        <item quantity="other">चुनी गई %1$d और फ़ोटो अभी हटाई जानी बाकी हैं।</item>
+        <item quantity="one">चुनी गई %1$d और फ़ाइल अभी हटाई जानी बाकी है।</item>
+        <item quantity="other">चुनी गई %1$d और फ़ाइलें अभी हटाई जानी बाकी हैं।</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="one">%1$d और हटाएँ</item>
         <item quantity="other">%1$d और हटाएँ</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="one">%1$d फ़ाइल रखी गई: स्कैन के बाद वह बदल गई या उसकी कॉपी की पुष्टि नहीं हो सकी।</item>
+        <item quantity="other">%1$d फ़ाइलें रखी गईं: स्कैन के बाद वे बदल गईं या उनकी कॉपी की पुष्टि नहीं हो सकी।</item>
+    </plurals>
+    <string name="delete_checking">कॉपी की जाँच: %1$d%%</string>
     <string name="tile_marked_for_deletion">हटाने के लिए चुनी गई</string>
 
     <string name="viewer_difference">अंतर</string>
@@ -192,6 +203,10 @@
     <string name="viewer_delete_best">सबसे अच्छी कॉपी को हटाने के लिए चुनें</string>
     <string name="viewer_unmark">यह कॉपी रखें</string>
     <string name="viewer_favorite">पसंदीदा में है</string>
+    <string name="viewer_play">चलाएँ</string>
+    <string name="viewer_pause">रोकें</string>
+    <string name="viewer_seek">स्थिति</string>
+    <string name="viewer_play_failed">यह फ़ाइल इस डिवाइस पर नहीं चल सकती।</string>
 
     <string name="notif_channel_progress_name">स्कैन की प्रगति</string>
     <string name="notif_channel_result_name">स्कैन के नतीजे</string>

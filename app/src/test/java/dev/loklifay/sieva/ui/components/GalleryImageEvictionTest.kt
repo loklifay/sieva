@@ -5,7 +5,7 @@ import coil3.ImageLoader
 import coil3.asImage
 import coil3.memory.MemoryCache
 import coil3.request.Options
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +42,7 @@ class GalleryImageEvictionTest {
         assertEquals(setOf(kept), cache.keys)
     }
 
-    private fun image(id: Long) = GalleryImage(
+    private fun image(id: Long) = MediaItem(
         id = id,
         uri = "content://media/external/images/media/$id",
         displayName = "$id.jpg",

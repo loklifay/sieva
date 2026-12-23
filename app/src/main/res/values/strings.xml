@@ -5,7 +5,12 @@
 
     <!-- Scan setup -->
     <string name="scan_title">Find duplicates</string>
-    <string name="scan_subtitle">Scan your gallery for identical and look-alike photos.</string>
+    <string name="scan_subtitle">Scan your gallery for identical and look-alike files.</string>
+    <string name="kind_photos">Photos</string>
+    <string name="kind_videos">Videos</string>
+    <string name="kind_audio">Audio</string>
+    <string name="kind_audio_hint">Identical copies only</string>
+    <string name="kind_refused">Android did not grant access to these files. You can allow it in the system settings.</string>
     <string name="scan_method">What to look for</string>
     <string name="scan_method_exact">Identical only</string>
     <string name="scan_method_perceptual">Look-alikes only</string>
@@ -75,8 +80,8 @@
     <string name="albums_mode_include">Only these</string>
     <string name="albums_mode_exclude">All except</string>
     <plurals name="albums_count">
-        <item quantity="one">%1$d photo</item>
-        <item quantity="other">%1$d photos</item>
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
     </plurals>
     <string name="albums_empty">No albums found</string>
     <string name="albums_missing">Not in the gallery</string>
@@ -94,7 +99,7 @@
 
     <!-- Scanning progress -->
     <string name="scanning_title">Scanning…</string>
-    <string name="scanning_phase_scanning">Collecting photos</string>
+    <string name="scanning_phase_scanning">Collecting files</string>
     <string name="scanning_phase_hashing">Reading content</string>
     <string name="scanning_phase_comparing">Comparing images</string>
     <string name="scanning_phase_verifying">Verifying matches</string>
@@ -106,6 +111,8 @@
 
     <!-- Results -->
     <string name="results_title">Duplicates</string>
+    <!-- First option of the kind filter, before kind_photos, kind_videos and kind_audio. -->
+    <string name="results_filter_all">All</string>
     <!-- Groups · duplicates · size; the first two are results_groups and results_duplicates. -->
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
@@ -161,35 +168,40 @@
     <string name="delete_mode_permanent">Delete permanently</string>
     <string name="delete_action">Delete selected</string>
     <plurals name="delete_confirm_title">
-        <item quantity="one">Delete %1$d photo?</item>
-        <item quantity="other">Delete %1$d photos?</item>
+        <item quantity="one">Delete %1$d file?</item>
+        <item quantity="other">Delete %1$d files?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="one">%1$d photo (%2$s) will be moved to the Trash. You can restore it for 30 days.</item>
-        <item quantity="other">%1$d photos (%2$s) will be moved to the Trash. You can restore them for 30 days.</item>
+        <item quantity="one">%1$d file (%2$s) will be moved to the Trash. You can restore it for 30 days.</item>
+        <item quantity="other">%1$d files (%2$s) will be moved to the Trash. You can restore them for 30 days.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="one">%1$d photo (%2$s) will be deleted permanently. This cannot be undone.</item>
-        <item quantity="other">%1$d photos (%2$s) will be deleted permanently. This cannot be undone.</item>
+        <item quantity="one">%1$d file (%2$s) will be deleted permanently. This cannot be undone.</item>
+        <item quantity="other">%1$d files (%2$s) will be deleted permanently. This cannot be undone.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="one">%1$d group would be erased entirely — no copy of that shot would remain.</item>
-        <item quantity="other">%1$d groups would be erased entirely — no copy of those shots would remain.</item>
+        <item quantity="one">%1$d group would be erased entirely — no copy of that file would remain.</item>
+        <item quantity="other">%1$d groups would be erased entirely — no copy of those files would remain.</item>
     </plurals>
     <string name="delete_failed">The system couldn\'t start the deletion. Try again.</string>
     <string name="exclusions_not_saved">Correction not saved. It will be lost when the app closes.</string>
     <plurals name="delete_refused">
-        <item quantity="one">%1$d photo couldn\'t be deleted.</item>
-        <item quantity="other">%1$d photos couldn\'t be deleted.</item>
+        <item quantity="one">%1$d file couldn\'t be deleted.</item>
+        <item quantity="other">%1$d files couldn\'t be deleted.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="one">%1$d more selected photo is waiting to be deleted.</item>
-        <item quantity="other">%1$d more selected photos are waiting to be deleted.</item>
+        <item quantity="one">%1$d more selected file is waiting to be deleted.</item>
+        <item quantity="other">%1$d more selected files are waiting to be deleted.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="one">Delete %1$d more</item>
         <item quantity="other">Delete %1$d more</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="one">%1$d file was kept: it changed after the scan or its copy couldn\'t be confirmed.</item>
+        <item quantity="other">%1$d files were kept: they changed after the scan or their copies couldn\'t be confirmed.</item>
+    </plurals>
+    <string name="delete_checking">Checking copies: %1$d%%</string>
     <string name="tile_marked_for_deletion">Marked for deletion</string>
 
     <!-- Fullscreen comparison viewer -->
@@ -205,6 +217,11 @@
     <string name="viewer_delete_best">Mark the best copy for deletion</string>
     <string name="viewer_unmark">Keep this copy</string>
     <string name="viewer_favorite">In favourites</string>
+    <string name="viewer_play">Play</string>
+    <string name="viewer_pause">Pause</string>
+    <!-- Accessibility label of the seek bar. -->
+    <string name="viewer_seek">Position</string>
+    <string name="viewer_play_failed">This file can\'t be played on this device.</string>
 
     <!-- Scan notification -->
     <string name="notif_channel_progress_name">Scan progress</string>

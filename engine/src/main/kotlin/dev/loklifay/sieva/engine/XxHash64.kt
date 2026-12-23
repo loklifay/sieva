@@ -107,8 +107,12 @@ class XxHash64(private val seed: Long = 0L) {
         return h
     }
 
-    /** Feeds [input] to its end, checking for cancellation before every chunk. */
-    suspend fun update(input: InputStream, bufferSize: Int = DEFAULT_STREAM_BUFFER): XxHash64 {
+    /** Checks for cancellation before every chunk. [onBytes] receives each chunk's size. */
+    suspend fun update(
+        input: InputStream,
+        bufferSize: Int = DEFAULT_STREAM_BUFFER,
+        onBytes: (Long) -> Unit = {},
+    ): XxHash64 {
         require(bufferSize > 0) { "bufferSize must be positive: $bufferSize" }
         val buffer = ByteArray(bufferSize)
         while (true) {
@@ -116,6 +120,7 @@ class XxHash64(private val seed: Long = 0L) {
             val read = input.read(buffer)
             if (read < 0) return this
             update(buffer, 0, read)
+            onBytes(read.toLong())
         }
     }
 

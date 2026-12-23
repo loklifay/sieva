@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.loklifay.sieva.engine.model.AlbumSelection
 import dev.loklifay.sieva.engine.model.HashMethod
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.engine.model.ScanSettings
 import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.delay
@@ -51,6 +52,7 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
         val LEGACY_MIN_SIZE = stringPreferencesKey("min_file_size")
         val ALBUM_MODE = stringPreferencesKey("album_mode")
         val ALBUM_BUCKETS = stringSetPreferencesKey("album_buckets")
+        val MEDIA_KINDS = stringSetPreferencesKey("media_kinds")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val CACHE_ENABLED = booleanPreferencesKey("hash_cache_enabled")
         val COLOR_GATE = booleanPreferencesKey("experiment_color_gate")
@@ -113,6 +115,8 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
                 mode = enumOrDefault(prefs[Keys.ALBUM_MODE], AlbumSelection.Mode.ALL),
                 buckets = prefs[Keys.ALBUM_BUCKETS].orEmpty(),
             ),
+            kinds = MediaKind.entries.filterTo(LinkedHashSet()) { it.name in prefs[Keys.MEDIA_KINDS].orEmpty() }
+                .ifEmpty { setOf(MediaKind.PHOTO) },
         )
     }
 
@@ -125,6 +129,7 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
             prefs.remove(Keys.LEGACY_MIN_SIZE)
             prefs[Keys.ALBUM_MODE] = settings.albums.mode.name
             prefs[Keys.ALBUM_BUCKETS] = settings.albums.buckets
+            prefs[Keys.MEDIA_KINDS] = settings.kinds.mapTo(HashSet()) { it.name }
         }
     }
 

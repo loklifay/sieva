@@ -1,8 +1,8 @@
 package dev.loklifay.sieva.scan
 
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.MatchKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -14,7 +14,7 @@ import org.robolectric.RuntimeEnvironment
 class ScanServiceDoneTextTest {
     private val resources = RuntimeEnvironment.getApplication().resources
 
-    private fun image(id: Long) = GalleryImage(
+    private fun image(id: Long) = MediaItem(
         id = id,
         uri = "content://media/external/images/media/$id",
         displayName = "img$id.jpg",
@@ -27,7 +27,7 @@ class ScanServiceDoneTextTest {
 
     private val pair = DuplicateGroup(
         id = 1,
-        images = listOf(DuplicateImage(image(1), isBest = true), DuplicateImage(image(2), isBest = false)),
+        items = listOf(DuplicateItem(image(1), isBest = true), DuplicateItem(image(2), isBest = false)),
         matchKind = MatchKind.EXACT,
         similarityPercent = 100,
     )

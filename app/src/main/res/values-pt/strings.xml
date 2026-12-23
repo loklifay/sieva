@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · Duplicados</string>
 
     <string name="scan_title">Encontrar duplicados</string>
-    <string name="scan_subtitle">Analise a sua galeria à procura de fotos idênticas e semelhantes.</string>
+    <string name="scan_subtitle">Analise a sua galeria à procura de ficheiros idênticos e semelhantes.</string>
+    <string name="kind_photos">Fotos</string>
+    <string name="kind_videos">Vídeos</string>
+    <string name="kind_audio">Áudio</string>
+    <string name="kind_audio_hint">Apenas cópias idênticas</string>
+    <string name="kind_refused">O Android não concedeu acesso a estes ficheiros. Pode permiti-lo nas definições do sistema.</string>
     <string name="scan_method">O que procurar</string>
     <string name="scan_method_exact">Só idênticas</string>
     <string name="scan_method_perceptual">Só semelhantes</string>
@@ -71,9 +76,9 @@
     <string name="albums_mode_include">Só estes</string>
     <string name="albums_mode_exclude">Todos exceto</string>
     <plurals name="albums_count">
-        <item quantity="one">%1$d foto</item>
-        <item quantity="many">%1$d fotos</item>
-        <item quantity="other">%1$d fotos</item>
+        <item quantity="one">%1$d ficheiro</item>
+        <item quantity="many">%1$d ficheiros</item>
+        <item quantity="other">%1$d ficheiros</item>
     </plurals>
     <string name="albums_empty">Nenhum álbum encontrado</string>
     <string name="albums_missing">Não está na galeria</string>
@@ -89,7 +94,7 @@
     <string name="permission_select_more">Selecionar mais fotos</string>
 
     <string name="scanning_title">A analisar…</string>
-    <string name="scanning_phase_scanning">A recolher fotos</string>
+    <string name="scanning_phase_scanning">A recolher ficheiros</string>
     <string name="scanning_phase_hashing">A ler o conteúdo</string>
     <string name="scanning_phase_comparing">A comparar imagens</string>
     <string name="scanning_phase_verifying">A verificar correspondências</string>
@@ -100,6 +105,7 @@
     <string name="scan_error_text">Ocorreu um erro ao ler a galeria. Tente novamente.</string>
 
     <string name="results_title">Duplicados</string>
+    <string name="results_filter_all">Tudo</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="one">%1$d grupo</item>
@@ -157,42 +163,48 @@
     <string name="delete_mode_permanent">Definitivamente</string>
     <string name="delete_action">Eliminar selecionadas</string>
     <plurals name="delete_confirm_title">
-        <item quantity="one">Eliminar %1$d foto?</item>
-        <item quantity="many">Eliminar %1$d fotos?</item>
-        <item quantity="other">Eliminar %1$d fotos?</item>
+        <item quantity="one">Eliminar %1$d ficheiro?</item>
+        <item quantity="many">Eliminar %1$d ficheiros?</item>
+        <item quantity="other">Eliminar %1$d ficheiros?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="one">%1$d foto (%2$s) será movida para o lixo. Pode restaurá-la durante 30 dias.</item>
-        <item quantity="many">%1$d fotos (%2$s) serão movidas para o lixo. Pode restaurá-las durante 30 dias.</item>
-        <item quantity="other">%1$d fotos (%2$s) serão movidas para o lixo. Pode restaurá-las durante 30 dias.</item>
+        <item quantity="one">%1$d ficheiro (%2$s) será movido para o lixo. Pode restaurá-lo durante 30 dias.</item>
+        <item quantity="many">%1$d ficheiros (%2$s) serão movidos para o lixo. Pode restaurá-los durante 30 dias.</item>
+        <item quantity="other">%1$d ficheiros (%2$s) serão movidos para o lixo. Pode restaurá-los durante 30 dias.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="one">%1$d foto (%2$s) será eliminada definitivamente. Esta ação não pode ser anulada.</item>
-        <item quantity="many">%1$d fotos (%2$s) serão eliminadas definitivamente. Esta ação não pode ser anulada.</item>
-        <item quantity="other">%1$d fotos (%2$s) serão eliminadas definitivamente. Esta ação não pode ser anulada.</item>
+        <item quantity="one">%1$d ficheiro (%2$s) será eliminado definitivamente. Esta ação não pode ser anulada.</item>
+        <item quantity="many">%1$d ficheiros (%2$s) serão eliminados definitivamente. Esta ação não pode ser anulada.</item>
+        <item quantity="other">%1$d ficheiros (%2$s) serão eliminados definitivamente. Esta ação não pode ser anulada.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="one">%1$d grupo seria apagado por completo — não restaria nenhuma cópia dessa foto.</item>
-        <item quantity="many">%1$d grupos seriam apagados por completo — não restaria nenhuma cópia dessas fotos.</item>
-        <item quantity="other">%1$d grupos seriam apagados por completo — não restaria nenhuma cópia dessas fotos.</item>
+        <item quantity="one">%1$d grupo seria apagado por completo — não restaria nenhuma cópia desse ficheiro.</item>
+        <item quantity="many">%1$d grupos seriam apagados por completo — não restaria nenhuma cópia desses ficheiros.</item>
+        <item quantity="other">%1$d grupos seriam apagados por completo — não restaria nenhuma cópia desses ficheiros.</item>
     </plurals>
     <string name="delete_failed">O sistema não conseguiu iniciar a eliminação. Tente novamente.</string>
     <string name="exclusions_not_saved">A correção não foi guardada. Será perdida quando a app fechar.</string>
     <plurals name="delete_refused">
-        <item quantity="one">Não foi possível eliminar %1$d foto.</item>
-        <item quantity="many">Não foi possível eliminar %1$d fotos.</item>
-        <item quantity="other">Não foi possível eliminar %1$d fotos.</item>
+        <item quantity="one">Não foi possível eliminar %1$d ficheiro.</item>
+        <item quantity="many">Não foi possível eliminar %1$d ficheiros.</item>
+        <item quantity="other">Não foi possível eliminar %1$d ficheiros.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="one">Falta eliminar %1$d foto selecionada.</item>
-        <item quantity="many">Faltam eliminar %1$d fotos selecionadas.</item>
-        <item quantity="other">Faltam eliminar %1$d fotos selecionadas.</item>
+        <item quantity="one">Falta eliminar %1$d ficheiro selecionado.</item>
+        <item quantity="many">Faltam eliminar %1$d ficheiros selecionados.</item>
+        <item quantity="other">Faltam eliminar %1$d ficheiros selecionados.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="one">Eliminar mais %1$d</item>
         <item quantity="many">Eliminar mais %1$d</item>
         <item quantity="other">Eliminar mais %1$d</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="one">%1$d ficheiro foi mantido: mudou depois da análise ou não foi possível confirmar a cópia.</item>
+        <item quantity="many">%1$d ficheiros foram mantidos: mudaram depois da análise ou não foi possível confirmar as cópias.</item>
+        <item quantity="other">%1$d ficheiros foram mantidos: mudaram depois da análise ou não foi possível confirmar as cópias.</item>
+    </plurals>
+    <string name="delete_checking">A verificar cópias: %1$d%%</string>
     <string name="tile_marked_for_deletion">Marcada para eliminar</string>
 
     <string name="viewer_difference">Diferença</string>
@@ -207,6 +219,10 @@
     <string name="viewer_delete_best">Marcar a melhor cópia para eliminar</string>
     <string name="viewer_unmark">Manter esta cópia</string>
     <string name="viewer_favorite">Nos favoritos</string>
+    <string name="viewer_play">Reproduzir</string>
+    <string name="viewer_pause">Pausar</string>
+    <string name="viewer_seek">Posição</string>
+    <string name="viewer_play_failed">Não é possível reproduzir este ficheiro neste dispositivo.</string>
 
     <string name="notif_channel_progress_name">Progresso da análise</string>
     <string name="notif_channel_result_name">Resultados da análise</string>

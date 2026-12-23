@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · 重复照片</string>
 
     <string name="scan_title">查找重复照片</string>
-    <string name="scan_subtitle">扫描图库，找出完全相同和外观相似的照片。</string>
+    <string name="scan_subtitle">扫描图库，找出完全相同和外观相似的文件。</string>
+    <string name="kind_photos">照片</string>
+    <string name="kind_videos">视频</string>
+    <string name="kind_audio">音频</string>
+    <string name="kind_audio_hint">仅完全相同的副本</string>
+    <string name="kind_refused">Android 未授予对这些文件的访问权限。您可以在系统设置中允许。</string>
     <string name="scan_method">查找内容</string>
     <string name="scan_method_exact">仅相同</string>
     <string name="scan_method_perceptual">仅相似</string>
@@ -67,7 +72,7 @@
     <string name="albums_mode_include">仅这些</string>
     <string name="albums_mode_exclude">排除这些</string>
     <plurals name="albums_count">
-        <item quantity="other">%1$d 张照片</item>
+        <item quantity="other">%1$d 个文件</item>
     </plurals>
     <string name="albums_empty">未找到相册</string>
     <string name="albums_missing">不在图库中</string>
@@ -83,7 +88,7 @@
     <string name="permission_select_more">选择更多照片</string>
 
     <string name="scanning_title">正在扫描…</string>
-    <string name="scanning_phase_scanning">正在收集照片</string>
+    <string name="scanning_phase_scanning">正在收集文件</string>
     <string name="scanning_phase_hashing">正在读取内容</string>
     <string name="scanning_phase_comparing">正在比较图片</string>
     <string name="scanning_phase_verifying">正在核对匹配</string>
@@ -94,6 +99,7 @@
     <string name="scan_error_text">读取图库时出错。请重试。</string>
 
     <string name="results_title">重复照片</string>
+    <string name="results_filter_all">全部</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="other">%1$d 组</item>
@@ -141,28 +147,32 @@
     <string name="delete_mode_permanent">永久删除</string>
     <string name="delete_action">删除所选</string>
     <plurals name="delete_confirm_title">
-        <item quantity="other">删除 %1$d 张照片？</item>
+        <item quantity="other">删除 %1$d 个文件？</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="other">%1$d 张照片（%2$s）将移到回收站，30 天内可以恢复。</item>
+        <item quantity="other">%1$d 个文件（%2$s）将移到回收站，30 天内可以恢复。</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="other">%1$d 张照片（%2$s）将被永久删除，此操作无法撤销。</item>
+        <item quantity="other">%1$d 个文件（%2$s）将被永久删除，此操作无法撤销。</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="other">%1$d 组将被整组删除，这些照片不会留下任何副本。</item>
+        <item quantity="other">%1$d 组将被整组删除，这些文件不会留下任何副本。</item>
     </plurals>
     <string name="delete_failed">系统无法开始删除。请重试。</string>
     <string name="exclusions_not_saved">更正未能保存。关闭应用后将丢失。</string>
     <plurals name="delete_refused">
-        <item quantity="other">有 %1$d 张照片无法删除。</item>
+        <item quantity="other">有 %1$d 个文件无法删除。</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="other">还有 %1$d 张已选照片等待删除。</item>
+        <item quantity="other">还有 %1$d 个已选文件等待删除。</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="other">再删除 %1$d 张</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="other">已保留 %1$d 个文件：扫描后有改动，或无法确认副本。</item>
+    </plurals>
+    <string name="delete_checking">正在核对副本：%1$d%%</string>
     <string name="tile_marked_for_deletion">已标记为删除</string>
 
     <string name="viewer_difference">差异</string>
@@ -177,6 +187,10 @@
     <string name="viewer_delete_best">将最佳副本标记为删除</string>
     <string name="viewer_unmark">保留此副本</string>
     <string name="viewer_favorite">已收藏</string>
+    <string name="viewer_play">播放</string>
+    <string name="viewer_pause">暂停</string>
+    <string name="viewer_seek">播放位置</string>
+    <string name="viewer_play_failed">此设备无法播放该文件。</string>
 
     <string name="notif_channel_progress_name">扫描进度</string>
     <string name="notif_channel_result_name">扫描结果</string>

@@ -1,27 +1,41 @@
 package dev.loklifay.sieva.data.cache
 
-import dev.loklifay.sieva.engine.ImageContentReader
+import dev.loklifay.sieva.engine.ContentReader
+import dev.loklifay.sieva.engine.FrameSignature
 import dev.loklifay.sieva.engine.PerceptualHash
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 
 /**
- * Serves hashes from [ScanCache] and falls back to [delegate].
+ * Serves hashes from the [ScanCaches] and falls back to [delegate].
  * Null results are not cached, so a failed read is retried.
  */
 class CachingContentReader(
-    private val delegate: ImageContentReader,
-    private val cache: ScanCache,
-) : ImageContentReader {
+    private val delegate: ContentReader,
+    private val caches: ScanCaches,
+) : ContentReader {
 
-    override suspend fun contentHash(image: GalleryImage): String? =
-        cache.getContentHash(image) ?: delegate.contentHash(image)?.also { cache.putContentHash(image, it) }
+    override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? =
+        cached(item, ScanCache::getContentHash, ScanCache::putContentHash) { delegate.contentHash(it, onBytes) }
 
-    override suspend fun perceptualHash(image: GalleryImage): PerceptualHash? =
-        cache.getPerceptualHash(image) ?: delegate.perceptualHash(image)?.also { cache.putPerceptualHash(image, it) }
+    override suspend fun perceptualHash(image: MediaItem): PerceptualHash? =
+        cached(image, ScanCache::getPerceptualHash, ScanCache::putPerceptualHash, delegate::perceptualHash)
 
-    override suspend fun pixelDigest(image: GalleryImage): String? =
-        cache.getPixelDigest(image) ?: delegate.pixelDigest(image)?.also { cache.putPixelDigest(image, it) }
+    override suspend fun pixelDigest(image: MediaItem): String? =
+        cached(image, ScanCache::getPixelDigest, ScanCache::putPixelDigest, delegate::pixelDigest)
 
-    override suspend fun colorHistogram(image: GalleryImage): IntArray? =
-        cache.getColorHistogram(image) ?: delegate.colorHistogram(image)?.also { cache.putColorHistogram(image, it) }
+    override suspend fun colorHistogram(image: MediaItem): IntArray? =
+        cached(image, ScanCache::getColorHistogram, ScanCache::putColorHistogram, delegate::colorHistogram)
+
+    override suspend fun frameSignature(video: MediaItem): FrameSignature? =
+        cached(video, ScanCache::getFrameSignature, ScanCache::putFrameSignature, delegate::frameSignature)
+
+    private suspend fun <T : Any> cached(
+        item: MediaItem,
+        get: ScanCache.(MediaItem) -> T?,
+        put: ScanCache.(MediaItem, T) -> Unit,
+        read: suspend (MediaItem) -> T?,
+    ): T? {
+        val cache = caches.of(item.kind)
+        return cache.get(item) ?: read(item)?.also { cache.put(item, it) }
+    }
 }

@@ -1,17 +1,20 @@
 package dev.loklifay.sieva.scan
 
+import dev.loklifay.sieva.engine.model.MediaKind
 import android.content.IntentSender
-import dev.loklifay.sieva.data.cache.DuplicateExclusions
-import dev.loklifay.sieva.data.cache.ScanCache
+import dev.loklifay.sieva.data.cache.ExclusionStores
+import dev.loklifay.sieva.data.cache.ScanCaches
+import dev.loklifay.sieva.data.media.CurrentFiles
+import dev.loklifay.sieva.data.media.MediaFingerprint
 import dev.loklifay.sieva.data.media.GalleryIds
 import dev.loklifay.sieva.data.media.PhotoDeleter
 import dev.loklifay.sieva.data.media.SingleDelete
 import dev.loklifay.sieva.data.settings.SettingsRepository
 import dev.loklifay.sieva.engine.DuplicateScanner
-import dev.loklifay.sieva.engine.GalleryImageSource
+import dev.loklifay.sieva.engine.MediaSource
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanResult
 import dev.loklifay.sieva.engine.model.ScanSettings
@@ -37,13 +40,14 @@ internal suspend fun TestScope.withDeletion(
     groups: List<DuplicateGroup>,
     deleter: PhotoDeleter,
     host: FakeDeletionHost = FakeDeletionHost(),
+    check: DeletionCheck = DeletionCheck(unchanged(groups)) { _, _, _ -> true },
     block: suspend TestScope.(ScanController, DeletionCoordinator) -> Unit,
 ) {
     val scanner = mockk<DuplicateScanner> {
         coEvery { scan(any(), any(), any()) } returns ScanResult(groups, emptyList())
     }
-    val source = mockk<GalleryImageSource> {
-        coEvery { favoriteIds(any()) } returns emptySet()
+    val source = mockk<MediaSource> {
+        coEvery { favoriteIds(any(), any()) } returns emptySet()
     }
     val settings = mockk<SettingsRepository> {
         every { colorGateEnabled } returns flowOf(false)
@@ -52,12 +56,12 @@ internal suspend fun TestScope.withDeletion(
     val scope = CoroutineScope(SupervisorJob() + dispatcher)
     try {
         val controller = ScanController(
-            scanner, ScanCache(dir), DuplicateExclusions(dir), source, GalleryIds { emptySet() }, settings, host,
+            scanner, ScanCaches(dir), ExclusionStores(dir), source, GalleryIds { emptySet() }, settings, host,
             scope, dispatcher,
         )
         controller.start(ScanSettings())
         advanceUntilIdle()
-        val coordinator = DeletionCoordinator(controller, deleter, host, scope, dispatcher)
+        val coordinator = DeletionCoordinator(controller, deleter, host, check, scope, dispatcher)
         advanceUntilIdle()
         block(controller, coordinator)
     } finally {
@@ -68,9 +72,23 @@ internal suspend fun TestScope.withDeletion(
 internal class FakeDeletionHost(var missing: String? = null) : ScanHost {
     override fun startService() = Unit
 
-    override fun galleryAccess(): GalleryAccess = GalleryAccess.FULL
+    override fun galleryAccess(kind: MediaKind): GalleryAccess = GalleryAccess.FULL
 
     override fun missingDeletePermission(): String? = missing
+}
+
+/** The gallery still holding every file of [groups] as scanned, but for [changed] and [missing] ones. */
+internal fun unchanged(
+    groups: List<DuplicateGroup>,
+    changed: Set<Long> = emptySet(),
+    missing: Set<Long> = emptySet(),
+) = CurrentFiles { kind, ids ->
+    groups.flatMap { group -> group.items.map { it.media } }
+        .filter { it.kind == kind && it.id in ids && it.id !in missing }
+        .associate { item ->
+            val date = item.dateModifiedSeconds + if (item.id in changed) 1 else 0
+            item.id to MediaFingerprint.of(item).copy(dateModifiedSeconds = date)
+        }
 }
 
 /** Android 11+: every request returns [sender]. */
@@ -95,11 +113,16 @@ internal fun legacyDeleter(vararg outcomes: Pair<Long, List<SingleDelete>>): Pho
 
 internal fun testUri(id: Long) = "content://media/external/images/media/$id"
 
-internal fun testGroup(id: Int, ids: List<Long>) = DuplicateGroup(
+internal fun testGroup(
+    id: Int,
+    ids: List<Long>,
+    kind: MediaKind = MediaKind.PHOTO,
+    matchKind: MatchKind = MatchKind.EXACT,
+) = DuplicateGroup(
     id = id,
-    images = ids.mapIndexed { index, imageId ->
-        DuplicateImage(
-            GalleryImage(
+    items = ids.mapIndexed { index, imageId ->
+        DuplicateItem(
+            MediaItem(
                 id = imageId,
                 uri = testUri(imageId),
                 displayName = "$imageId.jpg",
@@ -108,15 +131,16 @@ internal fun testGroup(id: Int, ids: List<Long>) = DuplicateGroup(
                 height = 10,
                 dateModifiedSeconds = imageId,
                 bucketName = null,
+                kind = kind,
             ),
             isBest = index == 0,
         )
     },
-    matchKind = MatchKind.EXACT,
+    matchKind = matchKind,
     similarityPercent = 100,
 )
 
-internal fun DuplicateGroup.ids(): List<Long> = images.map { it.image.id }
+internal fun DuplicateGroup.ids(): List<Long> = items.map { it.media.id }
 
 internal fun ScanController.groupIds(): List<List<Long>> =
     (state.value as? ScanState.Done)?.groups.orEmpty().map { it.ids() }

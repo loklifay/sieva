@@ -4,9 +4,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import app.cash.turbine.test
+import dev.loklifay.sieva.engine.model.MediaKind
+import dev.loklifay.sieva.engine.model.ScanSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -43,6 +46,16 @@ class SettingsRepositoryTest {
             assertEquals(false, awaitItem())
             assertEquals(0, store.failures)
         }
+    }
+
+    @Test
+    fun `chosen kinds are remembered and photos are the default`() = runTest {
+        val repository = SettingsRepository(FlakyStore())
+        assertEquals(setOf(MediaKind.PHOTO), repository.scanSettings.first().kinds)
+
+        val chosen = setOf(MediaKind.VIDEO, MediaKind.AUDIO)
+        repository.save(ScanSettings(kinds = chosen))
+        assertEquals(chosen, repository.scanSettings.first().kinds)
     }
 
     @Test

@@ -3,50 +3,52 @@ package dev.loklifay.sieva.data.media
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
-import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
 import dev.loklifay.sieva.engine.ColorHistogram
-import dev.loklifay.sieva.engine.ImageContentReader
+import dev.loklifay.sieva.engine.ContentReader
+import dev.loklifay.sieva.engine.FrameSignature
 import dev.loklifay.sieva.engine.PerceptualHash
 import dev.loklifay.sieva.engine.PerceptualHasher
 import dev.loklifay.sieva.engine.XxHash64
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.util.SievaLog
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
  * Reads image content for the scanner from MediaStore content URIs. Exact hashing prefers the
  * un-redacted original (ACCESS_MEDIA_LOCATION) and falls back to the redacted URI when it cannot be opened.
  */
-class MediaStoreContentReader(private val context: Context) : ImageContentReader {
+class MediaStoreContentReader(private val context: Context) : ContentReader {
 
-    override suspend fun contentHash(image: GalleryImage): String? = withContext(Dispatchers.IO) {
-        val original = originalUri(image.uri)
-        val plain = Uri.parse(image.uri)
+    override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? = withContext(Dispatchers.IO) {
+        val original = originalUri(item)
+        val plain = Uri.parse(item.uri)
         // Opening the original throws without ACCESS_MEDIA_LOCATION. The redacted bytes still match identical files.
-        val hash = hashStream(original) ?: if (original != plain) hashStream(plain) else null
-        if (hash == null) SievaLog.w("contentHash failed for ${image.displayName}")
+        val hash = hashStream(original, onBytes) ?: if (original != plain) hashStream(plain, onBytes) else null
+        if (hash == null) SievaLog.w("contentHash failed for ${item.displayName}")
         hash
     }
 
-    override suspend fun perceptualHash(image: GalleryImage): PerceptualHash? = withContext(Dispatchers.IO) {
+    override suspend fun perceptualHash(image: MediaItem): PerceptualHash? = withContext(Dispatchers.IO) {
         runCatching { decodeLumaGrid(image.uri)?.let { PerceptualHasher.hash(it) } }
             .onFailure { SievaLog.w("perceptualHash failed for ${image.displayName}", it) }
             .getOrNull()
     }
 
-    override suspend fun colorHistogram(image: GalleryImage): IntArray? = withContext(Dispatchers.IO) {
+    override suspend fun colorHistogram(image: MediaItem): IntArray? = withContext(Dispatchers.IO) {
         runCatching { decodeHistogram(image.uri) }
             .onFailure { SievaLog.w("colorHistogram failed for ${image.displayName}", it) }
             .getOrNull()
     }
 
-    override suspend fun pixelDigest(image: GalleryImage): String? = withContext(Dispatchers.IO) {
+    override suspend fun pixelDigest(image: MediaItem): String? = withContext(Dispatchers.IO) {
         runCatching {
             val uri = Uri.parse(image.uri)
             val bounds = decodeBounds(uri) ?: return@runCatching null
@@ -79,8 +81,8 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
 
     // Boundary: one unreadable file must not fail the scan.
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun hashStream(uri: Uri): String? = try {
-        context.contentResolver.openInputStream(uri)?.use { XxHash64().update(it).digestHex() }
+    private suspend fun hashStream(uri: Uri, onBytes: (Long) -> Unit): String? = try {
+        context.contentResolver.openInputStream(uri)?.use { XxHash64().update(it, onBytes = onBytes).digestHex() }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -88,11 +90,41 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
         null
     }
 
-    private fun originalUri(uriString: String): Uri {
-        val uri = Uri.parse(uriString)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return uri
-        return runCatching { MediaStore.setRequireOriginal(uri) }.getOrDefault(uri)
+    // Boundary: a damaged video must not fail the scan.
+    @Suppress("TooGenericExceptionCaught")
+    override suspend fun frameSignature(video: MediaItem): FrameSignature? = withContext(Dispatchers.IO) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, Uri.parse(video.uri))
+            val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+                ?: video.durationMs
+            var decoded = 0
+            val frames = List(FrameSignature.FRAME_COUNT) { index ->
+                ensureActive()
+                val frame = retriever.frameAt(FrameSignature.frameTimeUs(index, durationMs)) ?: return@List null
+                decoded++
+                FrameSignature.frameHash(lumaGridOf(frame))
+            }
+            if (decoded > 0) return@withContext FrameSignature(frames)
+            SievaLog.w("no frame could be decoded from ${video.displayName}")
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SievaLog.w("frameSignature failed for ${video.displayName}", e)
+            null
+        } finally {
+            retriever.release()
+        }
     }
+
+    // Keyframes sit elsewhere in a re-encoded copy, so the nearest one would show another moment.
+    private fun MediaMetadataRetriever.frameAt(timeUs: Long): Bitmap? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            getScaledFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST, FRAME_SIDE, FRAME_SIDE)
+        } else {
+            getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+        }
 
     private fun decodeLumaGrid(uriString: String): FloatArray? {
         val uri = Uri.parse(uriString)
@@ -106,13 +138,15 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
         val decoded = context.contentResolver.openInputStream(uri)
             ?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
 
+        return orient(lumaGridOf(decoded), PerceptualHasher.INPUT_SIDE, orientation)
+    }
+
+    /** Recycles [decoded]. */
+    private fun lumaGridOf(decoded: Bitmap): FloatArray {
         val side = PerceptualHasher.INPUT_SIDE
         val scaled = Bitmap.createScaledBitmap(decoded, side, side, true)
         if (scaled !== decoded) decoded.recycle()
-        val grid = lumaOf(scaled, side)
-        scaled.recycle()
-
-        return orient(grid, side, orientation)
+        return lumaOf(scaled, side).also { scaled.recycle() }
     }
 
     private fun decodeHistogram(uriString: String): IntArray? {
@@ -237,6 +271,7 @@ class MediaStoreContentReader(private val context: Context) : ImageContentReader
     private companion object {
         const val GIF_MIME = "image/gif"
         const val DECODE_TARGET = 64
+        const val FRAME_SIDE = 256
         const val HIST_SIDE = 16
         const val PIXEL_CAP = 4_000_000L
         const val PIXEL_CHUNK = 8_192

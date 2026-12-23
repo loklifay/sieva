@@ -1,7 +1,7 @@
 package dev.loklifay.sieva.data.cache
 
 import dev.loklifay.sieva.engine.PerceptualHash
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -21,7 +21,7 @@ class ScanCacheTest {
     lateinit var dir: File
 
     private fun image(id: Long, dateModified: Long = 100, size: Long = 2000) =
-        GalleryImage(id, "id://$id", "$id.jpg", size, 100, 100, dateModified, null)
+        MediaItem(id, "id://$id", "$id.jpg", size, 100, 100, dateModified, null)
 
     private fun enabledCache() = ScanCache(dir).apply { setEnabled(true) }
 

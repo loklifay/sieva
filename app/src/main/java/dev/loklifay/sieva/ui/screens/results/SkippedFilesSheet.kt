@@ -44,7 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R as LucideR
 import dev.loklifay.sieva.R
 import dev.loklifay.sieva.ui.components.rememberFullSheetState
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.ui.components.mirroredInRtl
 import dev.loklifay.sieva.ui.theme.Radius
 import dev.loklifay.sieva.ui.theme.Spacing
@@ -53,12 +54,12 @@ import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.launch
 
 /** Where a file lives, as the user would look for it: its folder and name. */
-internal fun GalleryImage.displayPath(): String = relativePath.orEmpty() + displayName
+internal fun MediaItem.displayPath(): String = relativePath.orEmpty() + displayName
 
 /** The images a scan could not read, by path, with a way to copy the whole list out or open one elsewhere. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SkippedFilesSheet(images: List<GalleryImage>, onDismiss: () -> Unit) {
+internal fun SkippedFilesSheet(images: List<MediaItem>, onDismiss: () -> Unit) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
@@ -123,7 +124,7 @@ internal fun SkippedFilesSheet(images: List<GalleryImage>, onDismiss: () -> Unit
 }
 
 @Composable
-private fun SkippedRow(image: GalleryImage) {
+private fun SkippedRow(image: MediaItem) {
     val context = LocalContext.current
     // A path reads left to right in every language. Without this an RTL layout reorders its slashes.
     val pathStyle = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr)
@@ -163,13 +164,16 @@ private fun SkippedRow(image: GalleryImage) {
     }
 }
 
-/**
- * Hands the file to the system's image viewer, or says why it can't. Another app may decode what Sieva could not.
- * The MediaStore content URI carries the read grant.
- */
-internal fun openInViewer(context: Context, image: GalleryImage): Boolean {
+private fun MediaKind.mimeType(): String = when (this) {
+    MediaKind.PHOTO -> "image/*"
+    MediaKind.VIDEO -> "video/*"
+    MediaKind.AUDIO -> "audio/*"
+}
+
+/** Another app may decode what Sieva could not. The MediaStore content URI carries the read grant. */
+internal fun openInViewer(context: Context, image: MediaItem): Boolean {
     val intent = Intent(Intent.ACTION_VIEW)
-        .setDataAndType(Uri.parse(image.uri), "image/*")
+        .setDataAndType(Uri.parse(image.uri), image.kind.mimeType())
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     try {
         context.startActivity(intent)

@@ -1,7 +1,7 @@
 package dev.loklifay.sieva.data.media
 
 import android.net.Uri
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -95,7 +95,7 @@ class MediaStoreContentReaderTest {
         failingOpen: Int = 0,
         width: Int = SIDE,
         height: Int = SIDE,
-    ): GalleryImage {
+    ): MediaItem {
         val uri = Uri.parse("file:///sieva-test-missing/$name")
         var opens = 0
         shadowOf(context.contentResolver).registerInputStreamSupplier(uri) {
@@ -103,7 +103,7 @@ class MediaStoreContentReaderTest {
             // A null supplier result makes the shadow open the real path, which throws FileNotFoundException.
             if (opens == failingOpen) null else ByteArrayInputStream(bytes) as InputStream
         }
-        return GalleryImage(1L, uri.toString(), name, bytes.size.toLong(), width, height, 0L, null)
+        return MediaItem(1L, uri.toString(), name, bytes.size.toLong(), width, height, 0L, null)
     }
 
     private companion object {

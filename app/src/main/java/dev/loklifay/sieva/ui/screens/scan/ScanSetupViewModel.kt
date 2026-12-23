@@ -4,10 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.loklifay.sieva.data.settings.SettingsRepository
-import dev.loklifay.sieva.engine.GalleryImageSource
+import dev.loklifay.sieva.engine.MediaSource
 import dev.loklifay.sieva.engine.model.AlbumSelection
 import dev.loklifay.sieva.engine.model.GalleryAlbum
 import dev.loklifay.sieva.engine.model.HashMethod
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.engine.model.ScanSettings
 import dev.loklifay.sieva.scan.ScanController
 import dev.loklifay.sieva.scan.ScanState
@@ -32,7 +33,7 @@ import javax.inject.Inject
 class ScanSetupViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val controller: ScanController,
-    private val imageSource: GalleryImageSource,
+    private val mediaSource: MediaSource,
 ) : ViewModel() {
 
     private val _settings = MutableStateFlow<ScanSettings?>(null)
@@ -67,17 +68,23 @@ class ScanSetupViewModel @Inject constructor(
         it.copy(similarityThreshold = threshold.coerceIn(ScanSettings.MIN_THRESHOLD, ScanSettings.MAX_THRESHOLD))
     }
 
+    /** The last kind cannot be removed. */
+    fun setKind(kind: MediaKind, wanted: Boolean) = edit {
+        val kinds = if (wanted) it.kinds + kind else it.kinds - kind
+        if (kinds.isEmpty()) it else it.copy(kinds = kinds)
+    }
+
     fun setMinFileSize(bytes: Long) = edit { it.copy(minFileSizeBytes = bytes.coerceAtLeast(0)) }
 
     // The MediaStore query may fail in many ways. The sheet then shows an empty list.
     @Suppress("TooGenericExceptionCaught")
-    /** Loads the album list afresh on every sheet opening. A null list means "still loading". */
-    fun loadAlbums() {
+    /** A null list means "still loading". */
+    fun loadAlbums(kinds: Set<MediaKind>) {
         albumsJob?.cancel()
         _albums.value = null
         albumsJob = viewModelScope.launch {
             _albums.value = try {
-                imageSource.albums()
+                mediaSource.albums(kinds)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -93,9 +100,10 @@ class ScanSetupViewModel @Inject constructor(
 
     fun clearAlbums() = edit { it.copy(albums = AlbumSelection()) }
 
-    fun start() {
+    fun start(readable: Set<MediaKind>) {
         val current = _settings.value ?: return
-        controller.start(current)
+        val kinds = current.kinds intersect readable
+        if (kinds.isNotEmpty()) controller.start(current.copy(kinds = kinds))
     }
 }
 

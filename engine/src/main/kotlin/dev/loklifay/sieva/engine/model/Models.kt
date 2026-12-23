@@ -1,13 +1,22 @@
 package dev.loklifay.sieva.engine.model
 
+import dev.loklifay.sieva.engine.FrameSignature
 import dev.loklifay.sieva.engine.PerceptualHash
 
-/** How a scan decides two photos are duplicates. */
+/** Files of different kinds never share a group. */
+enum class MediaKind {
+    PHOTO,
+    VIDEO,
+
+    /** Matched by identical bytes only. */
+    AUDIO,
+}
+
 enum class HashMethod {
     /** Byte-for-byte identical files. */
     EXACT,
 
-    /** Visually similar images, by perceptual hash. */
+    /** Audio has no perceptual check and is matched as [EXACT]. */
     PERCEPTUAL,
 
     /** Exact first, then perceptual among what is left. The default. */
@@ -39,7 +48,7 @@ data class AlbumSelection(
 ) {
     enum class Mode { ALL, INCLUDE, EXCLUDE }
 
-    /** An image with no album counts as not in [buckets]. An empty [buckets] allows everything. */
+    /** A file with no album counts as not in [buckets]. An empty [buckets] allows everything. */
     fun allows(bucketName: String?): Boolean = when (mode) {
         Mode.ALL -> true
         Mode.INCLUDE -> buckets.isEmpty() || (bucketName != null && bucketName in buckets)
@@ -64,8 +73,8 @@ data class AlbumSelection(
     fun missingFrom(available: Collection<String>): List<String> = (buckets - available.toSet()).sorted()
 }
 
-/** One image as MediaStore reports it. `uri` is an opaque content-uri string so the engine has no Android types. */
-data class GalleryImage(
+/** `uri` is an opaque string, so the engine has no Android types. */
+data class MediaItem(
     val id: Long,
     val uri: String,
     val displayName: String,
@@ -78,36 +87,43 @@ data class GalleryImage(
     val relativePath: String? = null,
     /** MediaStore IS_FAVORITE (Android 11+), false below that. */
     val isFavorite: Boolean = false,
+    val kind: MediaKind = MediaKind.PHOTO,
+    /** 0 when unknown. */
+    val durationMs: Long = 0,
 ) {
     val pixels: Long get() = width.toLong() * height.toLong()
     val aspect: Float get() = if (height != 0) width.toFloat() / height.toFloat() else 0f
 
     companion object {
         /** Oldest first by modification time. Within one second the larger, later-inserted id counts as newer. */
-        val OLDEST_FIRST: Comparator<GalleryImage> = compareBy({ it.dateModifiedSeconds }, { it.id })
+        val OLDEST_FIRST: Comparator<MediaItem> = compareBy({ it.dateModifiedSeconds }, { it.id })
     }
 }
 
-/** An image inside a duplicate group. [isBest] marks the copy to keep. */
-data class DuplicateImage(
-    val image: GalleryImage,
+/** [isBest] marks the copy to keep. */
+data class DuplicateItem(
+    val media: MediaItem,
     val isBest: Boolean,
-    /** Null for EXACT groups, which never compute one. */
+    /** Only in PIXELS and SIMILAR groups of photos. */
     val perceptualHash: PerceptualHash? = null,
+    /** Only in SIMILAR groups of videos. */
+    val frames: FrameSignature? = null,
 )
 
 /** A set of duplicates of one another. */
 data class DuplicateGroup(
     val id: Int,
-    val images: List<DuplicateImage>,
+    val items: List<DuplicateItem>,
     val matchKind: MatchKind,
     /** Measured similarity in percent, 100 for exact and pixel-identical groups. */
     val similarityPercent: Int,
 ) {
-    val best: DuplicateImage get() = images.first { it.isBest }
+    val best: DuplicateItem get() = items.first { it.isBest }
+
+    val kind: MediaKind get() = items.first().media.kind
 
     /** Bytes that would be freed by removing every copy but the best. */
-    val reclaimableBytes: Long get() = images.sumOf { if (it.isBest) 0L else it.image.sizeBytes }
+    val reclaimableBytes: Long get() = items.sumOf { if (it.isBest) 0L else it.media.sizeBytes }
 }
 
 /** `similarityThreshold` is 50..100 and ignored for EXACT. Files below [minFileSizeBytes] are skipped, 0 keeps all. */
@@ -116,8 +132,10 @@ data class ScanSettings(
     val similarityThreshold: Int = DEFAULT_THRESHOLD,
     val minFileSizeBytes: Long = DEFAULT_MIN_FILE_SIZE_BYTES,
     val albums: AlbumSelection = AlbumSelection(),
+    val kinds: Set<MediaKind> = setOf(MediaKind.PHOTO),
 ) {
     init {
+        require(kinds.isNotEmpty()) { "a scan needs at least one kind of file" }
         require(minFileSizeBytes >= 0) { "minFileSizeBytes must not be negative: $minFileSizeBytes" }
         require(similarityThreshold in MIN_THRESHOLD..MAX_THRESHOLD) {
             "similarityThreshold must be in $MIN_THRESHOLD..$MAX_THRESHOLD: $similarityThreshold"
@@ -132,11 +150,10 @@ data class ScanSettings(
     }
 }
 
-/** The outcome of a scan: the groups found and the images that could not be read at all. */
 data class ScanResult(
     val groups: List<DuplicateGroup>,
-    /** Images that every hashing attempt failed on. */
-    val skipped: List<GalleryImage>,
+    /** Files that every hashing attempt failed on. */
+    val skipped: List<MediaItem>,
 )
 
 enum class ScanPhase {
@@ -147,12 +164,15 @@ enum class ScanPhase {
     DONE,
 }
 
+/** [position] is the 0..1 place within the phase, set when the file count alone does not give it. */
 data class ScanProgress(
     val phase: ScanPhase,
     val current: Int,
     val total: Int,
+    val position: Float? = null,
 ) {
-    val fraction: Float get() = if (total > 0) (current.toFloat() / total).coerceIn(0f, 1f) else 0f
+    val fraction: Float
+        get() = position ?: if (total > 0) (current.toFloat() / total).coerceIn(0f, 1f) else 0f
 
     /** Monotonic 0..1 position across the whole scan. Hashing takes most of it. */
     fun overallFraction(): Float = when (phase) {

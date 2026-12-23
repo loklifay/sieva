@@ -12,6 +12,21 @@ internal object Similarity {
     fun percent(hashes: List<PerceptualHash>, context: CoroutineContext = EmptyCoroutineContext): Int =
         PERCENT - worstDistance(hashes, context) * PERCENT / PerceptualHash.BIT_COUNT
 
+    /** Measured on the farthest pair. A pair without enough common frames is left out. */
+    fun percentOfFrames(
+        signatures: List<FrameSignature>,
+        context: CoroutineContext = EmptyCoroutineContext,
+    ): Int {
+        var worst = 0
+        for (a in signatures.indices) {
+            context.ensureActive()
+            for (b in a + 1 until signatures.size) {
+                worst = maxOf(worst, signatures[a].distanceTo(signatures[b]) ?: 0)
+            }
+        }
+        return PERCENT - worst * PERCENT / PerceptualHash.BIT_COUNT
+    }
+
     /**
      * Farthest pair among the members, not from the representative: members 20 bits from it can be 40 apart.
      * A cancelled [context] stops the pair loop.

@@ -31,6 +31,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -63,7 +64,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.composables.icons.lucide.R as LucideR
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.R
 import dev.loklifay.sieva.scan.ConfirmResult
 import dev.loklifay.sieva.scan.DeleteEnd
@@ -75,6 +77,7 @@ import dev.loklifay.sieva.ui.components.ActionSheet
 import dev.loklifay.sieva.ui.components.BackButton
 import dev.loklifay.sieva.ui.components.DropInaccessibleOnResume
 import dev.loklifay.sieva.ui.components.groupCardItems
+import dev.loklifay.sieva.ui.components.labelRes
 import dev.loklifay.sieva.ui.components.mirroredInRtl
 import dev.loklifay.sieva.ui.components.SheetAction
 import dev.loklifay.sieva.ui.components.SievaSnackbar
@@ -130,7 +133,11 @@ fun ResultsScreen(
     }
 
     val done = state as? ScanState.Done
-    val groups = done?.groups.orEmpty()
+    val allGroups = done?.groups.orEmpty()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val kinds = remember(allGroups) { kindsOf(allGroups) }
+    val shownKind = shownKind(allGroups, filter)
+    val groups = remember(allGroups, shownKind) { allGroups.filter { shownKind == null || it.kind == shownKind } }
     val skipped = done?.skipped.orEmpty()
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -142,6 +149,15 @@ fun ResultsScreen(
                 onKeepNewestAll = viewModel::keepNewestAllGroups,
                 onKeepOldestAll = viewModel::keepOldestAllGroups,
             )
+
+            if (kinds.size > 1) {
+                KindFilter(
+                    kinds = kinds,
+                    selected = shownKind,
+                    onSelect = viewModel::setFilter,
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                )
+            }
 
             // The snackbar outlives the last group: a deletion that empties the results still reports here.
             Box(Modifier.weight(1f)) {
@@ -180,6 +196,8 @@ fun ResultsScreen(
                     onSelectAllButBest = viewModel::selectAllButBest,
                     onClear = viewModel::clearSelection,
                     deleteEnabled = !deletion.isActive,
+                    checking = deletion as? DeletionState.Checking,
+                    onStopCheck = viewModel::dismissDeletion,
                     onDelete = viewModel::requestDelete,
                 )
             }
@@ -281,7 +299,14 @@ private fun DeletionEffects(deletion: DeletionState, actions: DeletionActions, s
                 )
                 if (acted) actions.deleteDeferred(deletion.session) else actions.dismiss(deletion.session)
             }
-            DeletionState.Idle, is DeletionState.Confirming, is DeletionState.Working -> Unit
+            is DeletionState.Kept -> lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                snackbarHost.offer(
+                    context.resources.getQuantityString(R.plurals.delete_kept, deletion.count, deletion.count),
+                )
+                actions.dismiss(deletion.session)
+            }
+            DeletionState.Idle, is DeletionState.Confirming, is DeletionState.Working,
+            is DeletionState.Checking -> Unit
         }
     }
 }
@@ -299,8 +324,8 @@ private class DeletionActions(
 private fun LongArray?.matches(session: Long, step: Long): Boolean =
     this != null && this[0] == session && this[1] == step
 
-/** Shows one long snackbar with [action], replacing any other. True when the user tapped the action. */
-private suspend fun SnackbarHostState.offer(message: String, action: String): Boolean {
+/** Replaces any other snackbar. Returns true when [action] was tapped. */
+private suspend fun SnackbarHostState.offer(message: String, action: String? = null): Boolean {
     currentSnackbarData?.dismiss()
     return showSnackbar(message, actionLabel = action, duration = SnackbarDuration.Long) ==
         SnackbarResult.ActionPerformed
@@ -309,13 +334,13 @@ private suspend fun SnackbarHostState.offer(message: String, action: String): Bo
 @Composable
 private fun TopBar(
     groups: List<DuplicateGroup>,
-    skipped: List<GalleryImage>,
+    skipped: List<MediaItem>,
     onBack: () -> Unit,
     onKeepNewestAll: () -> Unit,
     onKeepOldestAll: () -> Unit,
 ) {
     val context = LocalContext.current
-    val duplicates = groups.sumOf { it.images.size - 1 }
+    val duplicates = groups.sumOf { it.items.size - 1 }
     val reclaimable = groups.sumOf { it.reclaimableBytes }
     var bulkMenu by remember { mutableStateOf(false) }
     var skippedSheet by remember { mutableStateOf(false) }
@@ -411,6 +436,23 @@ internal fun EmptyState(skippedCount: Int, onRescan: () -> Unit, modifier: Modif
     }
 }
 
+/** Bulk actions follow the filter. */
+@Composable
+private fun KindFilter(
+    kinds: List<MediaKind>,
+    selected: MediaKind?,
+    onSelect: (MediaKind?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val options = listOf<MediaKind?>(null) + kinds
+    SlidingSegmentedControl(
+        options = options.map { stringResource(it?.labelRes() ?: R.string.results_filter_all) },
+        selectedIndex = options.indexOf(selected),
+        onSelect = { onSelect(options[it]) },
+        modifier = modifier,
+    )
+}
+
 @Composable
 private fun ActionBar(
     selectedCount: Int,
@@ -420,6 +462,8 @@ private fun ActionBar(
     onSelectAllButBest: () -> Unit,
     onClear: () -> Unit,
     deleteEnabled: Boolean,
+    checking: DeletionState.Checking?,
+    onStopCheck: (Long) -> Unit,
     onDelete: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -469,6 +513,10 @@ private fun ActionBar(
             ModeToggle(permanent = permanent, onChange = onPermanentChange)
             Spacer(Modifier.height(Spacing.sm))
         }
+        if (checking != null) {
+            CheckProgress(checking.progress, onStop = { onStopCheck(checking.session) })
+            return@Column
+        }
         Button(
             onClick = onDelete,
             enabled = selectedCount > 0 && deleteEnabled,
@@ -502,6 +550,28 @@ private fun ActionBar(
         }
     }
 }
+
+/** Replaces the delete button while identical copies are compared. */
+@Composable
+private fun CheckProgress(progress: Float, onStop: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.delete_checking, (progress * PERCENT).toInt()),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs),
+                trackColor = MaterialTheme.sieva.surfaceSunken,
+            )
+        }
+        Spacer(Modifier.size(Spacing.md))
+        TextButton(onClick = onStop) { Text(stringResource(R.string.action_cancel)) }
+    }
+}
+
+private const val PERCENT = 100
 
 @Composable
 private fun ModeToggle(permanent: Boolean, onChange: (Boolean) -> Unit) {

@@ -1,7 +1,7 @@
 package dev.loklifay.sieva.engine
 
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.MatchKind
 
 /**
@@ -9,7 +9,7 @@ import dev.loklifay.sieva.engine.model.MatchKind
  * A full tie goes to the first image in the group's order.
  */
 object BestImageSelector {
-    fun bestIndex(images: List<GalleryImage>, kind: MatchKind): Int {
+    fun bestIndex(images: List<MediaItem>, kind: MatchKind): Int {
         require(images.isNotEmpty()) { "a group cannot be empty" }
         return when (kind) {
             MatchKind.EXACT, MatchKind.PIXELS ->
@@ -21,12 +21,12 @@ object BestImageSelector {
 
     /** [perceptualHashes], when given, runs parallel to [images]. */
     fun mark(
-        images: List<GalleryImage>,
+        images: List<MediaItem>,
         kind: MatchKind,
         perceptualHashes: List<PerceptualHash>? = null,
-    ): List<DuplicateImage> {
+    ): List<DuplicateItem> {
         require(perceptualHashes == null || perceptualHashes.size == images.size) { "one hash per image" }
         val best = bestIndex(images, kind)
-        return images.mapIndexed { index, image -> DuplicateImage(image, index == best, perceptualHashes?.get(index)) }
+        return images.mapIndexed { index, image -> DuplicateItem(image, index == best, perceptualHashes?.get(index)) }
     }
 }

@@ -1,6 +1,11 @@
 package dev.loklifay.sieva.ui.screens.scan
 
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dev.loklifay.sieva.engine.model.MediaKind
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,7 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import dev.loklifay.sieva.R
 import dev.loklifay.sieva.data.settings.SettingsRepository
-import dev.loklifay.sieva.engine.GalleryImageSource
+import dev.loklifay.sieva.engine.MediaSource
 import dev.loklifay.sieva.engine.model.AlbumSelection
 import dev.loklifay.sieva.engine.model.GalleryAlbum
 import dev.loklifay.sieva.engine.model.ScanSettings
@@ -37,11 +42,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ScanSetupScreenTest {
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun `scan tapped while the size wheel rolls starts with the settled size`() {
@@ -52,7 +58,7 @@ class ScanSetupScreenTest {
             every { start(capture(started)) } just runs
         }
         val repository = repository(ScanSettings(minFileSizeBytes = 0))
-        val model = ScanSetupViewModel(repository, controller, mockk<GalleryImageSource>())
+        val model = ScanSetupViewModel(repository, controller, mockk<MediaSource>())
         setScreen(model)
 
         val numberWheel = rule.onAllNodesWithContentDescription(app.getString(R.string.scan_min_size))[0]
@@ -77,7 +83,7 @@ class ScanSetupScreenTest {
             every { state } returns MutableStateFlow(ScanState.Done(emptyList()))
             every { start(any()) } just runs
         }
-        val model = ScanSetupViewModel(repository(ScanSettings()), controller, mockk<GalleryImageSource>())
+        val model = ScanSetupViewModel(repository(ScanSettings()), controller, mockk<MediaSource>())
         var resultsOpened = 0
         setScreen(model, onOpenResults = { resultsOpened++ })
 
@@ -94,7 +100,7 @@ class ScanSetupScreenTest {
         grantGallery()
         val stale = "Old trips"
         val selection = AlbumSelection(AlbumSelection.Mode.INCLUDE, setOf(stale, "Camera"))
-        val images = mockk<GalleryImageSource> { coEvery { albums() } returns listOf(GalleryAlbum("Camera", 3, null)) }
+        val images = mockk<MediaSource> { coEvery { albums(any()) } returns listOf(GalleryAlbum("Camera", 3, null)) }
         val controller = mockk<ScanController> { every { state } returns MutableStateFlow(ScanState.Idle) }
         val model = ScanSetupViewModel(repository(ScanSettings(albums = selection)), controller, images)
         setScreen(model)
@@ -109,10 +115,32 @@ class ScanSetupScreenTest {
         assertTrue(rule.onAllNodesWithText(stale).fetchSemanticsNodes().isEmpty())
     }
 
+    @Test
+    @Config(sdk = [34])
+    fun `videos are off by default and asking for them requests their permission`() {
+        grantGallery()
+        val controller = mockk<ScanController> { every { state } returns MutableStateFlow(ScanState.Idle) }
+        val model = ScanSetupViewModel(repository(ScanSettings()), controller, mockk<MediaSource>())
+        setScreen(model)
+
+        val videos = rule.onNodeWithText(app.getString(R.string.kind_videos))
+        videos.performScrollTo().assertIsOff()
+        rule.onNodeWithText(app.getString(R.string.kind_photos)).assertIsOn().assertIsNotEnabled()
+        videos.performClick()
+        rule.waitForIdle()
+
+        val asked = shadowOf(rule.activity).lastRequestedPermission.requestedPermissions.toList()
+        assertTrue("$asked", "android.permission.READ_MEDIA_VIDEO" in asked)
+        assertEquals(setOf(MediaKind.PHOTO), model.settings.value?.kinds)
+    }
+
     private val app get() = RuntimeEnvironment.getApplication()
 
     private fun grantGallery() =
-        shadowOf(app).grantPermissions(*GalleryPermission.required(), "android.permission.POST_NOTIFICATIONS")
+        shadowOf(app).grantPermissions(
+            *GalleryPermission.required(setOf(MediaKind.PHOTO)),
+            "android.permission.POST_NOTIFICATIONS",
+        )
 
     private fun repository(settings: ScanSettings) = mockk<SettingsRepository> {
         every { scanSettings } returns flowOf(settings)

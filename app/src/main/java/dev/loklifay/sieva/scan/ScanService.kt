@@ -22,7 +22,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.loklifay.sieva.MainActivity
 import dev.loklifay.sieva.R
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.ScanPhase
 import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.CoroutineScope
@@ -262,8 +262,8 @@ class ScanService : Service() {
         const val EXTRA_OPEN_SCAN = "dev.loklifay.sieva.extra.OPEN_SCAN"
 
         /** The completion line. Unread files are counted even when nothing was found: "none" is not "all checked". */
-        internal fun doneText(resources: Resources, groups: List<DuplicateGroup>, skipped: List<GalleryImage>): String {
-            val duplicates = groups.sumOf { it.images.size - 1 }
+        internal fun doneText(resources: Resources, groups: List<DuplicateGroup>, skipped: List<MediaItem>): String {
+            val duplicates = groups.sumOf { it.items.size - 1 }
             val found = if (groups.isEmpty()) {
                 resources.getString(R.string.notif_done_none)
             } else {

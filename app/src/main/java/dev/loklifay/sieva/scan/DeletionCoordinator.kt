@@ -2,11 +2,13 @@ package dev.loklifay.sieva.scan
 
 import android.content.IntentSender
 import dev.loklifay.sieva.data.media.PhotoDeleter
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +36,9 @@ sealed interface DeletionState {
 
     data class Working(val session: Long) : DeletionState
 
+    /** Identical copies are being read against the ones that stay. [progress] is 0..1. */
+    data class Checking(val session: Long, val progress: Float) : DeletionState
+
     /** The system dialog of [step] must be launched once, while the screen is resumed. */
     data class AwaitingSystem(
         val session: Long,
@@ -47,14 +52,17 @@ sealed interface DeletionState {
 
     /** [total] selected photos did not fit into the requests so far. [next] of them form the next batch. */
     data class Deferred(val session: Long, val total: Int, val next: Int) : DeletionState
+
+    /** [count] confirmed files were kept: they changed since the scan or could not be compared. */
+    data class Kept(val session: Long, val count: Int) : DeletionState
 }
 
 /** Whether a new deletion has to wait. A failure or a deferred offer gives way to it. */
 val DeletionState.isActive: Boolean
     get() = when (this) {
-        DeletionState.Idle, is DeletionState.Failed, is DeletionState.Deferred -> false
+        DeletionState.Idle, is DeletionState.Failed, is DeletionState.Deferred, is DeletionState.Kept -> false
         is DeletionState.Confirming, is DeletionState.AwaitingPermission, is DeletionState.Working,
-        is DeletionState.AwaitingSystem -> true
+        is DeletionState.Checking, is DeletionState.AwaitingSystem -> true
     }
 
 /**
@@ -66,19 +74,27 @@ class DeletionCoordinator internal constructor(
     private val controller: ScanController,
     private val deleter: PhotoDeleter,
     private val host: ScanHost,
+    private val check: DeletionCheck,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher,
 ) {
     @Inject
-    constructor(controller: ScanController, deleter: PhotoDeleter, host: ScanHost) : this(
-        controller, deleter, host,
+    constructor(controller: ScanController, deleter: PhotoDeleter, host: ScanHost, check: DeletionCheck) : this(
+        controller, deleter, host, check,
         CoroutineScope(SupervisorJob() + Dispatchers.Default),
         Dispatchers.IO,
     )
 
     /** [targets] are the confirmed photos not yet known to be deleted. [deferred] were never confirmed. */
-    private class Session(val id: Long, val permanent: Boolean, var deferred: List<SelectionSummary>) {
+    private class Session(
+        val id: Long,
+        val permanent: Boolean,
+        val snapshot: DeletionSnapshot,
+        var deferred: List<SelectionSummary>,
+    ) {
         var targets: List<DeleteTarget> = emptyList()
+        var kept = 0
+        var job: Job? = null
         var steps = 0L
         lateinit var run: DeleteSession
     }
@@ -97,15 +113,19 @@ class DeletionCoordinator internal constructor(
         scope.launch { controller.state.collect { if (it !is ScanState.Done) dropInactive() } }
     }
 
-    /** Opens the confirm dialog for the current selection. Returns false while another deletion is active. */
-    fun request(permanent: Boolean): Boolean = synchronized(lock) {
+    /**
+     * Opens the confirm dialog for the selection in the groups of [kind], or in all groups for null.
+     * Returns false while another deletion is active.
+     */
+    fun request(permanent: Boolean, kind: MediaKind? = null): Boolean = synchronized(lock) {
         if (_state.value.isActive) {
             SievaLog.w("a deletion is already in progress, the new request is ignored")
             return false
         }
-        val batches = controller.selectionBatches(deleter.maxPerRequest)
+        val snapshot = controller.deletionSnapshot(kind)
+        val batches = deletionBatches(snapshot.groups, snapshot.selected, deleter.maxPerRequest)
         val first = batches.firstOrNull() ?: return false
-        val next = Session(Random.nextLong(), permanent || !deleter.trashSupported, batches.drop(1))
+        val next = Session(Random.nextLong(), permanent || !deleter.trashSupported, snapshot, batches.drop(1))
         session = next
         offer(next, first)
         true
@@ -115,12 +135,19 @@ class DeletionCoordinator internal constructor(
         begin(active)
     }
 
-    /** Ends the session waiting in a dialog or a message. */
+    /** Also stops a running check. */
     fun dismiss(sessionId: Long) = synchronized(lock) {
-        val current = _state.value
-        val waiting = current is DeletionState.Confirming || current is DeletionState.Failed ||
-            current is DeletionState.Deferred
-        if (waiting && session?.id == sessionId) end("dismissed") else ignore("dismiss")
+        val active = session
+        if (active == null || active.id != sessionId) return ignore("dismiss")
+        when (_state.value) {
+            is DeletionState.Checking -> {
+                active.job?.cancel()
+                end("the check was stopped")
+            }
+            is DeletionState.Confirming, is DeletionState.Kept -> end("dismissed")
+            is DeletionState.Failed, is DeletionState.Deferred -> close(active, "dismissed")
+            else -> ignore("dismiss")
+        }
     }
 
     /** Repeats the confirmed photos still on the device, in the session's original mode. */
@@ -189,17 +216,42 @@ class DeletionCoordinator internal constructor(
         }
     }
 
-    private fun execute(active: Session) {
-        val run = DeleteSession(deleter, active.targets, active.permanent)
-        active.run = run
-        advance(active) { run.start() }
+    private fun execute(active: Session) = advance(active) {
+        val confirmed = active.targets
+        val checked = check.run(
+            snapshot = active.snapshot,
+            targets = confirmed.mapTo(HashSet()) { it.id },
+            compareBytes = active.permanent,
+            onProgress = { report(active, it) },
+        )
+        val safe = confirmed.filter { it.id in checked.safe }
+        val run = DeleteSession(deleter, safe, active.permanent)
+        synchronized(lock) {
+            // The check may have been dismissed after its last read.
+            if (session !== active) throw CancellationException("the deletion was dismissed")
+            active.kept += confirmed.size - safe.size
+            active.targets = safe
+            active.run = run
+            _state.value = DeletionState.Working(active.id)
+        }
+        controller.removeDeleted(checked.stale)
+        run.start()
+    }
+
+    /** Updates in whole percents. */
+    private fun report(active: Session, progress: Float) = synchronized(lock) {
+        if (session !== active) return@synchronized
+        val shown = (_state.value as? DeletionState.Checking)?.progress ?: -1f
+        if ((progress * PERCENT).toInt() != (shown * PERCENT).toInt()) {
+            _state.value = DeletionState.Checking(active.id, progress)
+        }
     }
 
     // Any failure ends the session: a session stuck in Working blocks every later deletion.
     @Suppress("TooGenericExceptionCaught")
-    private fun advance(active: Session, step: () -> DeleteStep) {
+    private fun advance(active: Session, step: suspend () -> DeleteStep) {
         _state.value = DeletionState.Working(active.id)
-        scope.launch {
+        active.job = scope.launch {
             val next = try {
                 withContext(io) { step() }
             } catch (cancellation: CancellationException) {
@@ -223,7 +275,7 @@ class DeletionCoordinator internal constructor(
     private fun settle(active: Session, finished: DeleteStep.Finished) {
         active.targets = active.targets.filterNot { it.id in finished.deleted }
         when {
-            finished.end == DeleteEnd.CANCELLED -> end("cancelled by the user")
+            finished.end == DeleteEnd.CANCELLED -> close(active, "cancelled by the user")
             finished.end != DeleteEnd.COMPLETED && active.targets.isNotEmpty() -> {
                 SievaLog.w("deletion ended ${finished.end} with ${active.targets.size} photos left")
                 _state.value = DeletionState.Failed(active.id, finished.end, active.targets.size)
@@ -233,13 +285,21 @@ class DeletionCoordinator internal constructor(
                 total = active.deferred.sumOf { it.count },
                 next = active.deferred.first().count,
             )
-            else -> end("finished")
+            else -> close(active, "finished")
         }
+    }
+
+    /** Reports the kept files before the session ends. */
+    private fun close(active: Session, reason: String) {
+        if (active.kept == 0) return end(reason)
+        SievaLog.w("${active.kept} files kept by the check before deletion")
+        _state.value = DeletionState.Kept(active.id, active.kept)
     }
 
     private fun dropInactive() = synchronized(lock) {
         when (_state.value) {
-            is DeletionState.Confirming, is DeletionState.Failed, is DeletionState.Deferred -> end("the scan changed")
+            is DeletionState.Confirming, is DeletionState.Failed, is DeletionState.Deferred, is DeletionState.Kept ->
+                end("the scan changed")
             else -> Unit
         }
     }
@@ -248,5 +308,9 @@ class DeletionCoordinator internal constructor(
         SievaLog.d("deletion session ended: $reason")
         session = null
         _state.value = DeletionState.Idle
+    }
+
+    private companion object {
+        const val PERCENT = 100
     }
 }

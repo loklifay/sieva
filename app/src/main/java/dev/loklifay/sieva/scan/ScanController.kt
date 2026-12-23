@@ -1,19 +1,19 @@
 package dev.loklifay.sieva.scan
 
-import dev.loklifay.sieva.data.cache.DuplicateExclusions
-import dev.loklifay.sieva.data.cache.ScanCache
+import dev.loklifay.sieva.data.cache.ExclusionStores
+import dev.loklifay.sieva.data.cache.ScanCaches
 import dev.loklifay.sieva.data.media.GalleryIds
 import dev.loklifay.sieva.data.settings.SettingsRepository
 import dev.loklifay.sieva.engine.DuplicateScanner
 import dev.loklifay.sieva.engine.GroupEditor
-import dev.loklifay.sieva.engine.GalleryImageSource
+import dev.loklifay.sieva.engine.MediaSource
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanProgress
 import dev.loklifay.sieva.engine.model.ScanSettings
-import dev.loklifay.sieva.util.GalleryAccess
 import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -47,8 +47,8 @@ sealed interface ScanState {
         internal val run: Long = 0,
     ) : ScanState
 
-    /** [skipped] are the images no hashing method could read, carried through edits for the UI. */
-    data class Done(val groups: List<DuplicateGroup>, val skipped: List<GalleryImage> = emptyList()) : ScanState
+    /** [skipped] are the files no hashing method could read. */
+    data class Done(val groups: List<DuplicateGroup>, val skipped: List<MediaItem> = emptyList()) : ScanState
 
     /** The details are in the log only: a provider's message may carry URIs or text in the OS language. */
     data object Error : ScanState
@@ -62,10 +62,10 @@ sealed interface ScanState {
 @Singleton
 class ScanController internal constructor(
     private val scanner: DuplicateScanner,
-    private val cache: ScanCache,
-    private val exclusions: DuplicateExclusions,
-    private val source: GalleryImageSource,
-    private val galleryIds: GalleryIds,
+    private val caches: ScanCaches,
+    private val exclusions: ExclusionStores,
+    private val source: MediaSource,
+    galleryIds: GalleryIds,
     private val settingsRepository: SettingsRepository,
     private val host: ScanHost,
     private val scope: CoroutineScope,
@@ -74,14 +74,14 @@ class ScanController internal constructor(
     @Inject
     constructor(
         scanner: DuplicateScanner,
-        cache: ScanCache,
-        exclusions: DuplicateExclusions,
-        source: GalleryImageSource,
+        caches: ScanCaches,
+        exclusions: ExclusionStores,
+        source: MediaSource,
         galleryIds: GalleryIds,
         settingsRepository: SettingsRepository,
         host: ScanHost,
     ) : this(
-        scanner, cache, exclusions, source, galleryIds, settingsRepository, host,
+        scanner, caches, exclusions, source, galleryIds, settingsRepository, host,
         CoroutineScope(SupervisorJob() + Dispatchers.Default),
         Dispatchers.IO,
     )
@@ -98,7 +98,7 @@ class ScanController internal constructor(
     init {
         scope.launch(io) {
             settingsRepository.cacheEnabled.collect { enabled ->
-                cache.setEnabled(enabled)
+                caches.setEnabled(enabled)
                 cachePolicy.value = enabled
             }
         }
@@ -107,9 +107,11 @@ class ScanController internal constructor(
     private val _state = MutableStateFlow<ScanState>(ScanState.Idle)
     val state: StateFlow<ScanState> = _state.asStateFlow()
 
-    /** Image ids marked for deletion. Shared across the results grid and the viewer. */
+    /** Shared by the results grid and the viewer. */
     private val _selected = MutableStateFlow<Set<Long>>(emptySet())
     val selected: StateFlow<Set<Long>> = _selected.asStateFlow()
+
+    private val pruner = StorePruner(caches, exclusions, galleryIds, host)
 
     val exclusionsSaver = ExclusionsSaver(exclusions, scope, io)
 
@@ -126,7 +128,8 @@ class ScanController internal constructor(
         _state.value = ScanState.Scanning(ScanProgress.IDLE, run = run)
         SievaLog.d(
             "scan start: method=${settings.method}, threshold=${settings.similarityThreshold}, " +
-                "minSize=${settings.minFileSizeBytes}B, albums=${settings.albums.mode}/${settings.albums.buckets.size}",
+                "minSize=${settings.minFileSizeBytes}B, kinds=${settings.kinds}, " +
+                "albums=${settings.albums.mode}/${settings.albums.buckets.size}",
         )
         host.startService()
         job = scope.launch {
@@ -147,7 +150,7 @@ class ScanController internal constructor(
             if (cachePolicyKnown == null) SievaLog.w("cache setting not read yet, scanning without the cache")
             // Loads both stores before the workers read them from many threads.
             withContext(io) {
-                cache.ensureLoaded()
+                caches.ensureLoaded(settings.kinds)
                 exclusions.ensureLoaded()
             }
             val result = scanner.scan(settings, colorGate = colorGate) { progress ->
@@ -155,7 +158,7 @@ class ScanController internal constructor(
             }
             SievaLog.d(
                 "scan done: ${result.groups.size} groups, " +
-                    "${result.groups.sumOf { it.images.size }} images, ${result.skipped.size} skipped",
+                    "${result.groups.sumOf { it.items.size }} images, ${result.skipped.size} skipped",
             )
             completed = publish(run) { ScanState.Done(result.groups, result.skipped) }
         } catch (cancellation: CancellationException) {
@@ -167,8 +170,8 @@ class ScanController internal constructor(
         } finally {
             // Persist even when the scan was stopped partway.
             housekeeping = scope.launch(io) {
-                if (completed) prune()
-                cache.persist()
+                if (completed) settings.kinds.forEach { pruner.prune(it) }
+                caches.persist(settings.kinds)
                 exclusionsSaver.saveAfterScan()
             }
         }
@@ -182,26 +185,6 @@ class ScanController internal constructor(
             if (current is ScanState.Scanning && applied) next(current) else current
         }
         return applied
-    }
-
-    /**
-     * Drops cache entries for files gone from MediaStore and reconciles the corrections with the gallery. Trashed
-     * photos count as present, a restore brings them back. Only against a full listing: partial access hides photos.
-     */
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun prune() {
-        if (host.galleryAccess() != GalleryAccess.FULL) return
-        val current = try {
-            galleryIds.existingPhotos()
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (e: Exception) {
-            SievaLog.w("gallery could not be listed, nothing pruned", e)
-            return
-        }
-        if (current.isEmpty()) return
-        cache.retainOnly(current.keys)
-        exclusions.reconcile(current)
     }
 
     /** Stops [run] if it is the scan in progress. Returns whether it did: a finished or superseded run is kept. */
@@ -229,55 +212,51 @@ class ScanController internal constructor(
         _selected.update { if (imageId in it) it - imageId else it + imageId }
     }
 
-    /** Selects every copy except the best and the favourites in each group, favourites re-read from the gallery. */
-    fun selectAllButBest() {
-        val ids = currentGroups().flatMap { group -> group.images.map { it.image.id } }
+    /** A null [kind] means all groups. */
+    private fun groupsOf(kind: MediaKind?): List<DuplicateGroup> =
+        currentGroups().filter { kind == null || it.kind == kind }
+
+    /** Marks in groups of other kinds are kept. */
+    private fun select(kind: MediaKind?, ids: Collection<Long>) {
+        val scope = groupsOf(kind).flatMapTo(HashSet()) { group -> group.items.map { it.media.id } }
+        _selected.update { it - scope + ids }
+    }
+
+    /** Favourites are re-read from the gallery and stay unselected. */
+    fun selectAllButBest(kind: MediaKind? = null) {
+        val ids = groupsOf(kind).groupBy({ it.kind }, { group -> group.items.map { it.media.id } })
+            .mapValues { it.value.flatten() }
         if (ids.isEmpty()) return
         selectAllJob?.cancel()
         selectAllJob = scope.launch {
-            val fresh = freshFavorites(ids)
+            val fresh = source.freshFavorites(ids, io)
             if (fresh.isNotEmpty()) markFavorites(fresh)
-            _selected.value = currentGroups()
-                .flatMap { group ->
-                    group.images.filterNot { it.isBest || it.image.isFavorite || it.image.id in fresh }
-                        .map { it.image.id }
-                }
-                .toSet()
+            val copies = groupsOf(kind).flatMap { group ->
+                group.items.filterNot { it.isBest || it.media.isFavorite || it.media.id in fresh }.map { it.media.id }
+            }
+            select(kind, copies)
         }
-    }
-
-    // A failed read falls back to the favourite flags from the scan.
-    @Suppress("TooGenericExceptionCaught")
-    private suspend fun freshFavorites(ids: List<Long>): Set<Long> = try {
-        withContext(io) { source.favoriteIds(ids) }
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (e: Exception) {
-        SievaLog.w("favourites could not be re-read, using the flags from the scan", e)
-        emptySet()
     }
 
     private fun markFavorites(favorites: Set<Long>) = editGroups { groups ->
         groups.map { group ->
-            if (group.images.none { it.image.id in favorites && !it.image.isFavorite }) return@map group
+            if (group.items.none { it.media.id in favorites && !it.media.isFavorite }) return@map group
             group.copy(
-                images = group.images.map {
-                    if (it.image.id in favorites) it.copy(image = it.image.copy(isFavorite = true)) else it
+                items = group.items.map {
+                    if (it.media.id in favorites) it.copy(media = it.media.copy(isFavorite = true)) else it
                 },
             )
         }
     }
 
-    fun clearSelection() {
+    fun clearSelection(kind: MediaKind? = null) {
         selectAllJob?.cancel()
-        _selected.value = emptySet()
+        select(kind, emptySet())
     }
 
-    /** The selection split into batches of at most [limit] photos, as the deletion confirms them. */
-    fun selectionBatches(limit: Int): List<SelectionSummary> =
-        deletionBatches(currentGroups(), _selected.value, limit)
+    fun deletionSnapshot(kind: MediaKind? = null) = DeletionSnapshot(groupsOf(kind), _selected.value)
 
-    /** Drops [ids], photos gone from the device or out of reach, from the results and the selection. */
+    /** Also takes files changed since the scan or out of reach. */
     fun removeDeleted(ids: Set<Long>) {
         if (ids.isEmpty()) return
         editGroups { GroupEditor.removing(it, ids) }
@@ -300,8 +279,8 @@ class ScanController internal constructor(
     /** Removes [imageId] from a SIMILAR group and denies it against the other members, so a rescan keeps them apart. */
     fun notDuplicate(groupId: Int, imageId: Long) {
         val group = similarGroup(groupId) ?: return
-        val image = group.images.find { it.image.id == imageId }?.image ?: return
-        val others = group.images.map { it.image }.filter { it.id != imageId }
+        val image = group.items.find { it.media.id == imageId }?.media ?: return
+        val others = group.items.map { it.media }.filter { it.id != imageId }
         if (others.isEmpty()) return
         others.forEach { exclusions.denyPair(image, it) }
         exclusionsSaver.save()
@@ -311,7 +290,7 @@ class ScanController internal constructor(
     /** Dismisses a SIMILAR group by its exact membership. It resurfaces if a copy is added or removed. */
     fun hideGroup(groupId: Int) {
         val group = similarGroup(groupId) ?: return
-        exclusions.hideGroup(group.images.map { it.image })
+        exclusions.hideGroup(group.items.map { it.media })
         exclusionsSaver.save()
         editGroups { current -> current.filterNot { it.id == groupId } }
     }
@@ -320,20 +299,19 @@ class ScanController internal constructor(
     private fun similarGroup(groupId: Int): DuplicateGroup? =
         currentGroups().find { it.id == groupId }?.takeIf { it.matchKind == MatchKind.SIMILAR }
 
-    /** Across every group, selects all copies but the newest for deletion (ties broken by id). */
-    fun keepNewestAllGroups() = selectAcrossGroups { it.maxWithOrNull(byDateThenId) }
+    /** Ties are broken by id. */
+    fun keepNewestAllGroups(kind: MediaKind? = null) = selectAcrossGroups(kind) { it.maxWithOrNull(byDateThenId) }
 
-    /** Across every group, selects all copies but the oldest for deletion (ties broken by id). */
-    fun keepOldestAllGroups() = selectAcrossGroups { it.minWithOrNull(byDateThenId) }
+    /** Ties are broken by id. */
+    fun keepOldestAllGroups(kind: MediaKind? = null) = selectAcrossGroups(kind) { it.minWithOrNull(byDateThenId) }
 
-    private fun selectAcrossGroups(keep: (List<DuplicateImage>) -> DuplicateImage?) {
-        _selected.value = currentGroups().flatMap { allButKept(it, keep) }.toSet()
-    }
+    private fun selectAcrossGroups(kind: MediaKind?, keep: (List<DuplicateItem>) -> DuplicateItem?) =
+        select(kind, groupsOf(kind).flatMap { allButKept(it, keep) })
 
     // Clears the group's earlier marks so a previously kept copy does not stay selected.
-    private fun selectKeeping(groupId: Int, keep: (List<DuplicateImage>) -> DuplicateImage?) {
+    private fun selectKeeping(groupId: Int, keep: (List<DuplicateItem>) -> DuplicateItem?) {
         val group = currentGroups().find { it.id == groupId } ?: return
-        val groupIds = group.images.map { it.image.id }.toSet()
+        val groupIds = group.items.map { it.media.id }.toSet()
         val toSelect = allButKept(group, keep)
         _selected.update { it - groupIds + toSelect }
     }
@@ -343,7 +321,7 @@ class ScanController internal constructor(
         val done = _state.updateAndGet { current ->
             if (current is ScanState.Done) current.copy(groups = edit(current.groups)) else current
         } as? ScanState.Done ?: return
-        val present = done.groups.flatMapTo(HashSet()) { group -> group.images.map { it.image.id } }
+        val present = done.groups.flatMapTo(HashSet()) { group -> group.items.map { it.media.id } }
         _selected.update { selected -> selected.filterTo(HashSet()) { it in present } }
     }
 
@@ -351,11 +329,25 @@ class ScanController internal constructor(
         // Far above a normal settings read. Past it the scan runs uncached.
         const val CACHE_POLICY_WAIT_MS = 2_000L
 
-        private val byDateThenId: Comparator<DuplicateImage> = compareBy(GalleryImage.OLDEST_FIRST) { it.image }
+        private val byDateThenId: Comparator<DuplicateItem> = compareBy(MediaItem.OLDEST_FIRST) { it.media }
 
-        private fun allButKept(group: DuplicateGroup, keep: (List<DuplicateImage>) -> DuplicateImage?): List<Long> {
-            val keptId = keep(group.images)?.image?.id
-            return group.images.map { it.image.id }.filter { it != keptId }
+        private fun allButKept(group: DuplicateGroup, keep: (List<DuplicateItem>) -> DuplicateItem?): List<Long> {
+            val keptId = keep(group.items)?.media?.id
+            return group.items.map { it.media.id }.filter { it != keptId }
         }
     }
+}
+
+// A failed read falls back to the favourite flags from the scan.
+@Suppress("TooGenericExceptionCaught")
+private suspend fun MediaSource.freshFavorites(
+    ids: Map<MediaKind, List<Long>>,
+    io: CoroutineDispatcher,
+): Set<Long> = try {
+    withContext(io) { ids.flatMapTo(HashSet()) { (kind, some) -> favoriteIds(kind, some) } }
+} catch (cancellation: CancellationException) {
+    throw cancellation
+} catch (e: Exception) {
+    SievaLog.w("favourites could not be re-read, using the flags from the scan", e)
+    emptySet()
 }

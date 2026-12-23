@@ -1,8 +1,8 @@
 package dev.loklifay.sieva.engine
 
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.ScanSettings
@@ -14,16 +14,16 @@ import org.junit.jupiter.api.Test
 
 class GroupEditorTest {
 
-    private fun group(kind: MatchKind, vararg images: Pair<GalleryImage, Boolean>) =
-        DuplicateGroup(1, images.map { DuplicateImage(it.first, it.second) }, kind, 100)
+    private fun group(kind: MatchKind, vararg images: Pair<MediaItem, Boolean>) =
+        DuplicateGroup(1, images.map { DuplicateItem(it.first, it.second) }, kind, 100)
 
     private class HashReader(
         private val hashes: Map<Long, PerceptualHash>,
         private val pixels: Map<Long, String> = emptyMap(),
-    ) : ImageContentReader {
-        override suspend fun contentHash(image: GalleryImage): String? = null
-        override suspend fun perceptualHash(image: GalleryImage) = hashes[image.id]
-        override suspend fun pixelDigest(image: GalleryImage) = pixels[image.id]
+    ) : ContentReader {
+        override suspend fun contentHash(item: MediaItem, onBytes: (Long) -> Unit): String? = null
+        override suspend fun perceptualHash(image: MediaItem) = hashes[image.id]
+        override suspend fun pixelDigest(image: MediaItem) = pixels[image.id]
     }
 
     private val similar80 = ScanSettings(method = HashMethod.PERCEPTUAL, similarityThreshold = 80, minFileSizeBytes = 0)
@@ -33,13 +33,13 @@ class GroupEditorTest {
     private val imageC = image(3, 3000, width = 400, height = 400)
 
     private suspend fun scan(
-        images: List<GalleryImage>,
+        images: List<MediaItem>,
         hashes: Map<Long, PerceptualHash>,
         pixels: Map<Long, String> = emptyMap(),
     ): List<DuplicateGroup> =
         DuplicateScanner(ListImageSource(images), HashReader(hashes, pixels)).scan(similar80) {}.groups
 
-    private fun similarGroup(vararg members: Pair<GalleryImage, PerceptualHash>): DuplicateGroup {
+    private fun similarGroup(vararg members: Pair<MediaItem, PerceptualHash>): DuplicateGroup {
         val hashes = members.map { it.second }
         val images = BestImageSelector.mark(members.map { it.first }, MatchKind.SIMILAR, hashes)
         return DuplicateGroup(1, images, MatchKind.SIMILAR, Similarity.percent(hashes))
@@ -57,8 +57,8 @@ class GroupEditorTest {
         val result = GroupEditor.removing(listOf(g), setOf(1L))
 
         assertEquals(1, result.size)
-        assertEquals(2, result.first().images.size)
-        assertEquals(setOf(2L, 3L), result.first().images.map { it.image.id }.toSet())
+        assertEquals(2, result.first().items.size)
+        assertEquals(setOf(2L, 3L), result.first().items.map { it.media.id }.toSet())
     }
 
     @Test
@@ -83,8 +83,8 @@ class GroupEditorTest {
 
         val result = GroupEditor.removing(listOf(g), setOf(3L))
 
-        assertEquals(2, result.first().images.size)
-        assertEquals(2L, result.first().images.first { it.isBest }.image.id)
+        assertEquals(2, result.first().items.size)
+        assertEquals(2L, result.first().items.first { it.isBest }.media.id)
     }
 
     @Test
@@ -95,7 +95,7 @@ class GroupEditorTest {
         val result = GroupEditor.removing(listOf(untouched, touched), setOf(5L))
 
         assertSame(untouched, result[0])
-        assertEquals(listOf(3L, 4L), result[1].images.map { it.image.id })
+        assertEquals(listOf(3L, 4L), result[1].items.map { it.media.id })
     }
 
     @Test
@@ -138,8 +138,8 @@ class GroupEditorTest {
         assertEquals(MatchKind.SIMILAR, rescanned.matchKind)
         assertEquals(rescanned.matchKind, edited.matchKind)
         assertEquals(rescanned.similarityPercent, edited.similarityPercent)
-        assertEquals(rescanned.images.map { it.image.id }, edited.images.map { it.image.id })
-        assertEquals(rescanned.best.image.id, edited.best.image.id)
+        assertEquals(rescanned.items.map { it.media.id }, edited.items.map { it.media.id })
+        assertEquals(rescanned.best.media.id, edited.best.media.id)
     }
 
     @Test

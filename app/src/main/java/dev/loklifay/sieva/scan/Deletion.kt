@@ -36,12 +36,12 @@ fun deletionBatches(groups: List<DuplicateGroup>, selected: Set<Long>, limit: In
     // The batch index that erases each fully selected group.
     val wipes = ArrayList<Int>()
     for (group in groups) {
-        val taken = group.images.filter { it.image.id in selected }
+        val taken = group.items.filter { it.media.id in selected }
         taken.forEach { item ->
-            targets += DeleteTarget(item.image.id, item.image.uri)
-            bytes += item.image.sizeBytes
+            targets += DeleteTarget(item.media.id, item.media.uri)
+            bytes += item.media.sizeBytes
         }
-        if (taken.isNotEmpty() && taken.size == group.images.size) wipes += (targets.size - 1) / limit
+        if (taken.isNotEmpty() && taken.size == group.items.size) wipes += (targets.size - 1) / limit
     }
     return targets.indices.chunked(limit).mapIndexed { batch, indices ->
         SelectionSummary(

@@ -2,6 +2,7 @@ package dev.loklifay.sieva.ui.screens.settings
 
 import androidx.compose.foundation.Image
 import dev.loklifay.sieva.ui.components.PanelRow
+import dev.loklifay.sieva.ui.components.SwitchRow
 import dev.loklifay.sieva.ui.components.PanelLabel
 import dev.loklifay.sieva.ui.components.PanelDivider
 import dev.loklifay.sieva.ui.components.PanelChevron
@@ -27,7 +28,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
@@ -330,28 +330,6 @@ private fun IconOption(
             }
         }
     }
-}
-
-@Composable
-private fun SwitchRow(
-    title: String,
-    hint: String,
-    iconRes: Int,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    enabled: Boolean = true,
-) {
-    PanelRow(
-        iconRes = iconRes,
-        title = title,
-        hint = hint,
-        modifier = Modifier.toggleable(
-            value = checked,
-            enabled = enabled,
-            role = Role.Switch,
-            onValueChange = onCheckedChange,
-        ),
-    ) { Switch(checked = checked, onCheckedChange = null, enabled = enabled) }
 }
 
 private val ICON_PREVIEW = 36.dp

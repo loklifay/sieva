@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · 重複写真</string>
 
     <string name="scan_title">重複を探す</string>
-    <string name="scan_subtitle">ギャラリーから同一の写真とよく似た写真を探します。</string>
+    <string name="scan_subtitle">ギャラリーから同一のファイルとよく似たファイルを探します。</string>
+    <string name="kind_photos">写真</string>
+    <string name="kind_videos">動画</string>
+    <string name="kind_audio">音声</string>
+    <string name="kind_audio_hint">同一のコピーのみ</string>
+    <string name="kind_refused">Android がこれらのファイルへのアクセスを許可しませんでした。システム設定で許可できます。</string>
     <string name="scan_method">探す対象</string>
     <string name="scan_method_exact">同一のみ</string>
     <string name="scan_method_perceptual">類似のみ</string>
@@ -67,7 +72,7 @@
     <string name="albums_mode_include">これらのみ</string>
     <string name="albums_mode_exclude">これら以外</string>
     <plurals name="albums_count">
-        <item quantity="other">%1$d 枚</item>
+        <item quantity="other">%1$d 件</item>
     </plurals>
     <string name="albums_empty">アルバムが見つかりません</string>
     <string name="albums_missing">ギャラリーにありません</string>
@@ -83,7 +88,7 @@
     <string name="permission_select_more">写真を追加で選択</string>
 
     <string name="scanning_title">スキャン中…</string>
-    <string name="scanning_phase_scanning">写真を収集中</string>
+    <string name="scanning_phase_scanning">ファイルを収集中</string>
     <string name="scanning_phase_hashing">内容を読み取り中</string>
     <string name="scanning_phase_comparing">画像を比較中</string>
     <string name="scanning_phase_verifying">一致を確認中</string>
@@ -94,6 +99,7 @@
     <string name="scan_error_text">ギャラリーの読み込み中に問題が発生しました。もう一度お試しください。</string>
 
     <string name="results_title">重複写真</string>
+    <string name="results_filter_all">すべて</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="other">%1$d グループ</item>
@@ -141,28 +147,32 @@
     <string name="delete_mode_permanent">完全に削除</string>
     <string name="delete_action">選択項目を削除</string>
     <plurals name="delete_confirm_title">
-        <item quantity="other">%1$d 枚の写真を削除しますか？</item>
+        <item quantity="other">%1$d 件のファイルを削除しますか？</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="other">%1$d 枚の写真（%2$s）をゴミ箱に移動します。30 日間は復元できます。</item>
+        <item quantity="other">%1$d 件のファイル（%2$s）をゴミ箱に移動します。30 日間は復元できます。</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="other">%1$d 枚の写真（%2$s）を完全に削除します。この操作は元に戻せません。</item>
+        <item quantity="other">%1$d 件のファイル（%2$s）を完全に削除します。この操作は元に戻せません。</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="other">%1$d グループが丸ごと削除され、その写真のコピーは 1 枚も残りません。</item>
+        <item quantity="other">%1$d グループが丸ごと削除され、そのファイルのコピーは 1 件も残りません。</item>
     </plurals>
     <string name="delete_failed">システムが削除を開始できませんでした。もう一度お試しください。</string>
     <string name="exclusions_not_saved">修正を保存できませんでした。アプリを閉じると失われます。</string>
     <plurals name="delete_refused">
-        <item quantity="other">%1$d 枚の写真を削除できませんでした。</item>
+        <item quantity="other">%1$d 件のファイルを削除できませんでした。</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="other">選択した写真があと %1$d 枚、削除を待っています。</item>
+        <item quantity="other">選択したファイルがあと %1$d 件、削除を待っています。</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="other">あと %1$d 枚を削除</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="other">%1$d 件のファイルを残しました。スキャン後に変更されたか、コピーを確認できませんでした。</item>
+    </plurals>
+    <string name="delete_checking">コピーを確認中: %1$d%%</string>
     <string name="tile_marked_for_deletion">削除対象</string>
 
     <string name="viewer_difference">差分</string>
@@ -177,6 +187,10 @@
     <string name="viewer_delete_best">最良のコピーを削除対象にする</string>
     <string name="viewer_unmark">このコピーを残す</string>
     <string name="viewer_favorite">お気に入り</string>
+    <string name="viewer_play">再生</string>
+    <string name="viewer_pause">一時停止</string>
+    <string name="viewer_seek">再生位置</string>
+    <string name="viewer_play_failed">このファイルはこのデバイスで再生できません。</string>
 
     <string name="notif_channel_progress_name">スキャンの進行状況</string>
     <string name="notif_channel_result_name">スキャン結果</string>

@@ -1,6 +1,7 @@
 package dev.loklifay.sieva.ui.screens.scan
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -22,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,6 +80,7 @@ import dev.loklifay.sieva.ui.components.rememberFullSheetState
 import dev.loklifay.sieva.engine.model.AlbumSelection
 import dev.loklifay.sieva.engine.model.GalleryAlbum
 import dev.loklifay.sieva.engine.model.HashMethod
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.engine.model.ScanSettings
 import dev.loklifay.sieva.ui.components.OptionCard
 import dev.loklifay.sieva.ui.components.Panel
@@ -86,6 +89,9 @@ import dev.loklifay.sieva.ui.components.PanelIconSize
 import dev.loklifay.sieva.ui.components.RadioMark
 import dev.loklifay.sieva.ui.components.RulerSettingsTile
 import dev.loklifay.sieva.ui.components.SlidingSegmentedControl
+import dev.loklifay.sieva.ui.components.SwitchRow
+import dev.loklifay.sieva.ui.components.iconRes
+import dev.loklifay.sieva.ui.components.labelRes
 import dev.loklifay.sieva.ui.components.PanelChevron
 import dev.loklifay.sieva.ui.theme.Radius
 import dev.loklifay.sieva.ui.theme.Spacing
@@ -105,13 +111,23 @@ fun ScanSetupScreen(
     viewModel: ScanSetupViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    var access by remember { mutableStateOf(GalleryPermission.access(context)) }
+    var access by remember { mutableStateOf(accessByKind(context)) }
+    val readable = access.filterValues { it != GalleryAccess.NONE }.keys
+    // The kind whose switch asked for access, and the one that was refused it.
+    var requestedKind by rememberSaveable { mutableStateOf<MediaKind?>(null) }
+    var refusedKind by rememberSaveable { mutableStateOf<MediaKind?>(null) }
     var showAlbumSheet by rememberSaveable { mutableStateOf(false) }
     var showMethodSheet by rememberSaveable { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { access = GalleryPermission.access(context) }
+    ) {
+        access = accessByKind(context)
+        requestedKind?.let { kind ->
+            if (access[kind] == GalleryAccess.NONE) refusedKind = kind else viewModel.setKind(kind, true)
+        }
+        requestedKind = null
+    }
 
     // Notification permission (Android 13+) is optional: a denial only means no notification.
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -129,7 +145,7 @@ fun ScanSetupScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) access = GalleryPermission.access(context)
+            if (event == Lifecycle.Event.ON_RESUME) access = accessByKind(context)
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -144,7 +160,7 @@ fun ScanSetupScreen(
     val scope = rememberCoroutineScope()
     val startScan = {
         requestNotificationsIfNeeded()
-        viewModel.start()
+        viewModel.start(readable)
         onOpenProgress()
     }
 
@@ -172,22 +188,37 @@ fun ScanSetupScreen(
                 Header(onOpenSettings = onOpenSettings)
                 Spacer(Modifier.height(Spacing.xl))
 
-                when (access) {
-                    GalleryAccess.NONE -> PermissionGate(
-                        onGrant = { launcher.launch(GalleryPermission.required()) },
+                when {
+                    readable.isEmpty() -> PermissionGate(
+                        onGrant = { launcher.launch(GalleryPermission.required(setOf(MediaKind.PHOTO))) },
                         onSettings = openAppSettings,
                     )
                     else -> {
-                        if (access == GalleryAccess.PARTIAL) {
+                        val partial = loadedSettings?.kinds.orEmpty().filterTo(HashSet()) {
+                            access[it] == GalleryAccess.PARTIAL
+                        }
+                        if (partial.isNotEmpty()) {
                             PartialNotice(
                                 onAllowAll = openAppSettings,
-                                onSelectMore = { launcher.launch(GalleryPermission.required()) },
+                                onSelectMore = { launcher.launch(GalleryPermission.required(partial)) },
                             )
                             Spacer(Modifier.height(Spacing.lg))
                         }
                         loadedSettings?.let { settings ->
                         ScanForm(
                             settings = settings,
+                            kinds = settings.kinds intersect readable,
+                            onKind = { kind, wanted ->
+                                refusedKind = null
+                                if (wanted && kind !in readable) {
+                                    requestedKind = kind
+                                    launcher.launch(GalleryPermission.required(setOf(kind)))
+                                } else {
+                                    viewModel.setKind(kind, wanted)
+                                }
+                            },
+                            refusedKind = refusedKind?.takeIf { it !in readable },
+                            onOpenAppSettings = openAppSettings,
                             onOpenMethod = { showMethodSheet = true },
                             onThreshold = viewModel::setThreshold,
                             onMinSize = viewModel::setMinFileSize,
@@ -200,11 +231,11 @@ fun ScanSetupScreen(
                 Spacer(Modifier.height(Spacing.lg))
             }
 
-            if (access != GalleryAccess.NONE) {
+            if (readable.isNotEmpty()) {
                 Spacer(Modifier.height(Spacing.md))
                 LastScanButton(lastScan = lastScan, onOpenResults = onOpenResults, onOpenError = onOpenProgress)
                 Button(
-                    enabled = scanRunning || loadedSettings != null,
+                    enabled = scanRunning || loadedSettings?.kinds.orEmpty().any { it in readable },
                     onClick = {
                         when {
                             scanRunning -> onOpenProgress()
@@ -255,7 +286,7 @@ fun ScanSetupScreen(
 
     if (showAlbumSheet) {
         val albums by viewModel.albums.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { viewModel.loadAlbums() }
+        LaunchedEffect(Unit) { viewModel.loadAlbums(settings.kinds intersect readable) }
         ModalBottomSheet(
             onDismissRequest = { showAlbumSheet = false },
             sheetState = rememberFullSheetState(),
@@ -326,6 +357,10 @@ private fun Header(onOpenSettings: () -> Unit) {
 @Composable
 private fun ScanForm(
     settings: ScanSettings,
+    kinds: Set<MediaKind>,
+    onKind: (MediaKind, Boolean) -> Unit,
+    refusedKind: MediaKind?,
+    onOpenAppSettings: () -> Unit,
     onOpenMethod: () -> Unit,
     onThreshold: (Int) -> Unit,
     onMinSize: (Long) -> Unit,
@@ -334,6 +369,19 @@ private fun ScanForm(
 ) {
     val resources = LocalContext.current.resources
     Panel {
+        MediaKind.entries.forEach { kind ->
+            SwitchRow(
+                title = stringResource(kind.labelRes()),
+                hint = stringResource(R.string.kind_audio_hint).takeIf { kind == MediaKind.AUDIO },
+                iconRes = kind.iconRes(),
+                checked = kind in kinds,
+                // The last kind cannot be turned off.
+                enabled = kinds != setOf(kind),
+                onCheckedChange = { onKind(kind, it) },
+            )
+            if (kind == refusedKind) RefusedNotice(onOpenAppSettings)
+            PanelDivider()
+        }
         ValueRow(
             iconRes = settings.method.iconRes(),
             title = stringResource(R.string.scan_method),
@@ -389,6 +437,23 @@ private fun ScanForm(
             value = albumSummary(settings.albums),
             onClick = onOpenAlbums,
         )
+    }
+}
+
+/** Android stops asking for a permission after the second refusal. */
+@Composable
+private fun RefusedNotice(onOpenAppSettings: () -> Unit) {
+    Column(
+        Modifier.padding(start = Spacing.lg + PanelIconSize + Spacing.md, end = Spacing.lg, bottom = Spacing.sm),
+    ) {
+        Text(
+            stringResource(R.string.kind_refused),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.sieva.warning,
+        )
+        TextButton(onClick = onOpenAppSettings, contentPadding = PaddingValues(0.dp)) {
+            Text(stringResource(R.string.permission_settings))
+        }
     }
 }
 
@@ -555,12 +620,16 @@ private fun AlbumItem(album: GalleryAlbum, selected: Boolean, onClick: () -> Uni
         selected = selected,
         onClick = onClick,
     ) { modifier ->
-        AsyncImage(
-            model = album.coverUri,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier,
-        )
+        if (album.coverUri == null) {
+            AlbumGlyph(LucideR.drawable.lucide_ic_folder, modifier)
+        } else {
+            AsyncImage(
+                model = album.coverUri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -572,15 +641,18 @@ private fun MissingAlbumItem(name: String, onClick: () -> Unit) {
         detail = stringResource(R.string.albums_missing),
         selected = true,
         onClick = onClick,
-    ) { modifier ->
-        Box(modifier, contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(LucideR.drawable.lucide_ic_folder_x),
-                contentDescription = null,
-                tint = MaterialTheme.sieva.textMuted,
-                modifier = Modifier.size(PanelIconSize),
-            )
-        }
+    ) { modifier -> AlbumGlyph(LucideR.drawable.lucide_ic_folder_x, modifier) }
+}
+
+@Composable
+private fun AlbumGlyph(iconRes: Int, modifier: Modifier = Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Icon(
+            painterResource(iconRes),
+            contentDescription = null,
+            tint = MaterialTheme.sieva.textMuted,
+            modifier = Modifier.size(PanelIconSize),
+        )
     }
 }
 
@@ -691,6 +763,9 @@ private fun PartialNotice(onAllowAll: () -> Unit, onSelectMore: () -> Unit) {
         }
     }
 }
+
+private fun accessByKind(context: Context): Map<MediaKind, GalleryAccess> =
+    MediaKind.entries.associateWith { GalleryPermission.access(context, it) }
 
 private fun HashMethod.titleRes(): Int = when (this) {
     HashMethod.EXACT -> R.string.scan_method_exact

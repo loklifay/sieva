@@ -1,0 +1,197 @@
+package dev.loklifay.sieva.scan
+
+import android.content.IntentSender
+import dev.loklifay.sieva.data.media.ByteComparer
+import dev.loklifay.sieva.engine.model.DuplicateGroup
+import dev.loklifay.sieva.engine.model.MatchKind
+import dev.loklifay.sieva.engine.model.MediaKind
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DeletionCheckTest {
+    @TempDir
+    lateinit var dir: File
+
+    private val dispatcher = StandardTestDispatcher()
+    private val sender = mockk<IntentSender>()
+    private val triple = listOf(testGroup(1, listOf(1, 2, 3)))
+    private val compared = ArrayList<Pair<Long, Long>>()
+
+    private val sameBytes = ByteComparer { a, b, _ ->
+        compared += a.id to b.id
+        true
+    }
+
+    private suspend fun check(
+        selected: Set<Long>,
+        changed: Set<Long> = emptySet(),
+        missing: Set<Long> = emptySet(),
+        bytes: ByteComparer = sameBytes,
+        compareBytes: Boolean = true,
+        groups: List<DuplicateGroup> = triple,
+    ) = DeletionCheck(unchanged(groups, changed, missing), bytes)
+        .run(DeletionSnapshot(groups, selected), selected, compareBytes) {}
+
+    @Test
+    fun `an untouched copy is compared with the one that stays and may go`() = runTest {
+        assertEquals(CheckedTargets(setOf(2L, 3L), emptySet()), check(setOf(2, 3)))
+        assertEquals(listOf(2L to 1L, 3L to 1L), compared)
+    }
+
+    @Test
+    fun `a copy edited after the scan stays`() = runTest {
+        assertEquals(CheckedTargets(safe = setOf(3L), stale = setOf(2L)), check(setOf(2, 3), changed = setOf(2)))
+    }
+
+    @Test
+    fun `nothing is deleted when the only copy to keep changed or is gone`() = runTest {
+        assertEquals(CheckedTargets(emptySet(), setOf(1L)), check(setOf(2, 3), changed = setOf(1)))
+        assertEquals(CheckedTargets(emptySet(), setOf(1L)), check(setOf(2, 3), missing = setOf(1)))
+    }
+
+    @Test
+    fun `another unchanged copy takes over for a lost keeper`() = runTest {
+        assertEquals(CheckedTargets(setOf(3L), setOf(1L)), check(setOf(3), missing = setOf(1)))
+        assertEquals(listOf(3L to 2L), compared)
+    }
+
+    @Test
+    fun `a copy whose bytes are not proven equal stays`() = runTest {
+        val differs = ByteComparer { a, _, _ -> a.id != 2L }
+        assertEquals(CheckedTargets(setOf(3L), setOf(2L)), check(setOf(2, 3), bytes = differs))
+    }
+
+    @Test
+    fun `bytes are read only for identical copies deleted for good`() = runTest {
+        val similar = listOf(testGroup(1, listOf(1, 2), matchKind = MatchKind.SIMILAR))
+        assertEquals(setOf(2L), check(setOf(2), groups = similar).safe)
+        assertEquals(setOf(2L, 3L), check(setOf(2, 3), compareBytes = false).safe)
+        assertTrue(compared.isEmpty())
+    }
+
+    @Test
+    fun `a group chosen whole has no copy to compare with`() = runTest {
+        assertEquals(CheckedTargets(setOf(1L, 2L), setOf(3L)), check(setOf(1, 2, 3), changed = setOf(3)))
+        assertTrue(compared.isEmpty())
+    }
+
+    @Test
+    fun `the deletion takes the safe copies and then tells how many it kept`() = runTest(dispatcher) {
+        val deleter = systemDeleter(sender)
+        val check = DeletionCheck(unchanged(triple, changed = setOf(2)), sameBytes)
+        withDeletion(dir, dispatcher, triple, deleter, check = check) { controller, coordinator ->
+            listOf(2L, 3L).forEach(controller::toggle)
+            coordinator.request(permanent = true)
+            coordinator.confirmShown()
+            advanceUntilIdle()
+
+            verify(exactly = 1) { deleter.createRequest(listOf(testUri(3)), true) }
+            coordinator.answer(ConfirmResult.CONFIRMED)
+            advanceUntilIdle()
+
+            val kept = coordinator.state.value as DeletionState.Kept
+            assertEquals(1, kept.count)
+            assertTrue(controller.groupIds().isEmpty(), "a single unchanged copy is no group")
+            coordinator.dismiss(kept.session)
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+        }
+    }
+
+    @Test
+    fun `no system dialog opens when every copy was kept`() = runTest(dispatcher) {
+        val deleter = systemDeleter(sender)
+        val check = DeletionCheck(unchanged(triple, changed = setOf(1)), sameBytes)
+        withDeletion(dir, dispatcher, triple, deleter, check = check) { controller, coordinator ->
+            controller.toggle(3)
+            coordinator.request(permanent = false)
+            coordinator.confirmShown()
+            advanceUntilIdle()
+
+            // Copy 2 was never chosen and is intact, so it guards the deletion of 3.
+            assertTrue(coordinator.state.value is DeletionState.AwaitingSystem)
+        }
+        val none = DeletionCheck(unchanged(triple, changed = setOf(1, 2)), sameBytes)
+        withDeletion(dir, dispatcher, triple, deleter, check = none) { controller, coordinator ->
+            controller.toggle(3)
+            coordinator.request(permanent = false)
+            coordinator.confirmShown()
+            advanceUntilIdle()
+
+            assertEquals(1, (coordinator.state.value as DeletionState.Kept).count)
+        }
+        verify(exactly = 1) { deleter.createRequest(any(), any()) }
+    }
+
+    @Test
+    fun `a dismissed check deletes nothing and keeps the selection`() = runTest(dispatcher) {
+        val deleter = legacyDeleter()
+        val endless = ByteComparer { _, _, onBytes ->
+            onBytes(500)
+            awaitCancellation()
+        }
+        val check = DeletionCheck(unchanged(triple), endless)
+        withDeletion(dir, dispatcher, triple, deleter, check = check) { controller, coordinator ->
+            controller.toggle(2)
+            coordinator.request(permanent = true)
+            coordinator.confirmShown()
+            advanceUntilIdle()
+            val checking = coordinator.state.value as DeletionState.Checking
+            assertEquals(0.5f, checking.progress)
+            assertTrue(checking.isActive)
+
+            coordinator.dismiss(checking.session)
+            advanceUntilIdle()
+
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+            assertEquals(setOf(2L), controller.selected.value)
+            verify(exactly = 0) { deleter.deleteOne(any()) }
+        }
+    }
+
+    @Test
+    fun `a gallery that does not answer fails the deletion with a retry`() = runTest(dispatcher) {
+        val deleter = legacyDeleter()
+        val check = DeletionCheck({ _, _ -> error("null cursor") }, sameBytes)
+        withDeletion(dir, dispatcher, triple, deleter, check = check) { controller, coordinator ->
+            controller.toggle(2)
+            coordinator.request(permanent = true)
+            coordinator.confirmShown()
+            advanceUntilIdle()
+
+            assertEquals(DeleteEnd.NOT_STARTED, (coordinator.state.value as DeletionState.Failed).end)
+            verify(exactly = 0) { deleter.deleteOne(any()) }
+        }
+    }
+
+    @Test
+    fun `bulk marks and deletion stay within the shown kind`() = runTest(dispatcher) {
+        val groups = listOf(testGroup(1, listOf(1, 2)), testGroup(2, listOf(3, 4), MediaKind.VIDEO))
+        val deleter = systemDeleter(sender)
+        withDeletion(dir, dispatcher, groups, deleter) { controller, coordinator ->
+            controller.selectAllButBest()
+            advanceUntilIdle()
+            assertEquals(setOf(2L, 4L), controller.selected.value)
+
+            controller.clearSelection(MediaKind.VIDEO)
+            assertEquals(setOf(2L), controller.selected.value)
+            controller.keepOldestAllGroups(MediaKind.VIDEO)
+            assertEquals(setOf(2L, 4L), controller.selected.value)
+
+            coordinator.request(permanent = false, kind = MediaKind.VIDEO)
+            coordinator.confirmShown()
+            advanceUntilIdle()
+            verify(exactly = 1) { deleter.createRequest(listOf(testUri(4)), false) }
+        }
+    }
+}

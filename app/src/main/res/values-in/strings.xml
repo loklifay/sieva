@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · Duplikat</string>
 
     <string name="scan_title">Cari duplikat</string>
-    <string name="scan_subtitle">Pindai galeri untuk menemukan foto yang identik dan mirip.</string>
+    <string name="scan_subtitle">Pindai galeri untuk menemukan file yang identik dan mirip.</string>
+    <string name="kind_photos">Foto</string>
+    <string name="kind_videos">Video</string>
+    <string name="kind_audio">Audio</string>
+    <string name="kind_audio_hint">Hanya salinan identik</string>
+    <string name="kind_refused">Android tidak memberikan akses ke file ini. Anda dapat mengizinkannya di setelan sistem.</string>
     <string name="scan_method">Yang dicari</string>
     <string name="scan_method_exact">Hanya yang identik</string>
     <string name="scan_method_perceptual">Hanya yang mirip</string>
@@ -67,7 +72,7 @@
     <string name="albums_mode_include">Hanya ini</string>
     <string name="albums_mode_exclude">Semua kecuali</string>
     <plurals name="albums_count">
-        <item quantity="other">%1$d foto</item>
+        <item quantity="other">%1$d file</item>
     </plurals>
     <string name="albums_empty">Tidak ada album</string>
     <string name="albums_missing">Tidak ada di galeri</string>
@@ -83,7 +88,7 @@
     <string name="permission_select_more">Pilih foto lainnya</string>
 
     <string name="scanning_title">Memindai…</string>
-    <string name="scanning_phase_scanning">Mengumpulkan foto</string>
+    <string name="scanning_phase_scanning">Mengumpulkan file</string>
     <string name="scanning_phase_hashing">Membaca konten</string>
     <string name="scanning_phase_comparing">Membandingkan gambar</string>
     <string name="scanning_phase_verifying">Memverifikasi kecocokan</string>
@@ -94,6 +99,7 @@
     <string name="scan_error_text">Terjadi kesalahan saat membaca galeri. Coba lagi.</string>
 
     <string name="results_title">Duplikat</string>
+    <string name="results_filter_all">Semua</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="other">%1$d grup</item>
@@ -141,28 +147,32 @@
     <string name="delete_mode_permanent">Hapus permanen</string>
     <string name="delete_action">Hapus yang dipilih</string>
     <plurals name="delete_confirm_title">
-        <item quantity="other">Hapus %1$d foto?</item>
+        <item quantity="other">Hapus %1$d file?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="other">%1$d foto (%2$s) akan dipindahkan ke Sampah. Anda dapat memulihkannya selama 30 hari.</item>
+        <item quantity="other">%1$d file (%2$s) akan dipindahkan ke Sampah. Anda dapat memulihkannya selama 30 hari.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="other">%1$d foto (%2$s) akan dihapus secara permanen. Tindakan ini tidak dapat diurungkan.</item>
+        <item quantity="other">%1$d file (%2$s) akan dihapus secara permanen. Tindakan ini tidak dapat diurungkan.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="other">%1$d grup akan terhapus seluruhnya — tidak akan tersisa satu pun salinan dari foto tersebut.</item>
+        <item quantity="other">%1$d grup akan terhapus seluruhnya — tidak akan tersisa satu pun salinan dari file tersebut.</item>
     </plurals>
     <string name="delete_failed">Sistem tidak dapat memulai penghapusan. Coba lagi.</string>
     <string name="exclusions_not_saved">Koreksi tidak tersimpan. Koreksi akan hilang saat aplikasi ditutup.</string>
     <plurals name="delete_refused">
-        <item quantity="other">%1$d foto tidak dapat dihapus.</item>
+        <item quantity="other">%1$d file tidak dapat dihapus.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="other">%1$d foto terpilih lainnya masih menunggu dihapus.</item>
+        <item quantity="other">%1$d file terpilih lainnya masih menunggu dihapus.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="other">Hapus %1$d lagi</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="other">%1$d file dipertahankan: berubah setelah pemindaian atau salinannya tidak dapat dipastikan.</item>
+    </plurals>
+    <string name="delete_checking">Memeriksa salinan: %1$d%%</string>
     <string name="tile_marked_for_deletion">Ditandai untuk dihapus</string>
 
     <string name="viewer_difference">Perbedaan</string>
@@ -177,6 +187,10 @@
     <string name="viewer_delete_best">Tandai salinan terbaik untuk dihapus</string>
     <string name="viewer_unmark">Simpan salinan ini</string>
     <string name="viewer_favorite">Di favorit</string>
+    <string name="viewer_play">Putar</string>
+    <string name="viewer_pause">Jeda</string>
+    <string name="viewer_seek">Posisi</string>
+    <string name="viewer_play_failed">File ini tidak dapat diputar di perangkat ini.</string>
 
     <string name="notif_channel_progress_name">Progres pemindaian</string>
     <string name="notif_channel_result_name">Hasil pemindaian</string>

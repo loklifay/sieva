@@ -1,11 +1,12 @@
 package dev.loklifay.sieva.ui.screens.scan
 
 import dev.loklifay.sieva.data.settings.SettingsRepository
-import dev.loklifay.sieva.engine.GalleryImageSource
+import dev.loklifay.sieva.engine.MediaSource
 import dev.loklifay.sieva.engine.model.GalleryAlbum
 import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.ScanSettings
 import app.cash.turbine.test
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.engine.model.ScanPhase
 import dev.loklifay.sieva.engine.model.ScanProgress
 import dev.loklifay.sieva.scan.ScanController
@@ -16,6 +17,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,7 +38,7 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScanSetupViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val images = mockk<GalleryImageSource>()
+    private val images = mockk<MediaSource>()
     private val repository = mockk<SettingsRepository> { coEvery { save(any()) } just Runs }
     private val scanState = MutableStateFlow<ScanState>(ScanState.Idle)
     private val controller = mockk<ScanController> { every { state } returns scanState }
@@ -81,18 +83,35 @@ class ScanSetupViewModelTest {
         }
 
     @Test
+    fun `the last kind cannot be turned off and a scan takes only the readable ones`() = runTest(dispatcher) {
+        every { repository.scanSettings } returns flowOf(ScanSettings())
+        every { controller.start(any()) } just Runs
+        val model = viewModel()
+        advanceUntilIdle()
+
+        model.setKind(MediaKind.PHOTO, false)
+        assertEquals(setOf(MediaKind.PHOTO), model.settings.value?.kinds)
+        model.setKind(MediaKind.VIDEO, true)
+        model.start(readable = setOf(MediaKind.PHOTO))
+        verify(exactly = 1) { controller.start(ScanSettings()) }
+
+        model.start(readable = setOf(MediaKind.AUDIO))
+        verify(exactly = 1) { controller.start(any()) }
+    }
+
+    @Test
     fun `reopening the album list reloads it`() = runTest(dispatcher) {
         every { repository.scanSettings } returns flowOf(ScanSettings())
         val first = listOf(GalleryAlbum("A", 1, null))
-        coEvery { images.albums() } returns first
+        coEvery { images.albums(any()) } returns first
         val model = viewModel()
-        model.loadAlbums()
+        model.loadAlbums(setOf(MediaKind.PHOTO))
         advanceUntilIdle()
         assertEquals(first, model.albums.value)
 
         val gate = CompletableDeferred<List<GalleryAlbum>>()
-        coEvery { images.albums() } coAnswers { gate.await() }
-        model.loadAlbums()
+        coEvery { images.albums(any()) } coAnswers { gate.await() }
+        model.loadAlbums(setOf(MediaKind.PHOTO))
         advanceUntilIdle()
         assertNull(model.albums.value)
         gate.complete(emptyList())

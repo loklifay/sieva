@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · Duplikate</string>
 
     <string name="scan_title">Duplikate finden</string>
-    <string name="scan_subtitle">Durchsuchen Sie Ihre Galerie nach identischen und ähnlichen Fotos.</string>
+    <string name="scan_subtitle">Durchsuchen Sie Ihre Galerie nach identischen und ähnlichen Dateien.</string>
+    <string name="kind_photos">Fotos</string>
+    <string name="kind_videos">Videos</string>
+    <string name="kind_audio">Audio</string>
+    <string name="kind_audio_hint">Nur identische Kopien</string>
+    <string name="kind_refused">Android hat den Zugriff auf diese Dateien nicht erlaubt. Sie können ihn in den Systemeinstellungen erlauben.</string>
     <string name="scan_method">Wonach suchen</string>
     <string name="scan_method_exact">Nur identische</string>
     <string name="scan_method_perceptual">Nur ähnliche</string>
@@ -69,8 +74,8 @@
     <string name="albums_mode_include">Nur diese</string>
     <string name="albums_mode_exclude">Alle außer</string>
     <plurals name="albums_count">
-        <item quantity="one">%1$d Foto</item>
-        <item quantity="other">%1$d Fotos</item>
+        <item quantity="one">%1$d Datei</item>
+        <item quantity="other">%1$d Dateien</item>
     </plurals>
     <string name="albums_empty">Keine Alben gefunden</string>
     <string name="albums_missing">Nicht in der Galerie</string>
@@ -86,7 +91,7 @@
     <string name="permission_select_more">Weitere Fotos auswählen</string>
 
     <string name="scanning_title">Suche läuft…</string>
-    <string name="scanning_phase_scanning">Fotos werden gesammelt</string>
+    <string name="scanning_phase_scanning">Dateien werden gesammelt</string>
     <string name="scanning_phase_hashing">Inhalt wird gelesen</string>
     <string name="scanning_phase_comparing">Bilder werden verglichen</string>
     <string name="scanning_phase_verifying">Treffer werden geprüft</string>
@@ -97,6 +102,7 @@
     <string name="scan_error_text">Beim Lesen der Galerie ist ein Fehler aufgetreten. Versuche es erneut.</string>
 
     <string name="results_title">Duplikate</string>
+    <string name="results_filter_all">Alle</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="one">%1$d Gruppe</item>
@@ -149,35 +155,40 @@
     <string name="delete_mode_permanent">Endgültig</string>
     <string name="delete_action">Auswahl löschen</string>
     <plurals name="delete_confirm_title">
-        <item quantity="one">%1$d Foto löschen?</item>
-        <item quantity="other">%1$d Fotos löschen?</item>
+        <item quantity="one">%1$d Datei löschen?</item>
+        <item quantity="other">%1$d Dateien löschen?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="one">%1$d Foto (%2$s) wird in den Papierkorb verschoben. Sie können es 30 Tage lang wiederherstellen.</item>
-        <item quantity="other">%1$d Fotos (%2$s) werden in den Papierkorb verschoben. Sie können sie 30 Tage lang wiederherstellen.</item>
+        <item quantity="one">%1$d Datei (%2$s) wird in den Papierkorb verschoben. Sie können sie 30 Tage lang wiederherstellen.</item>
+        <item quantity="other">%1$d Dateien (%2$s) werden in den Papierkorb verschoben. Sie können sie 30 Tage lang wiederherstellen.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="one">%1$d Foto (%2$s) wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.</item>
-        <item quantity="other">%1$d Fotos (%2$s) werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="one">%1$d Datei (%2$s) wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">%1$d Dateien (%2$s) werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="one">%1$d Gruppe würde vollständig gelöscht — von dieser Aufnahme bliebe keine Kopie übrig.</item>
-        <item quantity="other">%1$d Gruppen würden vollständig gelöscht — von diesen Aufnahmen bliebe keine Kopie übrig.</item>
+        <item quantity="one">%1$d Gruppe würde vollständig gelöscht — von dieser Datei bliebe keine Kopie übrig.</item>
+        <item quantity="other">%1$d Gruppen würden vollständig gelöscht — von diesen Dateien bliebe keine Kopie übrig.</item>
     </plurals>
     <string name="delete_failed">Das System konnte das Löschen nicht starten. Versuche es erneut.</string>
     <string name="exclusions_not_saved">Korrektur nicht gespeichert. Sie geht verloren, wenn die App geschlossen wird.</string>
     <plurals name="delete_refused">
-        <item quantity="one">%1$d Foto konnte nicht gelöscht werden.</item>
-        <item quantity="other">%1$d Fotos konnten nicht gelöscht werden.</item>
+        <item quantity="one">%1$d Datei konnte nicht gelöscht werden.</item>
+        <item quantity="other">%1$d Dateien konnten nicht gelöscht werden.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="one">%1$d weiteres ausgewähltes Foto wartet noch auf das Löschen.</item>
-        <item quantity="other">%1$d weitere ausgewählte Fotos warten noch auf das Löschen.</item>
+        <item quantity="one">%1$d weitere ausgewählte Datei wartet noch auf das Löschen.</item>
+        <item quantity="other">%1$d weitere ausgewählte Dateien warten noch auf das Löschen.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="one">%1$d weiteres löschen</item>
         <item quantity="other">%1$d weitere löschen</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="one">%1$d Datei wurde behalten: Sie hat sich nach dem Scan geändert oder ihre Kopie ließ sich nicht bestätigen.</item>
+        <item quantity="other">%1$d Dateien wurden behalten: Sie haben sich nach dem Scan geändert oder ihre Kopien ließen sich nicht bestätigen.</item>
+    </plurals>
+    <string name="delete_checking">Kopien werden geprüft: %1$d%%</string>
     <string name="tile_marked_for_deletion">Zum Löschen markiert</string>
 
     <string name="viewer_difference">Unterschied</string>
@@ -192,6 +203,10 @@
     <string name="viewer_delete_best">Beste Kopie zum Löschen markieren</string>
     <string name="viewer_unmark">Diese Kopie behalten</string>
     <string name="viewer_favorite">In Favoriten</string>
+    <string name="viewer_play">Wiedergeben</string>
+    <string name="viewer_pause">Pause</string>
+    <string name="viewer_seek">Position</string>
+    <string name="viewer_play_failed">Diese Datei kann auf diesem Gerät nicht wiedergegeben werden.</string>
 
     <string name="notif_channel_progress_name">Suchfortschritt</string>
     <string name="notif_channel_result_name">Suchergebnisse</string>

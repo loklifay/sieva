@@ -4,8 +4,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import dev.loklifay.sieva.engine.model.DuplicateGroup
-import dev.loklifay.sieva.engine.model.DuplicateImage
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.DuplicateItem
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.ui.theme.SievaTheme
 import org.junit.Assert.assertEquals
@@ -22,9 +22,9 @@ class GroupCardItemsTest {
 
     private fun group(count: Int) = DuplicateGroup(
         id = 1,
-        images = List(count) { i ->
-            DuplicateImage(
-                image = GalleryImage(
+        items = List(count) { i ->
+            DuplicateItem(
+                media = MediaItem(
                     id = i.toLong(),
                     uri = "content://media/external/images/media/$i",
                     displayName = "img$i.jpg",

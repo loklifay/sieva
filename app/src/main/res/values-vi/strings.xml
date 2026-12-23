@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · Trùng lặp</string>
 
     <string name="scan_title">Tìm ảnh trùng lặp</string>
-    <string name="scan_subtitle">Quét thư viện để tìm ảnh giống hệt và ảnh tương tự.</string>
+    <string name="scan_subtitle">Quét thư viện để tìm tệp giống hệt và tệp tương tự.</string>
+    <string name="kind_photos">Ảnh</string>
+    <string name="kind_videos">Video</string>
+    <string name="kind_audio">Âm thanh</string>
+    <string name="kind_audio_hint">Chỉ các bản sao giống hệt</string>
+    <string name="kind_refused">Android không cấp quyền truy cập các tệp này. Bạn có thể cho phép trong cài đặt hệ thống.</string>
     <string name="scan_method">Tìm gì</string>
     <string name="scan_method_exact">Chỉ ảnh giống hệt</string>
     <string name="scan_method_perceptual">Chỉ ảnh tương tự</string>
@@ -67,7 +72,7 @@
     <string name="albums_mode_include">Chỉ album này</string>
     <string name="albums_mode_exclude">Tất cả trừ</string>
     <plurals name="albums_count">
-        <item quantity="other">%1$d ảnh</item>
+        <item quantity="other">%1$d tệp</item>
     </plurals>
     <string name="albums_empty">Không tìm thấy album</string>
     <string name="albums_missing">Không có trong thư viện</string>
@@ -83,7 +88,7 @@
     <string name="permission_select_more">Chọn thêm ảnh</string>
 
     <string name="scanning_title">Đang quét…</string>
-    <string name="scanning_phase_scanning">Đang thu thập ảnh</string>
+    <string name="scanning_phase_scanning">Đang thu thập tệp</string>
     <string name="scanning_phase_hashing">Đang đọc nội dung</string>
     <string name="scanning_phase_comparing">Đang so sánh ảnh</string>
     <string name="scanning_phase_verifying">Đang xác minh kết quả</string>
@@ -94,6 +99,7 @@
     <string name="scan_error_text">Đã xảy ra lỗi khi đọc thư viện. Hãy thử lại.</string>
 
     <string name="results_title">Ảnh trùng lặp</string>
+    <string name="results_filter_all">Tất cả</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="other">%1$d nhóm</item>
@@ -141,28 +147,32 @@
     <string name="delete_mode_permanent">Xoá vĩnh viễn</string>
     <string name="delete_action">Xoá mục đã chọn</string>
     <plurals name="delete_confirm_title">
-        <item quantity="other">Xoá %1$d ảnh?</item>
+        <item quantity="other">Xoá %1$d tệp?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="other">%1$d ảnh (%2$s) sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục trong vòng 30 ngày.</item>
+        <item quantity="other">%1$d tệp (%2$s) sẽ được chuyển vào Thùng rác. Bạn có thể khôi phục trong vòng 30 ngày.</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="other">%1$d ảnh (%2$s) sẽ bị xoá vĩnh viễn. Không thể hoàn tác thao tác này.</item>
+        <item quantity="other">%1$d tệp (%2$s) sẽ bị xoá vĩnh viễn. Không thể hoàn tác thao tác này.</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="other">%1$d nhóm sẽ bị xoá hoàn toàn — không còn lại bản sao nào của những ảnh đó.</item>
+        <item quantity="other">%1$d nhóm sẽ bị xoá hoàn toàn — không còn lại bản sao nào của những tệp đó.</item>
     </plurals>
     <string name="delete_failed">Hệ thống không thể bắt đầu xoá. Hãy thử lại.</string>
     <string name="exclusions_not_saved">Chưa lưu được chỉnh sửa. Chỉnh sửa sẽ mất khi đóng ứng dụng.</string>
     <plurals name="delete_refused">
-        <item quantity="other">Không thể xóa %1$d ảnh.</item>
+        <item quantity="other">Không thể xoá %1$d tệp.</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="other">Còn %1$d ảnh đã chọn đang chờ xóa.</item>
+        <item quantity="other">Còn %1$d tệp đã chọn đang chờ xoá.</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="other">Xóa thêm %1$d</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="other">Đã giữ lại %1$d tệp: tệp đã thay đổi sau khi quét hoặc không thể xác nhận bản sao.</item>
+    </plurals>
+    <string name="delete_checking">Đang kiểm tra bản sao: %1$d%%</string>
     <string name="tile_marked_for_deletion">Đã đánh dấu để xoá</string>
 
     <string name="viewer_difference">Khác biệt</string>
@@ -177,6 +187,10 @@
     <string name="viewer_delete_best">Đánh dấu bản tốt nhất để xoá</string>
     <string name="viewer_unmark">Giữ bản này</string>
     <string name="viewer_favorite">Trong mục yêu thích</string>
+    <string name="viewer_play">Phát</string>
+    <string name="viewer_pause">Tạm dừng</string>
+    <string name="viewer_seek">Vị trí</string>
+    <string name="viewer_play_failed">Không thể phát tệp này trên thiết bị này.</string>
 
     <string name="notif_channel_progress_name">Tiến trình quét</string>
     <string name="notif_channel_result_name">Kết quả quét</string>

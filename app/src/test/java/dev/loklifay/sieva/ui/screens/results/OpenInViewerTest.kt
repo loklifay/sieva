@@ -1,7 +1,7 @@
 package dev.loklifay.sieva.ui.screens.results
 
 import android.app.Activity
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -14,7 +14,7 @@ import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class OpenInViewerTest {
-    private val image = GalleryImage(
+    private val image = MediaItem(
         id = 1L,
         uri = "content://media/external/images/media/1",
         displayName = "broken.heic",

@@ -1,8 +1,9 @@
 package dev.loklifay.sieva.data.cache
 
 import dev.loklifay.sieva.engine.ColorHistogram
+import dev.loklifay.sieva.engine.FrameSignature
 import dev.loklifay.sieva.engine.PerceptualHash
-import dev.loklifay.sieva.engine.model.GalleryImage
+import dev.loklifay.sieva.engine.model.MediaItem
 import dev.loklifay.sieva.util.SievaLog
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -11,10 +12,10 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Hashes kept between scans, keyed by image id. An entry is reused only while `(dateModified, size)` match.
+ * Hashes of one kind of file kept between scans. An entry is reused only while its `(dateModified, size)` match.
  * Thread-safe: reads and writes are lock-free, loading, persisting and clearing are serialized.
  */
-class ScanCache(private val directory: File) {
+class ScanCache(private val directory: File, private val fileName: String = FILE_NAME) {
     // Immutable and replaced whole through map.compute, so a persist snapshot never sees a half-updated entry.
     private class Entry(
         val dateModified: Long,
@@ -23,8 +24,9 @@ class ScanCache(private val directory: File) {
         val pHash: LongArray? = null,
         val pixelDigest: String? = null,
         val histogram: IntArray? = null,
+        val frames: FrameSignature? = null,
     ) {
-        fun matches(image: GalleryImage): Boolean =
+        fun matches(image: MediaItem): Boolean =
             dateModified == image.dateModifiedSeconds && size == image.sizeBytes
 
         fun copy(
@@ -32,7 +34,8 @@ class ScanCache(private val directory: File) {
             pHash: LongArray? = this.pHash,
             pixelDigest: String? = this.pixelDigest,
             histogram: IntArray? = this.histogram,
-        ) = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram)
+            frames: FrameSignature? = this.frames,
+        ) = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram, frames)
     }
 
     // Replaced rather than cleared: ConcurrentHashMap.clear() misses entries while concurrent inserts resize it.
@@ -59,24 +62,28 @@ class ScanCache(private val directory: File) {
         }
     }
 
-    fun getContentHash(image: GalleryImage): String? = if (enabled) valid(image)?.contentHash else null
+    fun getContentHash(image: MediaItem): String? = if (enabled) valid(image)?.contentHash else null
 
-    fun putContentHash(image: GalleryImage, hash: String) = update(image) { it.copy(contentHash = hash) }
+    fun putContentHash(image: MediaItem, hash: String) = update(image) { it.copy(contentHash = hash) }
 
-    fun getPerceptualHash(image: GalleryImage): PerceptualHash? =
+    fun getPerceptualHash(image: MediaItem): PerceptualHash? =
         if (enabled) valid(image)?.pHash?.let { PerceptualHash(it.copyOf()) } else null
 
-    fun putPerceptualHash(image: GalleryImage, hash: PerceptualHash) =
+    fun putPerceptualHash(image: MediaItem, hash: PerceptualHash) =
         update(image) { it.copy(pHash = hash.bits.copyOf()) }
 
-    fun getPixelDigest(image: GalleryImage): String? = if (enabled) valid(image)?.pixelDigest else null
+    fun getPixelDigest(image: MediaItem): String? = if (enabled) valid(image)?.pixelDigest else null
 
-    fun putPixelDigest(image: GalleryImage, digest: String) = update(image) { it.copy(pixelDigest = digest) }
+    fun putPixelDigest(image: MediaItem, digest: String) = update(image) { it.copy(pixelDigest = digest) }
 
-    fun getColorHistogram(image: GalleryImage): IntArray? = if (enabled) valid(image)?.histogram?.copyOf() else null
+    fun getColorHistogram(image: MediaItem): IntArray? = if (enabled) valid(image)?.histogram?.copyOf() else null
 
-    fun putColorHistogram(image: GalleryImage, histogram: IntArray) =
+    fun putColorHistogram(image: MediaItem, histogram: IntArray) =
         update(image) { it.copy(histogram = histogram.copyOf()) }
+
+    fun getFrameSignature(video: MediaItem): FrameSignature? = if (enabled) valid(video)?.frames else null
+
+    fun putFrameSignature(video: MediaItem, frames: FrameSignature) = update(video) { it.copy(frames = frames) }
 
     /** Drops entries for files no longer in the gallery. */
     fun retainOnly(currentIds: Set<Long>) {
@@ -146,7 +153,8 @@ class ScanCache(private val directory: File) {
             val pHash = if (flags and FLAG_PHASH != 0) LongArray(PerceptualHash.WORDS) { input.readLong() } else null
             val pixelDigest = if (flags and FLAG_PIXELS != 0) input.readUTF() else null
             val histogram = if (flags and FLAG_HISTOGRAM != 0) readHistogram(input) else null
-            val entry = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram)
+            val frames = if (flags and FLAG_FRAMES != 0) readFrames(input) else null
+            val entry = Entry(dateModified, size, contentHash, pHash, pixelDigest, histogram, frames)
             requireFormat(entries.put(id, entry) == null) { "scan cache: duplicate id $id" }
         }
         requireFormat(input.read() == -1) { "scan cache: trailing bytes after $count entries" }
@@ -161,6 +169,25 @@ class ScanCache(private val directory: File) {
         }
     }
 
+    /** A byte with one bit per frame present, then the hashes of those frames. */
+    private fun readFrames(input: DataInputStream): FrameSignature {
+        val present = input.readUnsignedByte()
+        return FrameSignature(
+            List(FrameSignature.FRAME_COUNT) { frame ->
+                if (present and (1 shl frame) == 0) return@List null
+                PerceptualHash(LongArray(PerceptualHash.WORDS) { input.readLong() })
+            },
+        )
+    }
+
+    private fun writeFrames(output: DataOutputStream, signature: FrameSignature) {
+        val present = signature.frames.foldIndexed(0) { index, bits, hash ->
+            if (hash != null) bits or (1 shl index) else bits
+        }
+        output.writeByte(present)
+        signature.frames.filterNotNull().forEach { it.bits.forEach(output::writeLong) }
+    }
+
     private fun write(output: DataOutputStream, snapshot: List<Pair<Long, Entry>>) {
         output.writeInt(MAGIC)
         output.writeInt(snapshot.size)
@@ -169,11 +196,13 @@ class ScanCache(private val directory: File) {
             val pHash = entry.pHash
             val pixelDigest = entry.pixelDigest
             val histogram = entry.histogram
+            val frames = entry.frames
             var flags = 0
             if (contentHash != null) flags = flags or FLAG_CONTENT
             if (pHash != null) flags = flags or FLAG_PHASH
             if (pixelDigest != null) flags = flags or FLAG_PIXELS
             if (histogram != null) flags = flags or FLAG_HISTOGRAM
+            if (frames != null) flags = flags or FLAG_FRAMES
             output.writeLong(id)
             output.writeLong(entry.dateModified)
             output.writeLong(entry.size)
@@ -185,15 +214,16 @@ class ScanCache(private val directory: File) {
                 output.writeInt(it.size)
                 it.forEach(output::writeInt)
             }
+            frames?.let { writeFrames(output, it) }
         }
     }
 
-    private fun valid(image: GalleryImage): Entry? {
+    private fun valid(image: MediaItem): Entry? {
         ensureLoaded()
         return map[image.id]?.takeIf { it.matches(image) }
     }
 
-    private fun update(image: GalleryImage, change: (Entry) -> Entry) {
+    private fun update(image: MediaItem, change: (Entry) -> Entry) {
         if (!enabled) return
         ensureLoaded()
         val target = map
@@ -204,7 +234,7 @@ class ScanCache(private val directory: File) {
         if (!enabled) target.remove(image.id)
     }
 
-    private fun file(): File = File(directory, FILE_NAME)
+    private fun file(): File = File(directory, fileName)
 
     private companion object {
         const val FILE_NAME = "scan-hash-cache.bin"
@@ -213,7 +243,8 @@ class ScanCache(private val directory: File) {
         const val FLAG_PHASH = 2
         const val FLAG_PIXELS = 4
         const val FLAG_HISTOGRAM = 8
-        const val KNOWN_FLAGS = FLAG_CONTENT or FLAG_PHASH or FLAG_PIXELS or FLAG_HISTOGRAM
+        const val FLAG_FRAMES = 16
+        const val KNOWN_FLAGS = FLAG_CONTENT or FLAG_PHASH or FLAG_PIXELS or FLAG_HISTOGRAM or FLAG_FRAMES
         const val HEADER_BYTES = 2 * Int.SIZE_BYTES
         const val MIN_ENTRY_BYTES = 3 * Long.SIZE_BYTES + 1
     }

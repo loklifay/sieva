@@ -3,7 +3,12 @@
     <string name="app_name">Sieva · ထပ်နေသောပုံများ</string>
 
     <string name="scan_title">ထပ်နေသောပုံများ ရှာရန်</string>
-    <string name="scan_subtitle">ဂယ်လရီထဲရှိ ထပ်တူနှင့် ဆင်တူ ဓာတ်ပုံများကို စကင်ဖတ်ပါ။</string>
+    <string name="scan_subtitle">ဂယ်လရီထဲရှိ ထပ်တူနှင့် ဆင်တူ ဖိုင်များကို စကင်ဖတ်ပါ။</string>
+    <string name="kind_photos">ဓာတ်ပုံ</string>
+    <string name="kind_videos">ဗီဒီယို</string>
+    <string name="kind_audio">အသံ</string>
+    <string name="kind_audio_hint">ထပ်တူ မိတ္တူများသာ</string>
+    <string name="kind_refused">Android က ဤဖိုင်များကို ဝင်ခွင့်မပေးပါ။ စနစ်ဆက်တင်တွင် ခွင့်ပြုနိုင်သည်။</string>
     <string name="scan_method">ဘာကို ရှာမလဲ</string>
     <string name="scan_method_exact">ထပ်တူများသာ</string>
     <string name="scan_method_perceptual">ဆင်တူများသာ</string>
@@ -67,7 +72,7 @@
     <string name="albums_mode_include">ရွေးထားသည်များသာ</string>
     <string name="albums_mode_exclude">ရွေးထားသည်မှလွဲ၍</string>
     <plurals name="albums_count">
-        <item quantity="other">ဓာတ်ပုံ %1$d ပုံ</item>
+        <item quantity="other">ဖိုင် %1$d ခု</item>
     </plurals>
     <string name="albums_empty">အယ်လ်ဘမ် မတွေ့ပါ</string>
     <string name="albums_missing">ဂယ်လာရီတွင် မရှိပါ</string>
@@ -83,7 +88,7 @@
     <string name="permission_select_more">ဓာတ်ပုံ ထပ်ရွေးရန်</string>
 
     <string name="scanning_title">စကင်ဖတ်နေသည်…</string>
-    <string name="scanning_phase_scanning">ဓာတ်ပုံများ စုဆောင်းနေသည်</string>
+    <string name="scanning_phase_scanning">ဖိုင်များ စုဆောင်းနေသည်</string>
     <string name="scanning_phase_hashing">အကြောင်းအရာ ဖတ်နေသည်</string>
     <string name="scanning_phase_comparing">ပုံများ နှိုင်းယှဉ်နေသည်</string>
     <string name="scanning_phase_verifying">ကိုက်ညီမှုများ စစ်ဆေးနေသည်</string>
@@ -94,6 +99,7 @@
     <string name="scan_error_text">ဂယ်လရီကို ဖတ်နေစဉ် တစ်ခုခု မှားသွားသည်။ ထပ်စမ်းကြည့်ပါ။</string>
 
     <string name="results_title">ထပ်နေသောပုံများ</string>
+    <string name="results_filter_all">အားလုံး</string>
     <string name="results_summary">%1$s · %2$s · %3$s</string>
     <plurals name="results_groups">
         <item quantity="other">အုပ်စု %1$d စု</item>
@@ -141,28 +147,32 @@
     <string name="delete_mode_permanent">အပြီးဖျက်ရန်</string>
     <string name="delete_action">ရွေးထားသည်များ ဖျက်ရန်</string>
     <plurals name="delete_confirm_title">
-        <item quantity="other">ဓာတ်ပုံ %1$d ပုံကို ဖျက်မလား?</item>
+        <item quantity="other">ဖိုင် %1$d ခုကို ဖျက်မလား?</item>
     </plurals>
     <plurals name="delete_confirm_trash">
-        <item quantity="other">ဓာတ်ပုံ %1$d ပုံ (%2$s) ကို အမှိုက်ပုံးသို့ ရွှေ့မည်။ ရက် 30 အတွင်း ပြန်ယူနိုင်သည်။</item>
+        <item quantity="other">ဖိုင် %1$d ခု (%2$s) ကို အမှိုက်ပုံးသို့ ရွှေ့မည်။ ရက် 30 အတွင်း ပြန်ယူနိုင်သည်။</item>
     </plurals>
     <plurals name="delete_confirm_permanent">
-        <item quantity="other">ဓာတ်ပုံ %1$d ပုံ (%2$s) ကို အပြီးတိုင် ဖျက်မည်။ ဤလုပ်ဆောင်ချက်ကို ပြန်ပြင်၍ မရပါ။</item>
+        <item quantity="other">ဖိုင် %1$d ခု (%2$s) ကို အပြီးတိုင် ဖျက်မည်။ ဤလုပ်ဆောင်ချက်ကို ပြန်ပြင်၍ မရပါ။</item>
     </plurals>
     <plurals name="delete_confirm_wipe">
-        <item quantity="other">အုပ်စု %1$d စု လုံးဝ ပျောက်သွားမည် — ထိုပုံများ၏ မိတ္တူ တစ်ခုမျှ ကျန်တော့မည် မဟုတ်ပါ။</item>
+        <item quantity="other">အုပ်စု %1$d စု လုံးဝ ပျောက်သွားမည် — ထိုဖိုင်များ၏ မိတ္တူ တစ်ခုမျှ ကျန်တော့မည် မဟုတ်ပါ။</item>
     </plurals>
     <string name="delete_failed">စနစ်က ဖျက်ခြင်းကို စတင်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။</string>
     <string name="exclusions_not_saved">ပြင်ဆင်ချက်ကို မသိမ်းနိုင်ပါ။ အက်ပ်ကို ပိတ်လိုက်လျှင် ပျောက်သွားပါမည်။</string>
     <plurals name="delete_refused">
-        <item quantity="other">ဓာတ်ပုံ %1$d ပုံကို ဖျက်၍ မရပါ။</item>
+        <item quantity="other">ဖိုင် %1$d ခုကို ဖျက်၍ မရပါ။</item>
     </plurals>
     <plurals name="delete_more_pending">
-        <item quantity="other">ရွေးထားသော ဓာတ်ပုံ %1$d ပုံ ဖျက်ရန် ကျန်နေသေးသည်။</item>
+        <item quantity="other">ရွေးထားသော ဖိုင် %1$d ခု ဖျက်ရန် ကျန်နေသေးသည်။</item>
     </plurals>
     <plurals name="delete_more_action">
         <item quantity="other">နောက်ထပ် %1$d ပုံ ဖျက်မည်</item>
     </plurals>
+    <plurals name="delete_kept">
+        <item quantity="other">ဖိုင် %1$d ခုကို ချန်ထားသည်။ စကင်ဖတ်ပြီးနောက် ပြောင်းလဲသွားသည် သို့မဟုတ် မိတ္တူကို အတည်မပြုနိုင်ပါ။</item>
+    </plurals>
+    <string name="delete_checking">မိတ္တူများ စစ်ဆေးနေသည်: %1$d%%</string>
     <string name="tile_marked_for_deletion">ဖျက်ရန် မှတ်ထားသည်</string>
 
     <string name="viewer_difference">ကွာခြားချက်</string>
@@ -177,6 +187,10 @@
     <string name="viewer_delete_best">အကောင်းဆုံးမိတ္တူကို ဖျက်ရန် မှတ်ထားရန်</string>
     <string name="viewer_unmark">ဤမိတ္တူကို ထားရန်</string>
     <string name="viewer_favorite">အနှစ်သက်ဆုံးများတွင် ရှိသည်</string>
+    <string name="viewer_play">ဖွင့်ရန်</string>
+    <string name="viewer_pause">ခဏရပ်ရန်</string>
+    <string name="viewer_seek">နေရာ</string>
+    <string name="viewer_play_failed">ဤဖိုင်ကို ဤစက်တွင် ဖွင့်၍ မရပါ။</string>
 
     <string name="notif_channel_progress_name">စကင်ဖတ်မှု အခြေအနေ</string>
     <string name="notif_channel_result_name">စကင်ဖတ်မှု ရလဒ်များ</string>

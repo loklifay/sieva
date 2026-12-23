@@ -6,6 +6,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.util.GalleryAccess
 import dev.loklifay.sieva.util.GalleryPermission
 import javax.inject.Inject
@@ -15,7 +16,7 @@ interface ScanHost {
     /** Starts the foreground service for a running scan. */
     fun startService()
 
-    fun galleryAccess(): GalleryAccess
+    fun galleryAccess(kind: MediaKind): GalleryAccess
 
     /** The runtime permission deleting still needs, or null when none is missing. */
     fun missingDeletePermission(): String?
@@ -24,7 +25,7 @@ interface ScanHost {
 class AndroidScanHost @Inject constructor(@ApplicationContext private val context: Context) : ScanHost {
     override fun startService() = ScanService.start(context)
 
-    override fun galleryAccess(): GalleryAccess = GalleryPermission.access(context)
+    override fun galleryAccess(kind: MediaKind): GalleryAccess = GalleryPermission.access(context, kind)
 
     override fun missingDeletePermission(): String? = GalleryPermission.missingForDelete(context)
 }

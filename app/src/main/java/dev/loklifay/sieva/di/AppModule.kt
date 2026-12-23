@@ -2,16 +2,19 @@ package dev.loklifay.sieva.di
 
 import android.content.Context
 import dev.loklifay.sieva.data.cache.CachingContentReader
-import dev.loklifay.sieva.data.cache.DuplicateExclusions
-import dev.loklifay.sieva.data.cache.ScanCache
+import dev.loklifay.sieva.data.cache.ExclusionStores
+import dev.loklifay.sieva.data.cache.ScanCaches
+import dev.loklifay.sieva.data.media.ByteComparer
+import dev.loklifay.sieva.data.media.CurrentFiles
 import dev.loklifay.sieva.data.media.GalleryIds
+import dev.loklifay.sieva.data.media.MediaStoreByteComparer
 import dev.loklifay.sieva.data.media.MediaStoreContentReader
-import dev.loklifay.sieva.data.media.MediaStoreImageSource
+import dev.loklifay.sieva.data.media.MediaStoreSource
 import dev.loklifay.sieva.data.media.PhotoDeleter
 import dev.loklifay.sieva.data.settings.SettingsRepository
 import dev.loklifay.sieva.engine.DuplicateScanner
-import dev.loklifay.sieva.engine.GalleryImageSource
-import dev.loklifay.sieva.engine.ImageContentReader
+import dev.loklifay.sieva.engine.MediaSource
+import dev.loklifay.sieva.engine.ContentReader
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,35 +33,41 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun mediaStoreImageSource(@ApplicationContext context: Context): MediaStoreImageSource =
-        MediaStoreImageSource(context)
+    fun mediaStoreSource(@ApplicationContext context: Context): MediaStoreSource =
+        MediaStoreSource(context)
 
     @Provides
-    fun galleryImageSource(source: MediaStoreImageSource): GalleryImageSource = source
+    fun mediaSource(source: MediaStoreSource): MediaSource = source
 
     @Provides
-    fun galleryIds(source: MediaStoreImageSource): GalleryIds = source
+    fun galleryIds(source: MediaStoreSource): GalleryIds = source
 
     @Provides
-    @Singleton
-    fun scanCache(@ApplicationContext context: Context): ScanCache = ScanCache(context.filesDir)
+    fun currentFiles(source: MediaStoreSource): CurrentFiles = source
 
     @Provides
-    @Singleton
-    fun duplicateExclusions(@ApplicationContext context: Context): DuplicateExclusions =
-        DuplicateExclusions(context.filesDir)
+    fun byteComparer(@ApplicationContext context: Context): ByteComparer = MediaStoreByteComparer(context)
 
     @Provides
     @Singleton
-    fun imageContentReader(@ApplicationContext context: Context, cache: ScanCache): ImageContentReader =
-        CachingContentReader(MediaStoreContentReader(context), cache)
+    fun scanCaches(@ApplicationContext context: Context): ScanCaches = ScanCaches(context.filesDir)
+
+    @Provides
+    @Singleton
+    fun exclusionStores(@ApplicationContext context: Context): ExclusionStores =
+        ExclusionStores(context.filesDir)
+
+    @Provides
+    @Singleton
+    fun contentReader(@ApplicationContext context: Context, caches: ScanCaches): ContentReader =
+        CachingContentReader(MediaStoreContentReader(context), caches)
 
     @Provides
     @Singleton
     fun duplicateScanner(
-        source: GalleryImageSource,
-        reader: ImageContentReader,
-        exclusions: DuplicateExclusions,
+        source: MediaSource,
+        reader: ContentReader,
+        exclusions: ExclusionStores,
     ): DuplicateScanner = DuplicateScanner(source, reader, exclusions)
 
     @Provides

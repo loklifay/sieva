@@ -1,6 +1,6 @@
 package dev.loklifay.sieva.scan
 
-import dev.loklifay.sieva.data.cache.DuplicateExclusions
+import dev.loklifay.sieva.data.cache.ExclusionStores
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** Writes the user's corrections off the main thread. A failed write leaves them applied in memory only. */
 class ExclusionsSaver internal constructor(
-    private val exclusions: DuplicateExclusions,
+    private val exclusions: ExclusionStores,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher,
 ) {
