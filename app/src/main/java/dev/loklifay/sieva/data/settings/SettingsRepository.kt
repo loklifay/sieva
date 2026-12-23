@@ -65,6 +65,14 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
         emit(emptyPreferences())
     }
 
+    /** For settings whose default must not replace an unread value. Retries a failed read. */
+    private val storedData: Flow<Preferences> = dataStore.data.retryWhen { error, attempt ->
+        if (error !is IOException) return@retryWhen false
+        SievaLog.e("Settings could not be read, retrying", error)
+        delay(minOf(RETRY_BASE_MS shl attempt.coerceAtMost(RETRY_MAX_SHIFT).toInt(), RETRY_MAX_MS))
+        true
+    }
+
     private suspend fun write(transform: (MutablePreferences) -> Unit) {
         try {
             dataStore.edit(transform)
@@ -81,16 +89,8 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
         write { prefs -> prefs[Keys.THEME_MODE] = mode.name }
     }
 
-    /** Whether hashes are cached between scans. Off means nothing is written to disk. A failed read is retried. */
-    val cacheEnabled: Flow<Boolean> = dataStore.data
-        .map { prefs -> prefs[Keys.CACHE_ENABLED] ?: true }
-        // No fallback to the default: an unread setting must not turn the cache on.
-        .retryWhen { error, attempt ->
-            if (error !is IOException) return@retryWhen false
-            SievaLog.e("Cache setting could not be read, retrying", error)
-            delay(minOf(RETRY_BASE_MS shl attempt.coerceAtMost(RETRY_MAX_SHIFT).toInt(), RETRY_MAX_MS))
-            true
-        }
+    /** Off means nothing is written to disk. */
+    val cacheEnabled: Flow<Boolean> = storedData.map { prefs -> prefs[Keys.CACHE_ENABLED] ?: true }
 
     suspend fun saveCacheEnabled(enabled: Boolean) {
         write { prefs -> prefs[Keys.CACHE_ENABLED] = enabled }
@@ -103,7 +103,8 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
         write { prefs -> prefs[Keys.COLOR_GATE] = enabled }
     }
 
-    val scanSettings: Flow<ScanSettings> = data.map { prefs ->
+    /** The scan form saves these as a whole, so defaults shown for an unread value would overwrite it. */
+    val scanSettings: Flow<ScanSettings> = storedData.map { prefs ->
         ScanSettings(
             method = enumOrDefault(prefs[Keys.METHOD], HashMethod.BOTH),
             similarityThreshold = (prefs[Keys.THRESHOLD] ?: ScanSettings.DEFAULT_THRESHOLD)

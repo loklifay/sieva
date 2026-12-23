@@ -4,6 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import app.cash.turbine.test
+import dev.loklifay.sieva.engine.model.AlbumSelection
+import dev.loklifay.sieva.engine.model.HashMethod
 import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.engine.model.ScanSettings
 import kotlinx.coroutines.flow.Flow
@@ -46,6 +48,26 @@ class SettingsRepositoryTest {
             assertEquals(false, awaitItem())
             assertEquals(0, store.failures)
         }
+    }
+
+    @Test
+    fun `scan settings survive a failed read and an edit after it`() = runTest {
+        val store = FlakyStore()
+        val repository = SettingsRepository(store)
+        val stored = ScanSettings(
+            method = HashMethod.EXACT,
+            albums = AlbumSelection(AlbumSelection.Mode.EXCLUDE, setOf("Camera")),
+            kinds = setOf(MediaKind.VIDEO),
+        )
+        repository.save(stored)
+        store.failures = 2
+
+        val read = repository.scanSettings.first()
+        assertEquals(stored, read)
+
+        val edited = read.copy(similarityThreshold = ScanSettings.MIN_THRESHOLD)
+        repository.save(edited)
+        assertEquals(edited, repository.scanSettings.first())
     }
 
     @Test
