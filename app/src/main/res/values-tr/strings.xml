@@ -53,6 +53,9 @@
     <string name="settings_scanning">Tarama</string>
     <string name="settings_cache">Karma önbelleği</string>
     <string name="settings_cache_hint">Tekrarlanan taramaları hızlandırmak için değişmemiş dosyaların karmalarını yeniden kullan. Kapalıyken diskte hiçbir şey tutulmaz.</string>
+    <string name="settings_deletion">Silme</string>
+    <string name="settings_location_warning">Konum uyarısı</string>
+    <string name="settings_location_warning_hint">Birebir aynı kopyalar kalıcı olarak silinmeden önce, konumları ve diğer gizli verileri karşılaştırılamadıysa uyar.</string>
     <string name="settings_experiments">Deneyler</string>
     <string name="settings_color_gate">Benzerler için renk denetimi</string>
     <string name="settings_color_gate_hint">Benzerleri gruplarken renkleri de karşılaştır. Daha az yanlış eşleşme olur, ancak aynı karenin rengi büyük ölçüde değiştirilmiş bir kopyası gözden kaçabilir.</string>

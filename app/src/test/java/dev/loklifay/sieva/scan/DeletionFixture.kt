@@ -42,6 +42,7 @@ internal suspend fun TestScope.withDeletion(
     deleter: PhotoDeleter,
     host: FakeDeletionHost = FakeDeletionHost(),
     check: DeletionCheck = DeletionCheck(unchanged(groups)) { _, _, _ -> ByteMatch.SAME },
+    warnAboutLocation: Boolean = false,
     favorites: suspend (MediaKind, Collection<Long>) -> Set<Long> = { _, _ -> emptySet() },
     block: suspend TestScope.(ScanController, DeletionCoordinator) -> Unit,
 ) {
@@ -54,6 +55,7 @@ internal suspend fun TestScope.withDeletion(
     val settings = mockk<SettingsRepository> {
         every { colorGateEnabled } returns flowOf(false)
         every { cacheEnabled } returns flowOf(true)
+        every { locationWarningEnabled } returns flowOf(warnAboutLocation)
     }
     val scope = CoroutineScope(SupervisorJob() + dispatcher)
     try {
@@ -63,7 +65,7 @@ internal suspend fun TestScope.withDeletion(
         )
         controller.start(ScanSettings())
         advanceUntilIdle()
-        val coordinator = DeletionCoordinator(controller, deleter, host, check, scope, dispatcher)
+        val coordinator = DeletionCoordinator(controller, deleter, host, check, settings, scope, dispatcher)
         advanceUntilIdle()
         block(controller, coordinator)
     } finally {

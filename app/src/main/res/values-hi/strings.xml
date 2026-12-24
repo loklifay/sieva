@@ -53,6 +53,9 @@
     <string name="settings_scanning">स्कैनिंग</string>
     <string name="settings_cache">हैश कैश</string>
     <string name="settings_cache_hint">बिना बदली फ़ाइलों के हैश दोबारा इस्तेमाल करें, ताकि अगला स्कैन तेज़ हो। बंद होने पर डिस्क पर कुछ नहीं रखा जाता।</string>
+    <string name="settings_deletion">हटाना</string>
+    <string name="settings_location_warning">लोकेशन की चेतावनी</string>
+    <string name="settings_location_warning_hint">एक जैसी कॉपियाँ हमेशा के लिए हटाने से पहले चेतावनी दें, अगर उनकी लोकेशन और दूसरे छिपे डेटा की तुलना नहीं हो सकी।</string>
     <string name="settings_experiments">प्रयोग</string>
     <string name="settings_color_gate">मिलती-जुलती फ़ोटो के लिए रंग जाँच</string>
     <string name="settings_color_gate_hint">मिलती-जुलती फ़ोटो के समूह बनाते समय रंगों की भी तुलना करें। गलत मिलान कम होंगे, लेकिन उसी शॉट की बहुत ज़्यादा रंग बदली गई कॉपी छूट सकती है।</string>

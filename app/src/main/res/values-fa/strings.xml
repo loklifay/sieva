@@ -53,6 +53,9 @@
     <string name="settings_scanning">اسکن</string>
     <string name="settings_cache">حافظهٔ پنهان هش</string>
     <string name="settings_cache_hint">هش فایل‌های تغییرنکرده دوباره به کار می‌رود تا اسکن‌های بعدی سریع‌تر شوند. اگر خاموش باشد، چیزی روی دیسک نگه داشته نمی‌شود.</string>
+    <string name="settings_deletion">حذف</string>
+    <string name="settings_location_warning">هشدار موقعیت مکانی</string>
+    <string name="settings_location_warning_hint">پیش از حذف همیشگی نسخه‌های یکسان، اگر موقعیت مکانی و دیگر داده‌های پنهان آن‌ها مقایسه نشده باشد، هشدار داده می‌شود.</string>
     <string name="settings_experiments">آزمایش‌ها</string>
     <string name="settings_color_gate">بررسی رنگ برای مشابه‌ها</string>
     <string name="settings_color_gate_hint">هنگام گروه‌بندی مشابه‌ها، رنگ‌ها هم مقایسه می‌شوند. تطابق نادرست کمتر می‌شود، اما ممکن است نسخه‌ای از همان عکس که رنگش بسیار تغییر کرده جا بماند.</string>

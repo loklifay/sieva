@@ -51,6 +51,9 @@
     <string name="settings_scanning">စကင်ဖတ်ခြင်း</string>
     <string name="settings_cache">Hash ကက်ရှ်</string>
     <string name="settings_cache_hint">ပြန်စကင်ဖတ်ခြင်းကို မြန်စေရန် မပြောင်းလဲသော ဖိုင်များ၏ hash များကို ပြန်သုံးသည်။ ပိတ်ထားလျှင် ဒစ်ခ်ပေါ်တွင် ဘာမှ မသိမ်းပါ။</string>
+    <string name="settings_deletion">ဖျက်ခြင်း</string>
+    <string name="settings_location_warning">တည်နေရာ သတိပေးချက်</string>
+    <string name="settings_location_warning_hint">တူညီသော မိတ္တူများကို အပြီးဖျက်မီ တည်နေရာနှင့် အခြား ဝှက်ထားသော ဒေတာများကို နှိုင်းယှဉ်၍ မရခဲ့ပါက သတိပေးသည်။</string>
     <string name="settings_experiments">စမ်းသပ်ချက်များ</string>
     <string name="settings_color_gate">ဆင်တူပုံများအတွက် အရောင်စစ်ဆေးခြင်း</string>
     <string name="settings_color_gate_hint">ဆင်တူပုံများကို အုပ်စုဖွဲ့ရာတွင် အရောင်ကိုပါ နှိုင်းယှဉ်သည်။ မှားယွင်းသော ကိုက်ညီမှု နည်းသွားသော်လည်း တူညီသည့်ပုံ၏ အရောင်ကို အများကြီး ပြောင်းထားသော မိတ္တူကို လွတ်သွားနိုင်သည်။</string>

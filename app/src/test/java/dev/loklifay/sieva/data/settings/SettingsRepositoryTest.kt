@@ -71,6 +71,14 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun `the location warning is off until switched on`() = runTest {
+        val repository = SettingsRepository(FlakyStore())
+        assertEquals(false, repository.locationWarningEnabled.first())
+        repository.saveLocationWarningEnabled(true)
+        assertEquals(true, repository.locationWarningEnabled.first())
+    }
+
+    @Test
     fun `chosen kinds are remembered and photos are the default`() = runTest {
         val repository = SettingsRepository(FlakyStore())
         assertEquals(setOf(MediaKind.PHOTO), repository.scanSettings.first().kinds)

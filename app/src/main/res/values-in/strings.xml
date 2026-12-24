@@ -51,6 +51,9 @@
     <string name="settings_scanning">Pemindaian</string>
     <string name="settings_cache">Cache hash</string>
     <string name="settings_cache_hint">Gunakan ulang hash berkas yang tidak berubah agar pemindaian berikutnya lebih cepat. Jika nonaktif, tidak ada yang disimpan di disk.</string>
+    <string name="settings_deletion">Penghapusan</string>
+    <string name="settings_location_warning">Peringatan lokasi</string>
+    <string name="settings_location_warning_hint">Beri peringatan sebelum salinan identik dihapus permanen jika lokasi dan data tersembunyi lainnya tidak dapat dibandingkan.</string>
     <string name="settings_experiments">Eksperimen</string>
     <string name="settings_color_gate">Pemeriksaan warna untuk foto mirip</string>
     <string name="settings_color_gate_hint">Bandingkan juga warna saat mengelompokkan foto mirip. Kecocokan palsu berkurang, tetapi salinan dari foto yang sama dengan warna yang banyak diubah bisa terlewat.</string>

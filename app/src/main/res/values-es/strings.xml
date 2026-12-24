@@ -55,6 +55,9 @@
     <string name="settings_scanning">Análisis</string>
     <string name="settings_cache">Caché de hashes</string>
     <string name="settings_cache_hint">Reutiliza los hashes de los archivos sin cambios para acelerar los análisis siguientes. Si está desactivada, no se guarda nada en el dispositivo.</string>
+    <string name="settings_deletion">Eliminación</string>
+    <string name="settings_location_warning">Aviso de ubicación</string>
+    <string name="settings_location_warning_hint">Avisar antes de eliminar definitivamente copias idénticas si no se pudieron comparar su ubicación ni otros datos ocultos.</string>
     <string name="settings_experiments">Experimentos</string>
     <string name="settings_color_gate">Comprobar el color en parecidas</string>
     <string name="settings_color_gate_hint">Compara también los colores al agrupar fotos parecidas. Menos coincidencias falsas, aunque una copia muy recoloreada de la misma foto podría pasarse por alto.</string>

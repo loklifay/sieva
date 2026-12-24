@@ -38,6 +38,7 @@ class SettingsViewModelTest {
             every { themeMode } returns flowOf(ThemeMode.SYSTEM)
             every { colorGateEnabled } returns flowOf(false)
             every { cacheEnabled } returns stored
+            every { locationWarningEnabled } returns flowOf(false)
         }
         val icons = mockk<AppIconManager> { every { getCurrentIcon() } returns AppIcon.LIGHT }
         val model = SettingsViewModel(repository, icons)

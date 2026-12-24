@@ -58,6 +58,9 @@
     <string name="settings_scanning">Scanning</string>
     <string name="settings_cache">Hash cache</string>
     <string name="settings_cache_hint">Reuse hashes of unchanged files to speed up repeat scans. Off keeps nothing on disk.</string>
+    <string name="settings_deletion">Deletion</string>
+    <string name="settings_location_warning">Location warning</string>
+    <string name="settings_location_warning_hint">Before identical copies are deleted for good, warn if their location and other hidden data couldn\'t be compared.</string>
     <string name="settings_experiments">Experiments</string>
     <string name="settings_color_gate">Colour check for look-alikes</string>
     <string name="settings_color_gate_hint">Also compare colours when grouping look-alikes. Fewer false matches, but a heavily re-coloured copy of the same shot may be missed.</string>

@@ -51,6 +51,9 @@
     <string name="settings_scanning">Quét</string>
     <string name="settings_cache">Bộ nhớ đệm mã băm</string>
     <string name="settings_cache_hint">Dùng lại mã băm của các tệp không thay đổi để những lần quét sau nhanh hơn. Khi tắt, không lưu gì trên bộ nhớ.</string>
+    <string name="settings_deletion">Xoá</string>
+    <string name="settings_location_warning">Cảnh báo vị trí</string>
+    <string name="settings_location_warning_hint">Cảnh báo trước khi xoá vĩnh viễn các bản sao giống hệt nếu không thể so sánh vị trí và dữ liệu ẩn khác của chúng.</string>
     <string name="settings_experiments">Thử nghiệm</string>
     <string name="settings_color_gate">Kiểm tra màu cho ảnh tương tự</string>
     <string name="settings_color_gate_hint">So sánh cả màu sắc khi nhóm ảnh tương tự. Ít kết quả sai hơn, nhưng có thể bỏ sót bản sao của cùng một ảnh đã bị chỉnh màu nhiều.</string>

@@ -56,6 +56,7 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val CACHE_ENABLED = booleanPreferencesKey("hash_cache_enabled")
         val COLOR_GATE = booleanPreferencesKey("experiment_color_gate")
+        val LOCATION_WARNING = booleanPreferencesKey("location_warning")
     }
 
     /** The stored preferences. A read failure yields defaults. */
@@ -101,6 +102,13 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
 
     suspend fun saveColorGateEnabled(enabled: Boolean) {
         write { prefs -> prefs[Keys.COLOR_GATE] = enabled }
+    }
+
+    /** Warns before permanently deleting copies whose location could not be compared. */
+    val locationWarningEnabled: Flow<Boolean> = storedData.map { prefs -> prefs[Keys.LOCATION_WARNING] ?: false }
+
+    suspend fun saveLocationWarningEnabled(enabled: Boolean) {
+        write { prefs -> prefs[Keys.LOCATION_WARNING] = enabled }
     }
 
     /** The scan form saves these as a whole, so defaults shown for an unread value would overwrite it. */

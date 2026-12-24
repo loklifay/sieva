@@ -404,7 +404,7 @@ class DeletionCoordinatorTest {
         }
         val check = DeletionCheck(unchanged(pairAndTriple)) { _, _, _ -> ByteMatch.SAME }
         val coordinator = DeletionCoordinator(
-            controller, systemDeleter(sender), FakeDeletionHost(), check, backgroundScope, dispatcher,
+            controller, systemDeleter(sender), FakeDeletionHost(), check, mockk(), backgroundScope, dispatcher,
         )
         coordinator.request(permanent = true)
         runCurrent()

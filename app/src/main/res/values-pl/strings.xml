@@ -57,6 +57,9 @@
     <string name="settings_scanning">Skanowanie</string>
     <string name="settings_cache">Pamięć podręczna skrótów</string>
     <string name="settings_cache_hint">Używaj ponownie skrótów niezmienionych plików, by przyspieszyć kolejne skanowania. Po wyłączeniu nic nie jest przechowywane na dysku.</string>
+    <string name="settings_deletion">Usuwanie</string>
+    <string name="settings_location_warning">Ostrzeżenie o lokalizacji</string>
+    <string name="settings_location_warning_hint">Ostrzegaj przed trwałym usunięciem identycznych kopii, jeśli nie udało się porównać ich lokalizacji i innych ukrytych danych.</string>
     <string name="settings_experiments">Eksperymenty</string>
     <string name="settings_color_gate">Sprawdzanie kolorów dla podobnych</string>
     <string name="settings_color_gate_hint">Porównuj też kolory przy grupowaniu podobnych zdjęć. Mniej błędnych dopasowań, ale mocno przebarwiona kopia tego samego ujęcia może zostać pominięta.</string>

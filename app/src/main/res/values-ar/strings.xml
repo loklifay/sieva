@@ -61,6 +61,9 @@
     <string name="settings_scanning">الفحص</string>
     <string name="settings_cache">ذاكرة التجزئة المؤقتة</string>
     <string name="settings_cache_hint">إعادة استخدام تجزئات الملفات غير المتغيرة لتسريع الفحص المتكرر. عند الإيقاف لا يُحفظ شيء على القرص.</string>
+    <string name="settings_deletion">الحذف</string>
+    <string name="settings_location_warning">تحذير الموقع الجغرافي</string>
+    <string name="settings_location_warning_hint">التحذير قبل الحذف النهائي للنسخ المتطابقة إذا تعذّرت مقارنة موقعها الجغرافي وبياناتها المخفية الأخرى.</string>
     <string name="settings_experiments">تجارب</string>
     <string name="settings_color_gate">فحص الألوان للصور المتشابهة</string>
     <string name="settings_color_gate_hint">مقارنة الألوان أيضًا عند تجميع الصور المتشابهة. تطابقات خاطئة أقل، لكن قد تفوت نسخة من اللقطة نفسها أُعيد تلوينها بشدة.</string>

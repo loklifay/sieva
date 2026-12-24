@@ -51,8 +51,13 @@ class DeletionSafetyTest {
     private suspend fun TestScope.confirmed(
         deleter: PhotoDeleter,
         vararg selected: Long,
+        warnAboutLocation: Boolean = true,
         block: suspend TestScope.(ScanController, DeletionCoordinator) -> Unit,
-    ) = withDeletion(dir, dispatcher, groups, deleter, check = DeletionCheck(files, bytes)) { controller, coordinator ->
+    ) = withDeletion(
+        dir, dispatcher, groups, deleter,
+        check = DeletionCheck(files, bytes),
+        warnAboutLocation = warnAboutLocation,
+    ) { controller, coordinator ->
         selected.forEach(controller::toggle)
         coordinator.request(permanent = true)
         coordinator.confirmShown()
@@ -230,6 +235,19 @@ class DeletionSafetyTest {
     }
 
     @Test
+    fun `with the warning off a comparison without locations deletes at once`() = runTest(dispatcher) {
+        matches[2] = ByteMatch.SAME_REDACTED
+        val deleter = consentFor(2)
+        confirmed(deleter, 2, warnAboutLocation = false) { controller, coordinator ->
+            coordinator.answer(ConfirmResult.CONFIRMED)
+            advanceUntilIdle()
+
+            assertEquals(DeletionState.Idle, coordinator.state.value)
+            assertEquals(listOf(listOf(1L, 3L), listOf(4L, 5L)), controller.groupIds())
+        }
+    }
+
+    @Test
     fun `an accepted warning deletes and is not repeated after a system dialog or by a retry`() = runTest(dispatcher) {
         matches[2] = ByteMatch.SAME_REDACTED
         val outcomes = listOf(SingleDelete.NeedsConsent(sender), SingleDelete.NotDeleted, SingleDelete.Deleted)
@@ -293,7 +311,9 @@ class DeletionSafetyTest {
     fun `a trash request and look-alikes are never warned about`() = runTest(dispatcher) {
         matches[2] = ByteMatch.SAME_REDACTED
         val check = DeletionCheck(files, bytes)
-        withDeletion(dir, dispatcher, groups, systemDeleter(sender), check = check) { controller, coordinator ->
+        withDeletion(
+            dir, dispatcher, groups, systemDeleter(sender), check = check, warnAboutLocation = true,
+        ) { controller, coordinator ->
             controller.toggle(2)
             coordinator.request(permanent = false)
             coordinator.confirmShown()
@@ -301,7 +321,9 @@ class DeletionSafetyTest {
             assertTrue(coordinator.state.value is DeletionState.AwaitingSystem)
         }
         val similar = listOf(testGroup(1, listOf(1, 2), matchKind = MatchKind.SIMILAR))
-        withDeletion(dir, dispatcher, similar, systemDeleter(sender), check = check) { controller, coordinator ->
+        withDeletion(
+            dir, dispatcher, similar, systemDeleter(sender), check = check, warnAboutLocation = true,
+        ) { controller, coordinator ->
             controller.toggle(2)
             coordinator.request(permanent = true)
             coordinator.confirmShown()

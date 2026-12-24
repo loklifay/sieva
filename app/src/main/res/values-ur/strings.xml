@@ -53,6 +53,9 @@
     <string name="settings_scanning">اسکیننگ</string>
     <string name="settings_cache">ہیش کیش</string>
     <string name="settings_cache_hint">دوبارہ اسکین تیز کرنے کے لیے غیر تبدیل شدہ فائلوں کے ہیش دوبارہ استعمال کریں۔ بند ہو تو ڈسک پر کچھ محفوظ نہیں ہوتا۔</string>
+    <string name="settings_deletion">حذف</string>
+    <string name="settings_location_warning">مقام کی تنبیہ</string>
+    <string name="settings_location_warning_hint">یکساں کاپیاں ہمیشہ کے لیے حذف کرنے سے پہلے خبردار کریں، اگر ان کے مقام اور دیگر پوشیدہ ڈیٹا کا موازنہ نہ ہو سکا ہو۔</string>
     <string name="settings_experiments">تجربات</string>
     <string name="settings_color_gate">ملتی جلتی تصاویر کے لیے رنگ کی جانچ</string>
     <string name="settings_color_gate_hint">ملتی جلتی تصاویر کو گروپ کرتے وقت رنگوں کا موازنہ بھی کریں۔ غلط مماثلتیں کم ہوں گی، لیکن اسی تصویر کی بہت زیادہ رنگ بدلی ہوئی کاپی چھوٹ سکتی ہے۔</string>

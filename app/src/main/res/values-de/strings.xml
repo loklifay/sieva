@@ -53,6 +53,9 @@
     <string name="settings_scanning">Suche</string>
     <string name="settings_cache">Hash-Cache</string>
     <string name="settings_cache_hint">Hashes unveränderter Dateien wiederverwenden, um erneute Suchen zu beschleunigen. Aus: Auf dem Gerät wird nichts gespeichert.</string>
+    <string name="settings_deletion">Löschen</string>
+    <string name="settings_location_warning">Standortwarnung</string>
+    <string name="settings_location_warning_hint">Vor dem endgültigen Löschen identischer Kopien warnen, wenn Standort und andere verborgene Daten nicht verglichen werden konnten.</string>
     <string name="settings_experiments">Experimente</string>
     <string name="settings_color_gate">Farbprüfung für ähnliche Fotos</string>
     <string name="settings_color_gate_hint">Beim Gruppieren ähnlicher Fotos auch die Farben vergleichen. Weniger Fehltreffer, aber eine stark umgefärbte Kopie derselben Aufnahme wird womöglich übersehen.</string>

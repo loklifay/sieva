@@ -2,6 +2,7 @@ package dev.loklifay.sieva.scan
 
 import android.content.IntentSender
 import dev.loklifay.sieva.data.media.PhotoDeleter
+import dev.loklifay.sieva.data.settings.SettingsRepository
 import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.CancellationException
@@ -13,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -83,12 +85,19 @@ class DeletionCoordinator internal constructor(
     private val deleter: PhotoDeleter,
     private val host: ScanHost,
     private val check: DeletionCheck,
+    private val settings: SettingsRepository,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher,
 ) {
     @Inject
-    constructor(controller: ScanController, deleter: PhotoDeleter, host: ScanHost, check: DeletionCheck) : this(
-        controller, deleter, host, check,
+    constructor(
+        controller: ScanController,
+        deleter: PhotoDeleter,
+        host: ScanHost,
+        check: DeletionCheck,
+        settings: SettingsRepository,
+    ) : this(
+        controller, deleter, host, check, settings,
         CoroutineScope(SupervisorJob() + Dispatchers.Default),
         Dispatchers.IO,
     )
@@ -265,7 +274,7 @@ class DeletionCoordinator internal constructor(
             onProgress = { report(active, it) },
         )
         record(active, confirmed, checked, next = DeletionState.Working(active.id))
-        val unwarned = checked.redacted - active.warned
+        val unwarned = settings.unwarned(checked.redacted - active.warned)
         if (unwarned.isNotEmpty()) {
             active.redacted = checked.redacted
             return@advance DeleteStep.Warn(unwarned.size)
@@ -282,7 +291,7 @@ class DeletionCoordinator internal constructor(
     private suspend fun isStillSafe(active: Session, target: DeleteTarget, onProgress: (Float) -> Unit): Boolean {
         val found = check.run(active.snapshot, setOf(target.id), active.permanent, onProgress)
         // The user was not warned about these, so they wait for a retry.
-        val unwarned = found.redacted - active.warned
+        val unwarned = settings.unwarned(found.redacted - active.warned)
         val checked = found.copy(safe = found.safe - unwarned, unreadable = found.unreadable + unwarned)
         record(active, listOf(target), checked)
         return target.id in checked.safe
@@ -412,6 +421,10 @@ class DeletionCoordinator internal constructor(
         const val PERCENT = 100
     }
 }
+
+/** Empty while the warning is off. */
+private suspend fun SettingsRepository.unwarned(redacted: Set<Long>): Set<Long> =
+    if (redacted.isNotEmpty() && locationWarningEnabled.first()) redacted else emptySet()
 
 private fun ignore(action: String) {
     SievaLog.w("$action ignored: it matches no current deletion step")

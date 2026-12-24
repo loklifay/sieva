@@ -51,6 +51,9 @@
     <string name="settings_scanning">スキャン</string>
     <string name="settings_cache">ハッシュのキャッシュ</string>
     <string name="settings_cache_hint">変更のないファイルのハッシュを再利用し、2 回目以降のスキャンを速くします。オフにすると、ディスクには何も保存しません。</string>
+    <string name="settings_deletion">削除</string>
+    <string name="settings_location_warning">位置情報の警告</string>
+    <string name="settings_location_warning_hint">同一のコピーを完全に削除する前に、位置情報などの非表示データを比較できなかった場合は警告します。</string>
     <string name="settings_experiments">試験的な機能</string>
     <string name="settings_color_gate">類似写真の色チェック</string>
     <string name="settings_color_gate_hint">類似写真をまとめるときに色も比較します。誤った一致は減りますが、同じ写真の色を大きく変えたコピーは見逃すことがあります。</string>

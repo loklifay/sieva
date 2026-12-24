@@ -1,5 +1,6 @@
 package dev.loklifay.sieva.ui.screens.settings
 
+import android.os.Build
 import androidx.compose.foundation.Image
 import dev.loklifay.sieva.ui.components.PanelRow
 import dev.loklifay.sieva.ui.components.SwitchRow
@@ -87,6 +88,10 @@ class SettingsViewModel @Inject constructor(
     val colorGateEnabled: StateFlow<Boolean> = settings.colorGateEnabled
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** Null until the setting is read. */
+    val locationWarningEnabled: StateFlow<Boolean?> = settings.locationWarningEnabled
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     // The enabled alias is the source of truth, mirrored into state for the picker.
     private val _appIcon = MutableStateFlow(appIconManager.getCurrentIcon())
     val appIcon: StateFlow<AppIcon> = _appIcon.asStateFlow()
@@ -101,6 +106,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setColorGateEnabled(enabled: Boolean) {
         viewModelScope.launch { settings.saveColorGateEnabled(enabled) }
+    }
+
+    fun setLocationWarningEnabled(enabled: Boolean) {
+        viewModelScope.launch { settings.saveLocationWarningEnabled(enabled) }
     }
 
     fun setAppIcon(icon: AppIcon) {
@@ -119,6 +128,7 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val cacheEnabled by viewModel.cacheEnabled.collectAsStateWithLifecycle()
     val colorGateEnabled by viewModel.colorGateEnabled.collectAsStateWithLifecycle()
+    val locationWarningEnabled by viewModel.locationWarningEnabled.collectAsStateWithLifecycle()
     val appIcon by viewModel.appIcon.collectAsStateWithLifecycle()
     // Read afresh on each composition: a change recreates the activity, so there is nothing to observe.
     val language = AppLanguage.current()
@@ -217,6 +227,21 @@ fun SettingsScreen(
                         enabled = cacheEnabled != null,
                         onCheckedChange = viewModel::setCacheEnabled,
                     )
+                }
+
+                // Android 9 and below never redact the location.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    PanelLabel(stringResource(R.string.settings_deletion))
+                    Panel {
+                        SwitchRow(
+                            title = stringResource(R.string.settings_location_warning),
+                            hint = stringResource(R.string.settings_location_warning_hint),
+                            iconRes = LucideR.drawable.lucide_ic_map_pin,
+                            checked = locationWarningEnabled ?: false,
+                            enabled = locationWarningEnabled != null,
+                            onCheckedChange = viewModel::setLocationWarningEnabled,
+                        )
+                    }
                 }
 
                 PanelLabel(stringResource(R.string.settings_experiments))

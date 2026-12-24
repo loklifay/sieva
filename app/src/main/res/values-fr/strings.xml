@@ -55,6 +55,9 @@
     <string name="settings_scanning">Analyse</string>
     <string name="settings_cache">Cache des empreintes</string>
     <string name="settings_cache_hint">Réutiliser les empreintes des fichiers inchangés pour accélérer les analyses suivantes. Désactivé, rien n\'est conservé sur l\'appareil.</string>
+    <string name="settings_deletion">Suppression</string>
+    <string name="settings_location_warning">Avertissement de position</string>
+    <string name="settings_location_warning_hint">Avertir avant de supprimer définitivement des copies identiques si leur position et leurs autres données masquées n\'ont pas pu être comparées.</string>
     <string name="settings_experiments">Expérimentations</string>
     <string name="settings_color_gate">Contrôle des couleurs des similaires</string>
     <string name="settings_color_gate_hint">Comparer aussi les couleurs pour regrouper les photos similaires. Moins de fausses correspondances, mais une copie fortement recolorée du même cliché risque de passer inaperçue.</string>

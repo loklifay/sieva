@@ -57,6 +57,9 @@
     <string name="settings_scanning">Сканування</string>
     <string name="settings_cache">Кеш хешів</string>
     <string name="settings_cache_hint">Повторно використовувати хеші незмінених файлів, щоб пришвидшити повторні сканування. Якщо вимкнено, на диску нічого не зберігається.</string>
+    <string name="settings_deletion">Видалення</string>
+    <string name="settings_location_warning">Попередження про геопозицію</string>
+    <string name="settings_location_warning_hint">Попереджати перед остаточним видаленням ідентичних копій, якщо не вдалося порівняти їхню геопозицію та інші приховані дані.</string>
     <string name="settings_experiments">Експерименти</string>
     <string name="settings_color_gate">Перевірка кольору для схожих</string>
     <string name="settings_color_gate_hint">Додатково порівнювати колір під час групування схожих. Менше хибних збігів, але сильно перефарбована копія того самого кадру може не потрапити в групу.</string>

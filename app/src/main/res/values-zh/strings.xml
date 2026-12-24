@@ -51,6 +51,9 @@
     <string name="settings_scanning">扫描</string>
     <string name="settings_cache">哈希缓存</string>
     <string name="settings_cache_hint">复用未更改文件的哈希值，加快再次扫描。关闭后不在磁盘上保留任何内容。</string>
+    <string name="settings_deletion">删除</string>
+    <string name="settings_location_warning">位置信息警告</string>
+    <string name="settings_location_warning_hint">永久删除相同副本前，如果无法比较其位置信息和其他隐藏数据，则发出警告。</string>
     <string name="settings_experiments">实验功能</string>
     <string name="settings_color_gate">相似照片的颜色检查</string>
     <string name="settings_color_gate_hint">归组相似照片时同时比较颜色。误匹配更少，但同一张照片经过大幅调色的副本可能会被漏掉。</string>

@@ -51,6 +51,9 @@
     <string name="settings_scanning">스캔</string>
     <string name="settings_cache">해시 캐시</string>
     <string name="settings_cache_hint">바뀌지 않은 파일의 해시를 다시 사용해 반복 스캔을 빠르게 합니다. 끄면 디스크에 아무것도 남기지 않습니다.</string>
+    <string name="settings_deletion">삭제</string>
+    <string name="settings_location_warning">위치 경고</string>
+    <string name="settings_location_warning_hint">동일한 사본을 영구 삭제하기 전에 위치 및 기타 숨겨진 데이터를 비교할 수 없었다면 경고합니다.</string>
     <string name="settings_experiments">실험 기능</string>
     <string name="settings_color_gate">유사 사진 색상 확인</string>
     <string name="settings_color_gate_hint">유사한 사진을 묶을 때 색상도 비교합니다. 잘못된 일치는 줄지만, 같은 장면의 색을 크게 바꾼 사본은 놓칠 수 있습니다.</string>
