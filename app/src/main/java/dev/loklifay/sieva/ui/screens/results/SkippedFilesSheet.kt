@@ -62,7 +62,7 @@ internal fun MediaItem.displayPath(): String = relativePath.orEmpty() + displayN
 internal fun SkippedFilesSheet(images: List<MediaItem>, onDismiss: () -> Unit) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    var copied by remember { mutableStateOf(false) }
+    var copied by remember(images) { mutableStateOf(false) }
     val clipLabel = stringResource(R.string.skipped_title)
 
     ModalBottomSheet(
@@ -90,6 +90,7 @@ internal fun SkippedFilesSheet(images: List<MediaItem>, onDismiss: () -> Unit) {
             )
             FilledTonalButton(
                 onClick = {
+                    copied = false
                     val text = images.joinToString("\n") { it.displayPath() }
                     scope.launch {
                         try {

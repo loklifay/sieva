@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -33,7 +34,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import com.composables.icons.lucide.R as LucideR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.loklifay.sieva.R
@@ -66,10 +69,12 @@ fun ScanningScreen(
 
     val finished = state is ScanState.Done
     val cancelled = state is ScanState.Idle
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // A screen under a back gesture is not resumed, and the gesture decides where it leads.
     LaunchedEffect(finished, cancelled) {
         when {
-            finished -> currentOnFinish()
-            cancelled -> currentOnCancel()
+            finished -> lifecycle.withResumed { currentOnFinish() }
+            cancelled -> lifecycle.withResumed { currentOnCancel() }
         }
     }
 
@@ -113,7 +118,7 @@ private fun ColumnScope.ScanningBody(progress: ScanProgress, overall: Float, onC
 
     if (determinate) {
         Text(
-            "${(shown * PERCENT).toInt()}%",
+            stringResource(R.string.scan_threshold_value, (shown * PERCENT).toInt()),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
@@ -139,7 +144,7 @@ private fun ColumnScope.ScanningBody(progress: ScanProgress, overall: Float, onC
     Spacer(Modifier.height(Spacing.xxl))
     OutlinedButton(
         onClick = onCancel,
-        modifier = Modifier.fillMaxWidth().height(50.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         shape = RoundedCornerShape(Radius.xl),
     ) {
         Text(stringResource(R.string.scanning_cancel))
@@ -170,7 +175,7 @@ private fun ColumnScope.ErrorBody(onRetry: () -> Unit, onBack: () -> Unit) {
     Spacer(Modifier.height(Spacing.xl))
     Button(
         onClick = onRetry,
-        modifier = Modifier.fillMaxWidth().height(50.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         shape = RoundedCornerShape(Radius.xl),
     ) {
         Text(stringResource(R.string.action_retry), style = MaterialTheme.typography.labelLarge)
@@ -178,7 +183,7 @@ private fun ColumnScope.ErrorBody(onRetry: () -> Unit, onBack: () -> Unit) {
     Spacer(Modifier.height(Spacing.sm))
     OutlinedButton(
         onClick = onBack,
-        modifier = Modifier.fillMaxWidth().height(50.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         shape = RoundedCornerShape(Radius.xl),
     ) {
         Text(stringResource(R.string.action_back))

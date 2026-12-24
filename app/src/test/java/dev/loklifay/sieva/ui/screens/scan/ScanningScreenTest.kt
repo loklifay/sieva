@@ -1,6 +1,8 @@
 package dev.loklifay.sieva.ui.screens.scan
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import dev.loklifay.sieva.engine.model.ScanPhase
 import dev.loklifay.sieva.engine.model.ScanProgress
 import dev.loklifay.sieva.scan.ScanController
@@ -14,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ScanningScreenTest {
@@ -44,5 +47,16 @@ class ScanningScreenTest {
 
         assertEquals(1, finished)
         assertEquals(0, cancelled)
+    }
+
+    @Test
+    @Config(qualifiers = "+tr")
+    fun `the percentage follows the language`() {
+        val progress = ScanProgress(ScanPhase.HASHING, 9, 20)
+        val state = MutableStateFlow<ScanState>(ScanState.Scanning(progress, overall = 0.45f))
+        val model = ScanningViewModel(mockk<ScanController> { every { this@mockk.state } returns state })
+        rule.setContent { SievaTheme { ScanningScreen(onFinish = {}, onCancel = {}, viewModel = model) } }
+
+        rule.onNodeWithText("%45").assertIsDisplayed()
     }
 }

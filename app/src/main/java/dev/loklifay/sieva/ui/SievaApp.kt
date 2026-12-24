@@ -93,17 +93,17 @@ fun SievaApp(
             popExitTransition = { slideOutVertically(tween(MOTION)) { it / 4 } + fadeOut(tween(MOTION)) },
         ) {
             SettingsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.popBackStack<SettingsRoute>(inclusive = true) },
                 onOpenLicenses = { navController.navigate(LicensesRoute) },
             )
         }
         composable<LicensesRoute> {
-            LicensesScreen(onBack = { navController.popBackStack() })
+            LicensesScreen(onBack = { navController.popBackStack<LicensesRoute>(inclusive = true) })
         }
         composable<ScanningRoute> {
             ScanningScreen(
                 onFinish = { navController.openOverSetup(ResultsRoute) },
-                onCancel = { navController.popBackStack() },
+                onCancel = { navController.returnToSetup() },
             )
         }
         composable<ResultsRoute> {
@@ -114,7 +114,7 @@ fun SievaApp(
                         popUpTo(ScanRoute) { inclusive = true }
                     }
                 },
-                onBack = { navController.popBackStack() },
+                onBack = { navController.returnToSetup() },
             )
         }
         composable<ViewerRoute>(
@@ -127,10 +127,15 @@ fun SievaApp(
             ViewerScreen(
                 groupId = route.groupId,
                 imageId = route.imageId,
-                onBack = { navController.popBackStack() },
+                onBack = { navController.popBackStack<ViewerRoute>(inclusive = true) },
             )
         }
     }
+}
+
+/** Does nothing on the setup screen, so a repeated call cannot empty the back stack. */
+private fun NavController.returnToSetup() {
+    popBackStack<ScanRoute>(inclusive = false)
 }
 
 /** Shows [route] directly above the setup screen, dropping whatever was stacked between them. */

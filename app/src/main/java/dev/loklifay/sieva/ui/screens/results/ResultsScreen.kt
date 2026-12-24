@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +64,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
 import com.composables.icons.lucide.R as LucideR
 import dev.loklifay.sieva.engine.model.DuplicateGroup
 import dev.loklifay.sieva.engine.model.MediaItem
@@ -133,6 +136,13 @@ fun ResultsScreen(
     }
 
     val done = state as? ScanState.Done
+    val hasResults = done != null
+    val currentOnBack by rememberUpdatedState(onBack)
+    // A screen restored after process death has no results to show.
+    LaunchedEffect(hasResults) {
+        if (!hasResults) lifecycle.withResumed { currentOnBack() }
+    }
+
     val allGroups = done?.groups.orEmpty()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val kinds = remember(allGroups) { kindsOf(allGroups) }
@@ -161,7 +171,7 @@ fun ResultsScreen(
 
             // The snackbar outlives the last group: a deletion that empties the results still reports here.
             Box(Modifier.weight(1f)) {
-                if (groups.isEmpty()) {
+                if (hasResults && groups.isEmpty()) {
                     EmptyState(skippedCount = skipped.size, onRescan = onRescan, modifier = Modifier.fillMaxSize())
                 } else {
                     LazyColumn(
@@ -454,7 +464,7 @@ private fun KindFilter(
 }
 
 @Composable
-private fun ActionBar(
+internal fun ActionBar(
     selectedCount: Int,
     selectedBytes: Long,
     permanent: Boolean,
@@ -472,12 +482,12 @@ private fun ActionBar(
         HorizontalDivider(color = sieva.border)
         Column(Modifier.padding(Spacing.md)) {
         Row(
-            Modifier.fillMaxWidth().height(48.dp),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FilledTonalButton(
                 onClick = onSelectAllButBest,
-                modifier = Modifier.weight(1f).height(44.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                 shape = RoundedCornerShape(Radius.pill),
             ) {
                 Icon(
@@ -486,11 +496,7 @@ private fun ActionBar(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.size(Spacing.sm))
-                Text(
-                    stringResource(R.string.select_all_duplicates),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                )
+                Text(stringResource(R.string.select_all_duplicates), style = MaterialTheme.typography.labelLarge)
             }
             // The gap lives inside the animated child, so it collapses with it — no width snap on clear.
             AnimatedVisibility(
@@ -520,7 +526,7 @@ private fun ActionBar(
         Button(
             onClick = onDelete,
             enabled = selectedCount > 0 && deleteEnabled,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             shape = RoundedCornerShape(Radius.lg),
             colors = ButtonDefaults.buttonColors(
                 containerColor = sieva.danger,
@@ -554,7 +560,7 @@ private fun ActionBar(
 /** Replaces the delete button while identical copies are compared. */
 @Composable
 private fun CheckProgress(progress: Float, onStop: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.delete_checking, (progress * PERCENT).toInt()),
