@@ -75,8 +75,6 @@ class ScanService : Service() {
             }
             return START_NOT_STICKY
         }
-        // A new scan makes the previous run's result notification stale.
-        notifications.cancel(RESULT_ID)
         finished = false
         shownProgress = null
         (controller.state.value as? ScanState.Scanning)?.let { intentsFor(it.run) }
@@ -283,6 +281,8 @@ class ScanService : Service() {
 
         /** Starts the foreground scan service. [ScanController.start] calls it after setting up the run. */
         fun start(context: Context) {
+            // Cancelled here because a refused start never reaches onStartCommand.
+            context.getSystemService(NotificationManager::class.java).cancel(RESULT_ID)
             val intent = Intent(context, ScanService::class.java).apply { action = ACTION_START }
             try {
                 ContextCompat.startForegroundService(context, intent)
@@ -295,7 +295,7 @@ class ScanService : Service() {
         private const val CHANNEL_PROGRESS = "scan_progress"
         private const val CHANNEL_RESULT = "scan_result"
         private const val PROGRESS_ID = 1001
-        private const val RESULT_ID = 1002
+        internal const val RESULT_ID = 1002
         private const val REQ_OPEN = 1
         private const val REQ_CANCEL = 3
         private const val EXTRA_RUN = "dev.loklifay.sieva.extra.RUN"
