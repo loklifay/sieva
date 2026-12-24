@@ -168,10 +168,16 @@
     <plurals name="delete_confirm_wipe">
         <item quantity="other">그룹 %1$d개가 통째로 삭제되어 해당 파일의 사본이 하나도 남지 않습니다.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="other">파일 %1$d개의 위치 및 기타 숨겨진 데이터를 남는 사본과 비교할 수 없어 서로 다를 수 있습니다. 삭제는 되돌릴 수 없습니다.</item>
+    </plurals>
     <string name="delete_failed">시스템에서 삭제를 시작하지 못했습니다. 다시 시도하세요.</string>
     <string name="exclusions_not_saved">수정 사항을 저장하지 못했습니다. 앱을 닫으면 사라집니다.</string>
     <plurals name="delete_refused">
         <item quantity="other">파일 %1$d개를 삭제하지 못했습니다.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="other">파일 %1$d개를 확인할 수 없어 삭제하지 않았습니다.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="other">선택한 파일 %1$d개가 아직 삭제를 기다리고 있습니다.</item>

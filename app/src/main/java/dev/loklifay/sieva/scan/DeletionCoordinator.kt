@@ -39,6 +39,9 @@ sealed interface DeletionState {
     /** Identical copies are being read against the ones that stay. [progress] is 0..1. */
     data class Checking(val session: Long, val progress: Float) : DeletionState
 
+    /** The location of [redacted] of the [count] checked photos could not be compared. */
+    data class ConfirmingRedacted(val session: Long, val count: Int, val redacted: Int) : DeletionState
+
     /** The system dialog of [step] must be launched once, while the screen is resumed. */
     data class AwaitingSystem(
         val session: Long,
@@ -47,8 +50,13 @@ sealed interface DeletionState {
         val launched: Boolean = false,
     ) : DeletionState
 
-    /** The deletion stopped ([end]) with [remaining] confirmed photos still on the device. Retry repeats them. */
-    data class Failed(val session: Long, val end: DeleteEnd, val remaining: Int) : DeletionState
+    /** [remaining] confirmed photos are still on the device, [unreadable] of them could not be compared. */
+    data class Failed(
+        val session: Long,
+        val end: DeleteEnd,
+        val remaining: Int,
+        val unreadable: Int = 0,
+    ) : DeletionState
 
     /** [total] selected photos did not fit into the requests so far. [next] of them form the next batch. */
     data class Deferred(val session: Long, val total: Int, val next: Int) : DeletionState
@@ -62,7 +70,7 @@ val DeletionState.isActive: Boolean
     get() = when (this) {
         DeletionState.Idle, is DeletionState.Failed, is DeletionState.Deferred, is DeletionState.Kept -> false
         is DeletionState.Confirming, is DeletionState.AwaitingPermission, is DeletionState.Working,
-        is DeletionState.Checking, is DeletionState.AwaitingSystem -> true
+        is DeletionState.Checking, is DeletionState.ConfirmingRedacted, is DeletionState.AwaitingSystem -> true
     }
 
 /**
@@ -85,7 +93,10 @@ class DeletionCoordinator internal constructor(
         Dispatchers.IO,
     )
 
-    /** [targets] are the confirmed photos not yet known to be deleted. [deferred] were never confirmed. */
+    /**
+     * [targets] are confirmed and not yet known to be deleted, [unreadable] were set aside by the check,
+     * [deferred] were never confirmed, [warned] were approved without comparing locations.
+     */
     private class Session(
         val id: Long,
         val permanent: Boolean,
@@ -93,10 +104,15 @@ class DeletionCoordinator internal constructor(
         var deferred: List<SelectionSummary>,
     ) {
         var targets: List<DeleteTarget> = emptyList()
+        var unreadable: List<DeleteTarget> = emptyList()
+        var redacted: Set<Long> = emptySet()
+        var warned: Set<Long> = emptySet()
+        val gone = HashSet<Long>()
         var kept = 0
         var job: Job? = null
+        var stopped = false
         var steps = 0L
-        lateinit var run: DeleteSession
+        var run: DeleteSession? = null
     }
 
     private val lock = Any()
@@ -134,24 +150,40 @@ class DeletionCoordinator internal constructor(
         begin(active)
     }
 
+    /** Photos that changed while the dialog was open are kept. */
+    fun confirmRedacted(sessionId: Long) =
+        withCurrentResults<DeletionState.ConfirmingRedacted>(sessionId, "confirm without locations") { active ->
+            active.warned += active.redacted
+            execute(active, compareBytes = false)
+        }
+
     /** Also stops a running check. */
     fun dismiss(sessionId: Long) = synchronized(lock) {
         val active = session
         if (active == null || active.id != sessionId) return ignore("dismiss")
-        when (_state.value) {
+        when (val current = _state.value) {
             is DeletionState.Checking -> {
+                active.stopped = true
                 active.job?.cancel()
-                end("the check was stopped")
+                close(active, "the check was stopped")
             }
-            is DeletionState.Confirming, is DeletionState.Kept -> end("dismissed")
-            is DeletionState.Failed, is DeletionState.Deferred -> close(active, "dismissed")
+            is DeletionState.Kept -> end("dismissed")
+            is DeletionState.Failed ->
+                if (current.end == DeleteEnd.UNREADABLE) proceed(active) else close(active, "dismissed")
+            is DeletionState.Confirming, is DeletionState.ConfirmingRedacted, is DeletionState.Deferred ->
+                close(active, "dismissed")
             else -> ignore("dismiss")
         }
     }
 
-    /** Repeats the confirmed photos still on the device, in the session's original mode. */
+    /** Repeats the remaining photos in the session's original mode. Asks again if the mode on the screen differs. */
     fun retry(sessionId: Long) = withCurrentResults<DeletionState.Failed>(sessionId, "retry") { active ->
-        begin(active)
+        val shownPermanent = controller.permanentDeletion.value || !deleter.trashSupported
+        if (shownPermanent == active.permanent) {
+            begin(active)
+        } else {
+            offer(active, active.snapshot.summaryOf(active.targets, active.gone))
+        }
     }
 
     /** Opens the confirm dialog for the next deferred batch. */
@@ -177,7 +209,7 @@ class DeletionCoordinator internal constructor(
     fun onSystemResult(sessionId: Long, step: Long, result: ConfirmResult) =
         withSession<DeletionState.AwaitingSystem>(sessionId, "system result $result") { current, active ->
             if (current.step != step) return@withSession ignore("system result $result for step $step")
-            val run = active.run
+            val run = active.run ?: return@withSession ignore("system result $result without a request")
             advance(active) { run.onResult(result) }
         }
 
@@ -210,10 +242,6 @@ class DeletionCoordinator internal constructor(
     private fun Session.isOutdated(): Boolean =
         (controller.state.value as? ScanState.Done)?.run != snapshot.run
 
-    private fun ignore(action: String) {
-        SievaLog.w("$action ignored: it matches no current deletion step")
-    }
-
     private fun offer(active: Session, batch: SelectionSummary) {
         active.targets = batch.targets
         _state.value = DeletionState.Confirming(active.id, batch, active.permanent)
@@ -228,31 +256,63 @@ class DeletionCoordinator internal constructor(
         }
     }
 
-    private fun execute(active: Session) = advance(active) {
+    private fun execute(active: Session, compareBytes: Boolean = active.permanent) = advance(active) {
         val confirmed = active.targets
         val checked = check.run(
             snapshot = active.snapshot,
             targets = confirmed.mapTo(HashSet()) { it.id },
-            compareBytes = active.permanent,
+            compareBytes = compareBytes,
             onProgress = { report(active, it) },
         )
-        val safe = confirmed.filter { it.id in checked.safe }
-        val run = DeleteSession(deleter, safe, active.permanent)
-        synchronized(lock) {
-            // The check may have been dismissed after its last read.
-            if (session !== active) throw CancellationException("the deletion was dismissed")
-            active.kept += confirmed.count { it.id !in checked.safe && it.id !in checked.missing }
-            active.targets = safe
-            active.run = run
-            _state.value = DeletionState.Working(active.id)
+        record(active, confirmed, checked, next = DeletionState.Working(active.id))
+        val unwarned = checked.redacted - active.warned
+        if (unwarned.isNotEmpty()) {
+            active.redacted = checked.redacted
+            return@advance DeleteStep.Warn(unwarned.size)
         }
-        controller.removeStale(checked.stale + checked.missing, active.snapshot.run)
+        val safe = active.targets
+        val run = DeleteSession(deleter, safe, active.permanent) { index ->
+            isStillSafe(active, safe[index]) { report(active, (index + it) / safe.size) }
+        }
+        active.run = run
         run.start()
     }
 
+    /** A system dialog may stay open for long, so the target is checked again. */
+    private suspend fun isStillSafe(active: Session, target: DeleteTarget, onProgress: (Float) -> Unit): Boolean {
+        val found = check.run(active.snapshot, setOf(target.id), active.permanent, onProgress)
+        // The user was not warned about these, so they wait for a retry.
+        val unwarned = found.redacted - active.warned
+        val checked = found.copy(safe = found.safe - unwarned, unreadable = found.unreadable + unwarned)
+        record(active, listOf(target), checked)
+        return target.id in checked.safe
+    }
+
+    /** Keeps only the safe [candidates] among the targets. Throws if the check was stopped. */
+    private fun record(
+        active: Session,
+        candidates: List<DeleteTarget>,
+        checked: CheckedTargets,
+        next: DeletionState? = null,
+    ) {
+        synchronized(lock) {
+            if (!active.isRunning) throw CancellationException("the deletion was dismissed")
+            val dropped = candidates.filterNot { it.id in checked.safe }
+            val (unreadable, settled) = dropped.partition { it.id in checked.unreadable }
+            active.unreadable += unreadable
+            active.kept += settled.count { it.id !in checked.missing }
+            active.gone += checked.missing
+            active.targets -= dropped.toSet()
+            if (next != null) _state.value = next
+        }
+        controller.removeStale(checked.stale + checked.missing, active.snapshot.run)
+    }
+
+    private val Session.isRunning: Boolean get() = session === this && !stopped
+
     /** Updates in whole percents. */
     private fun report(active: Session, progress: Float) = synchronized(lock) {
-        if (session !== active) return@synchronized
+        if (!active.isRunning) return@synchronized
         val shown = (_state.value as? DeletionState.Checking)?.progress ?: -1f
         if ((progress * PERCENT).toInt() != (shown * PERCENT).toInt()) {
             _state.value = DeletionState.Checking(active.id, progress)
@@ -270,12 +330,20 @@ class DeletionCoordinator internal constructor(
                 throw cancellation
             } catch (e: Exception) {
                 SievaLog.e("a deletion step failed", e)
-                DeleteStep.Finished(emptySet(), DeleteEnd.NOT_STARTED)
+                DeleteStep.Finished(active.run?.deletedSoFar.orEmpty(), DeleteEnd.NOT_STARTED)
+            } finally {
+                // A stopped or failed step may have deleted files too.
+                active.run?.let { controller.removeDeleted(it.deletedSoFar) }
             }
-            if (next is DeleteStep.Finished) controller.removeDeleted(next.deleted)
             synchronized(lock) {
-                if (session !== active) return@launch
+                if (!active.isRunning) return@launch
                 when (next) {
+                    is DeleteStep.Warn -> if (active.isOutdated()) {
+                        end("the scan changed before the warning")
+                    } else {
+                        _state.value =
+                            DeletionState.ConfirmingRedacted(active.id, active.targets.size, next.redacted)
+                    }
                     is DeleteStep.Confirm ->
                         _state.value = DeletionState.AwaitingSystem(active.id, ++active.steps, next.intentSender)
                     is DeleteStep.Finished -> settle(active, next)
@@ -285,22 +353,35 @@ class DeletionCoordinator internal constructor(
     }
 
     private fun settle(active: Session, finished: DeleteStep.Finished) {
-        active.targets = active.targets.filterNot { it.id in finished.deleted }
+        active.gone += finished.deleted
+        val left = active.targets.filterNot { it.id in finished.deleted }
+        val unreadable = active.unreadable.size
+        active.targets = left + active.unreadable
+        active.unreadable = emptyList()
         when {
             active.isOutdated() -> end("finished as ${finished.end} after the scan changed")
             finished.end == DeleteEnd.CANCELLED -> close(active, "cancelled by the user")
-            finished.end != DeleteEnd.COMPLETED && active.targets.isNotEmpty() -> {
-                SievaLog.w("deletion ended ${finished.end} with ${active.targets.size} photos left")
+            finished.end != DeleteEnd.COMPLETED && left.isNotEmpty() -> {
                 active.deferred = emptyList()
-                _state.value = DeletionState.Failed(active.id, finished.end, active.targets.size)
+                fail(active, finished.end, unreadable)
             }
-            active.deferred.isNotEmpty() -> _state.value = DeletionState.Deferred(
-                session = active.id,
-                total = active.deferred.sumOf { it.count },
-                next = active.deferred.first().count,
-            )
-            else -> close(active, "finished")
+            unreadable > 0 -> fail(active, DeleteEnd.UNREADABLE, unreadable)
+            else -> proceed(active)
         }
+    }
+
+    private fun fail(active: Session, end: DeleteEnd, unreadable: Int) {
+        SievaLog.w("deletion ended $end with ${active.targets.size} photos left, $unreadable of them unreadable")
+        _state.value = DeletionState.Failed(active.id, end, active.targets.size, unreadable)
+    }
+
+    private fun proceed(active: Session) {
+        if (active.deferred.isEmpty()) return close(active, "finished")
+        _state.value = DeletionState.Deferred(
+            session = active.id,
+            total = active.deferred.sumOf { it.count },
+            next = active.deferred.first().count,
+        )
     }
 
     /** Reports the kept files before the session ends. */
@@ -314,7 +395,8 @@ class DeletionCoordinator internal constructor(
     private fun dropOutdated() = synchronized(lock) {
         if (session?.isOutdated() != true) return@synchronized
         when (_state.value) {
-            is DeletionState.Confirming, is DeletionState.Failed, is DeletionState.Deferred, is DeletionState.Kept ->
+            is DeletionState.Confirming, is DeletionState.ConfirmingRedacted, is DeletionState.Failed,
+            is DeletionState.Deferred, is DeletionState.Kept ->
                 end("the scan changed")
             else -> Unit
         }
@@ -329,4 +411,8 @@ class DeletionCoordinator internal constructor(
     private companion object {
         const val PERCENT = 100
     }
+}
+
+private fun ignore(action: String) {
+    SievaLog.w("$action ignored: it matches no current deletion step")
 }

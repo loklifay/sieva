@@ -180,11 +180,19 @@
         <item quantity="one">%1$d گروه کاملاً پاک می‌شود — هیچ نسخه‌ای از آن فایل باقی نمی‌ماند.</item>
         <item quantity="other">%1$d گروه کاملاً پاک می‌شوند — هیچ نسخه‌ای از آن فایل‌ها باقی نمی‌ماند.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">موقعیت مکانی و دیگر داده‌های پنهان %1$d فایل با نسخه‌ای که می‌ماند مقایسه نشد و ممکن است متفاوت باشد. حذف برگشت‌پذیر نیست.</item>
+        <item quantity="other">موقعیت مکانی و دیگر داده‌های پنهان %1$d فایل با نسخه‌هایی که می‌مانند مقایسه نشد و ممکن است متفاوت باشد. حذف برگشت‌پذیر نیست.</item>
+    </plurals>
     <string name="delete_failed">سیستم نتوانست حذف را آغاز کند. دوباره تلاش کنید.</string>
     <string name="exclusions_not_saved">اصلاح ذخیره نشد. با بستن برنامه از بین می‌رود.</string>
     <plurals name="delete_refused">
         <item quantity="one">%1$d فایل حذف نشد.</item>
         <item quantity="other">%1$d فایل حذف نشد.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">%1$d فایل بررسی نشد و به همین دلیل حذف نشد.</item>
+        <item quantity="other">%1$d فایل بررسی نشدند و به همین دلیل حذف نشدند.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">%1$d فایل انتخاب‌شده‌ی دیگر هنوز منتظر حذف است.</item>

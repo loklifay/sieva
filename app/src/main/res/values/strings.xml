@@ -193,11 +193,19 @@
         <item quantity="one">%1$d group would be erased entirely — no copy of that file would remain.</item>
         <item quantity="other">%1$d groups would be erased entirely — no copy of those files would remain.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">The location and other hidden data of %1$d file couldn\'t be compared with the copy that stays, so they may differ. Deletion cannot be undone.</item>
+        <item quantity="other">The location and other hidden data of %1$d files couldn\'t be compared with the copies that stay, so they may differ. Deletion cannot be undone.</item>
+    </plurals>
     <string name="delete_failed">The system couldn\'t start the deletion. Try again.</string>
     <string name="exclusions_not_saved">Correction not saved. It will be lost when the app closes.</string>
     <plurals name="delete_refused">
         <item quantity="one">%1$d file couldn\'t be deleted.</item>
         <item quantity="other">%1$d files couldn\'t be deleted.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">%1$d file couldn\'t be checked, so it wasn\'t deleted.</item>
+        <item quantity="other">%1$d files couldn\'t be checked, so they weren\'t deleted.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">%1$d more selected file is waiting to be deleted.</item>

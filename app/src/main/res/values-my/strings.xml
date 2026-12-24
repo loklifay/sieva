@@ -168,10 +168,16 @@
     <plurals name="delete_confirm_wipe">
         <item quantity="other">အုပ်စု %1$d စု လုံးဝ ပျောက်သွားမည် — ထိုဖိုင်များ၏ မိတ္တူ တစ်ခုမျှ ကျန်တော့မည် မဟုတ်ပါ။</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="other">ဖိုင် %1$d ခု၏ တည်နေရာနှင့် အခြား ဝှက်ထားသော ဒေတာများကို ကျန်ရှိမည့် မိတ္တူနှင့် နှိုင်းယှဉ်၍ မရခဲ့သဖြင့် ကွာခြားနိုင်သည်။ ဖျက်ပြီးပါက ပြန်ပြင်၍ မရပါ။</item>
+    </plurals>
     <string name="delete_failed">စနစ်က ဖျက်ခြင်းကို စတင်၍မရပါ။ ထပ်စမ်းကြည့်ပါ။</string>
     <string name="exclusions_not_saved">ပြင်ဆင်ချက်ကို မသိမ်းနိုင်ပါ။ အက်ပ်ကို ပိတ်လိုက်လျှင် ပျောက်သွားပါမည်။</string>
     <plurals name="delete_refused">
         <item quantity="other">ဖိုင် %1$d ခုကို ဖျက်၍ မရပါ။</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="other">ဖိုင် %1$d ခုကို စစ်ဆေး၍ မရသဖြင့် မဖျက်ခဲ့ပါ။</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="other">ရွေးထားသော ဖိုင် %1$d ခု ဖျက်ရန် ကျန်နေသေးသည်။</item>

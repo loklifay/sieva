@@ -4,6 +4,7 @@ import dev.loklifay.sieva.engine.model.MediaKind
 import android.content.IntentSender
 import dev.loklifay.sieva.data.cache.ExclusionStores
 import dev.loklifay.sieva.data.cache.ScanCaches
+import dev.loklifay.sieva.data.media.ByteMatch
 import dev.loklifay.sieva.data.media.CurrentFiles
 import dev.loklifay.sieva.data.media.MediaFingerprint
 import dev.loklifay.sieva.data.media.GalleryIds
@@ -40,7 +41,7 @@ internal suspend fun TestScope.withDeletion(
     groups: List<DuplicateGroup>,
     deleter: PhotoDeleter,
     host: FakeDeletionHost = FakeDeletionHost(),
-    check: DeletionCheck = DeletionCheck(unchanged(groups)) { _, _, _ -> true },
+    check: DeletionCheck = DeletionCheck(unchanged(groups)) { _, _, _ -> ByteMatch.SAME },
     favorites: suspend (MediaKind, Collection<Long>) -> Set<Long> = { _, _ -> emptySet() },
     block: suspend TestScope.(ScanController, DeletionCoordinator) -> Unit,
 ) {

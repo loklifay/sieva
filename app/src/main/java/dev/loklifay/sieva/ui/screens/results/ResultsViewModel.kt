@@ -74,6 +74,8 @@ class ResultsViewModel @Inject constructor(
 
     fun confirmDelete(session: Long) = deletion.confirm(session)
 
+    fun confirmRedacted(session: Long) = deletion.confirmRedacted(session)
+
     fun dismissDeletion(session: Long) = deletion.dismiss(session)
 
     fun retryDelete(session: Long) = deletion.retry(session)

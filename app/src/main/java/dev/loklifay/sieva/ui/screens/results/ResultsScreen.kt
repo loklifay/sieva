@@ -1,6 +1,7 @@
 package dev.loklifay.sieva.ui.screens.results
 
 import android.app.Activity
+import android.content.res.Resources
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.IntentSenderRequest
@@ -75,6 +76,7 @@ import dev.loklifay.sieva.scan.DeleteEnd
 import dev.loklifay.sieva.scan.DeletionState
 import dev.loklifay.sieva.scan.ScanState
 import dev.loklifay.sieva.scan.isActive
+import dev.loklifay.sieva.scan.SelectionSummary
 import dev.loklifay.sieva.scan.selectionSummary
 import dev.loklifay.sieva.ui.components.ActionSheet
 import dev.loklifay.sieva.ui.components.BackButton
@@ -214,15 +216,20 @@ fun ResultsScreen(
         }
     }
 
-    (deletion as? DeletionState.Confirming)?.let { confirming ->
-        DeleteConfirmDialog(
-            count = confirming.summary.count,
-            sizeText = formatBytes(context, confirming.summary.bytes),
-            permanent = confirming.permanent,
-            wipedGroups = confirming.summary.wipedGroups,
-            onConfirm = { viewModel.confirmDelete(confirming.session) },
-            onDismiss = { viewModel.dismissDeletion(confirming.session) },
+    when (val asking = deletion) {
+        is DeletionState.Confirming -> DeleteConfirmDialog(
+            count = asking.summary.count,
+            body = confirmText(asking.summary, asking.permanent),
+            onConfirm = { viewModel.confirmDelete(asking.session) },
+            onDismiss = { viewModel.dismissDeletion(asking.session) },
         )
+        is DeletionState.ConfirmingRedacted -> DeleteConfirmDialog(
+            count = asking.count,
+            body = pluralStringResource(R.plurals.delete_confirm_redacted, asking.redacted, asking.redacted),
+            onConfirm = { viewModel.confirmRedacted(asking.session) },
+            onDismiss = { viewModel.dismissDeletion(asking.session) },
+        )
+        else -> Unit
     }
 }
 
@@ -290,15 +297,10 @@ private fun DeletionEffects(deletion: DeletionState, actions: DeletionActions, s
                 }
             }
             is DeletionState.Failed -> lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                val message = when (deletion.end) {
-                    DeleteEnd.REFUSED -> context.resources.getQuantityString(
-                        R.plurals.delete_refused,
-                        deletion.remaining,
-                        deletion.remaining,
-                    )
-                    else -> context.getString(R.string.delete_failed)
-                }
-                val acted = snackbarHost.offer(message, context.getString(R.string.action_retry))
+                val acted = snackbarHost.offer(
+                    failureText(context.resources, deletion),
+                    context.getString(R.string.action_retry),
+                )
                 if (acted) actions.retry(deletion.session) else actions.dismiss(deletion.session)
             }
             is DeletionState.Deferred -> lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -315,10 +317,22 @@ private fun DeletionEffects(deletion: DeletionState, actions: DeletionActions, s
                 )
                 actions.dismiss(deletion.session)
             }
-            DeletionState.Idle, is DeletionState.Confirming, is DeletionState.Working,
-            is DeletionState.Checking -> Unit
+            DeletionState.Idle, is DeletionState.Confirming, is DeletionState.ConfirmingRedacted,
+            is DeletionState.Working, is DeletionState.Checking -> Unit
         }
     }
+}
+
+internal fun failureText(resources: Resources, failed: DeletionState.Failed): String {
+    val refused = failed.remaining - failed.unreadable
+    val cause = when (failed.end) {
+        DeleteEnd.REFUSED -> resources.getQuantityString(R.plurals.delete_refused, refused, refused)
+        DeleteEnd.UNREADABLE -> null
+        else -> resources.getString(R.string.delete_failed)
+    }
+    val unreadable = failed.unreadable.takeIf { it > 0 }
+        ?.let { resources.getQuantityString(R.plurals.delete_unreadable, it, it) }
+    return listOfNotNull(cause, unreadable).joinToString(" ")
 }
 
 /** What [DeletionEffects] reports back, each call keyed by session and step. */
@@ -621,15 +635,10 @@ private fun SkippedLine(count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DeleteConfirmDialog(
-    count: Int,
-    sizeText: String,
-    permanent: Boolean,
-    wipedGroups: Int,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val sieva = MaterialTheme.sieva
+private fun confirmText(summary: SelectionSummary, permanent: Boolean): String {
+    val count = summary.count
+    val sizeText = formatBytes(LocalContext.current, summary.bytes)
+    val wipedGroups = summary.wipedGroups
     val mainText = if (permanent) {
         pluralStringResource(R.plurals.delete_confirm_permanent, count, count, sizeText)
     } else {
@@ -640,7 +649,12 @@ private fun DeleteConfirmDialog(
     } else {
         null
     }
-    val body = if (wipeText != null) "$mainText\n\n$wipeText" else mainText
+    return if (wipeText != null) "$mainText\n\n$wipeText" else mainText
+}
+
+@Composable
+private fun DeleteConfirmDialog(count: Int, body: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val sieva = MaterialTheme.sieva
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(pluralStringResource(R.plurals.delete_confirm_title, count, count)) },

@@ -204,6 +204,12 @@
         <item quantity="many">%1$d grup zniknie w całości — nie zostanie żadna kopia tych plików.</item>
         <item quantity="other">%1$d grupy zniknie w całości — nie zostanie żadna kopia tych plików.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">Nie udało się porównać lokalizacji i innych ukrytych danych %1$d pliku z kopiami, które zostają, więc mogą się różnić. Usunięcia nie można cofnąć.</item>
+        <item quantity="few">Nie udało się porównać lokalizacji i innych ukrytych danych %1$d plików z kopiami, które zostają, więc mogą się różnić. Usunięcia nie można cofnąć.</item>
+        <item quantity="many">Nie udało się porównać lokalizacji i innych ukrytych danych %1$d plików z kopiami, które zostają, więc mogą się różnić. Usunięcia nie można cofnąć.</item>
+        <item quantity="other">Nie udało się porównać lokalizacji i innych ukrytych danych %1$d pliku z kopiami, które zostają, więc mogą się różnić. Usunięcia nie można cofnąć.</item>
+    </plurals>
     <string name="delete_failed">System nie mógł rozpocząć usuwania. Spróbuj ponownie.</string>
     <string name="exclusions_not_saved">Nie zapisano poprawki. Zostanie utracona po zamknięciu aplikacji.</string>
     <plurals name="delete_refused">
@@ -211,6 +217,12 @@
         <item quantity="few">Nie udało się usunąć %1$d plików.</item>
         <item quantity="many">Nie udało się usunąć %1$d plików.</item>
         <item quantity="other">Nie udało się usunąć %1$d pliku.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">Nie udało się sprawdzić %1$d pliku, więc nie został usunięty.</item>
+        <item quantity="few">Nie udało się sprawdzić %1$d plików, więc nie zostały usunięte.</item>
+        <item quantity="many">Nie udało się sprawdzić %1$d plików, więc nie zostały usunięte.</item>
+        <item quantity="other">Nie udało się sprawdzić %1$d pliku, więc nie został usunięty.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">Jeszcze %1$d zaznaczony plik czeka na usunięcie.</item>

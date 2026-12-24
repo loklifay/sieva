@@ -2,6 +2,8 @@ package dev.loklifay.sieva.scan
 
 import android.content.IntentSender
 import dev.loklifay.sieva.data.media.ByteComparer
+import dev.loklifay.sieva.data.media.ByteMatch
+import dev.loklifay.sieva.data.media.CurrentFiles
 import dev.loklifay.sieva.engine.model.DuplicateGroup
 import dev.loklifay.sieva.engine.model.MatchKind
 import dev.loklifay.sieva.engine.model.MediaKind
@@ -30,7 +32,7 @@ class DeletionCheckTest {
 
     private val sameBytes = ByteComparer { a, b, _ ->
         compared += a.id to b.id
-        true
+        ByteMatch.SAME
     }
 
     private suspend fun check(
@@ -68,7 +70,7 @@ class DeletionCheckTest {
 
     @Test
     fun `a copy whose bytes are not proven equal stays`() = runTest {
-        val differs = ByteComparer { a, _, _ -> a.id != 2L }
+        val differs = ByteComparer { a, _, _ -> if (a.id == 2L) ByteMatch.DIFFERENT else ByteMatch.SAME }
         assertEquals(CheckedTargets(setOf(3L), setOf(2L)), check(setOf(2, 3), bytes = differs))
     }
 
@@ -77,7 +79,7 @@ class DeletionCheckTest {
         val quad = listOf(testGroup(1, listOf(1, 2, 3, 4)))
         val firstDiffers = ByteComparer { a, b, _ ->
             compared += a.id to b.id
-            b.id != 1L
+            if (b.id == 1L) ByteMatch.DIFFERENT else ByteMatch.SAME
         }
         assertEquals(CheckedTargets(setOf(3L), emptySet()), check(setOf(3), bytes = firstDiffers, groups = quad))
         assertEquals(listOf(3L to 1L, 3L to 2L), compared)
@@ -85,8 +87,43 @@ class DeletionCheckTest {
 
     @Test
     fun `a copy matching none of those that stay is kept`() = runTest {
-        val differs = ByteComparer { _, _, _ -> false }
+        val differs = ByteComparer { _, _, _ -> ByteMatch.DIFFERENT }
         assertEquals(CheckedTargets(emptySet(), setOf(3L)), check(setOf(3), bytes = differs))
+    }
+
+    @Test
+    fun `a copy that cannot be read is neither safe nor stale unless another copy confirms it`() = runTest {
+        val quad = listOf(testGroup(1, listOf(1, 2, 3, 4)))
+        fun against(first: ByteMatch, second: ByteMatch) =
+            ByteComparer { _, b, _ -> if (b.id == 1L) first else second }
+
+        for (second in listOf(ByteMatch.DIFFERENT, ByteMatch.UNREADABLE)) {
+            val checked = check(setOf(3, 4), bytes = against(ByteMatch.UNREADABLE, second), groups = quad)
+            assertEquals(CheckedTargets(emptySet(), emptySet(), unreadable = setOf(3L, 4L)), checked)
+        }
+        val confirmed = check(setOf(3, 4), bytes = against(ByteMatch.UNREADABLE, ByteMatch.SAME), groups = quad)
+        assertEquals(CheckedTargets(setOf(3L, 4L), emptySet()), confirmed)
+    }
+
+    @Test
+    fun `a copy that fails to read because it is gone or changed is not unreadable`() = runTest {
+        val missing = HashSet<Long>()
+        val changed = HashSet<Long>()
+        val failing = ByteComparer { a, _, _ ->
+            if (a.id == 2L) missing += a.id else changed += a.id
+            ByteMatch.UNREADABLE
+        }
+        val files = CurrentFiles { kind, ids -> unchanged(triple, changed, missing).fingerprints(kind, ids) }
+        val checked = DeletionCheck(files, failing).run(DeletionSnapshot(triple, setOf(2, 3)), setOf(2, 3), true) {}
+
+        assertEquals(CheckedTargets(emptySet(), stale = setOf(3L), missing = setOf(2L)), checked)
+    }
+
+    @Test
+    fun `a copy compared without its location is safe but reported`() = runTest {
+        val redacted = ByteComparer { a, _, _ -> if (a.id == 2L) ByteMatch.SAME_REDACTED else ByteMatch.SAME }
+        val checked = check(setOf(2, 3), bytes = redacted)
+        assertEquals(CheckedTargets(setOf(2L, 3L), emptySet(), redacted = setOf(2L)), checked)
     }
 
     @Test
@@ -94,7 +131,7 @@ class DeletionCheckTest {
         val reported = ArrayList<Float>()
         val firstDiffers = ByteComparer { _, b, onBytes ->
             repeat(if (b.id == 1L) 3 else 5) { onBytes(250) }
-            b.id != 1L
+            if (b.id == 1L) ByteMatch.DIFFERENT else ByteMatch.SAME
         }
         val quad = listOf(testGroup(1, listOf(1, 2, 3, 4)))
         DeletionCheck(unchanged(quad), firstDiffers)

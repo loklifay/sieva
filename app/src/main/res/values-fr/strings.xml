@@ -192,12 +192,22 @@
         <item quantity="many">%1$d groupes seraient entièrement effacés — il ne resterait aucune copie de ces fichiers.</item>
         <item quantity="other">%1$d groupes seraient entièrement effacés — il ne resterait aucune copie de ces fichiers.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">La position et les autres données masquées de %1$d fichier n\'ont pas pu être comparées à la copie conservée et peuvent être différentes. La suppression est irréversible.</item>
+        <item quantity="many">La position et les autres données masquées de %1$d fichiers n\'ont pas pu être comparées aux copies conservées et peuvent être différentes. La suppression est irréversible.</item>
+        <item quantity="other">La position et les autres données masquées de %1$d fichiers n\'ont pas pu être comparées aux copies conservées et peuvent être différentes. La suppression est irréversible.</item>
+    </plurals>
     <string name="delete_failed">Le système n\'a pas pu lancer la suppression. Réessayez.</string>
     <string name="exclusions_not_saved">Correction non enregistrée. Elle sera perdue à la fermeture de l\'app.</string>
     <plurals name="delete_refused">
         <item quantity="one">Impossible de supprimer %1$d fichier.</item>
         <item quantity="many">Impossible de supprimer %1$d fichiers.</item>
         <item quantity="other">Impossible de supprimer %1$d fichiers.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">%1$d fichier n\'a pas pu être vérifié et n\'a donc pas été supprimé.</item>
+        <item quantity="many">%1$d fichiers n\'ont pas pu être vérifiés et n\'ont donc pas été supprimés.</item>
+        <item quantity="other">%1$d fichiers n\'ont pas pu être vérifiés et n\'ont donc pas été supprimés.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">%1$d autre fichier sélectionné attend encore d\'être supprimé.</item>

@@ -180,11 +180,19 @@
         <item quantity="one">%1$d grup tamamen silinecek — o dosyadan hiçbir kopya kalmayacak.</item>
         <item quantity="other">%1$d grup tamamen silinecek — o dosyalardan hiçbir kopya kalmayacak.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">%1$d dosyanın konumu ve diğer gizli verileri kalacak kopyayla karşılaştırılamadı, farklı olabilir. Silme işlemi geri alınamaz.</item>
+        <item quantity="other">%1$d dosyanın konumu ve diğer gizli verileri kalacak kopyalarla karşılaştırılamadı, farklı olabilir. Silme işlemi geri alınamaz.</item>
+    </plurals>
     <string name="delete_failed">Sistem silme işlemini başlatamadı. Tekrar deneyin.</string>
     <string name="exclusions_not_saved">Düzeltme kaydedilmedi. Uygulama kapandığında kaybolacak.</string>
     <plurals name="delete_refused">
         <item quantity="one">%1$d dosya silinemedi.</item>
         <item quantity="other">%1$d dosya silinemedi.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">%1$d dosya kontrol edilemediği için silinmedi.</item>
+        <item quantity="other">%1$d dosya kontrol edilemediği için silinmedi.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">Seçilen %1$d dosya daha silinmeyi bekliyor.</item>

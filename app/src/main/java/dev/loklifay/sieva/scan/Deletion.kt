@@ -52,6 +52,17 @@ fun deletionBatches(groups: List<DuplicateGroup>, selected: Set<Long>, limit: In
     }
 }
 
+/** A group counts as wiped when no copy outside [targets] and [gone] is left in it. */
+internal fun DeletionSnapshot.summaryOf(targets: List<DeleteTarget>, gone: Set<Long>): SelectionSummary {
+    val ids = targets.mapTo(HashSet()) { it.id }
+    val touched = groups.map { group -> group.items.map { it.media } }.filter { items -> items.any { it.id in ids } }
+    return SelectionSummary(
+        targets = targets,
+        bytes = touched.sumOf { items -> items.filter { it.id in ids }.sumOf { it.sizeBytes } },
+        wipedGroups = touched.count { items -> items.all { it.id in ids || it.id in gone } },
+    )
+}
+
 /** How the system dialog launched for a [DeleteStep.Confirm] ended. */
 enum class ConfirmResult { CONFIRMED, CANCELLED, FAILED_TO_OPEN }
 
@@ -68,49 +79,66 @@ enum class DeleteEnd {
 
     /** The provider kept at least one photo without asking the user. */
     REFUSED,
+
+    /** Every photo that could be checked is gone, at least one could not be read. */
+    UNREADABLE,
 }
 
 sealed interface DeleteStep {
     /** The system must ask the user: launch [intentSender], then report the result to the session. */
     data class Confirm(val intentSender: IntentSender) : DeleteStep
 
+    /** The location of [redacted] photos could not be compared. */
+    data class Warn(val redacted: Int) : DeleteStep
+
     /** The session is over. [deleted] are the photos actually gone. */
     data class Finished(val deleted: Set<Long>, val end: DeleteEnd = DeleteEnd.COMPLETED) : DeleteStep
 }
 
 /**
- * One deletion of a snapshot of photos, stepped by the caller between system dialogs. Reports only what was
- * actually deleted. Steps reach the media provider, run off the main thread and never overlap.
+ * One deletion of a snapshot, stepped between system dialogs. Steps run off the main thread and never overlap.
+ * A direct delete after a system dialog first calls [recheck] with the target's index. False skips the target.
  */
 internal class DeleteSession(
     private val deleter: PhotoDeleter,
     private val targets: List<DeleteTarget>,
     permanent: Boolean,
+    private val recheck: suspend (Int) -> Boolean,
 ) {
     private val permanent = deleter.effectivePermanent(permanent)
     private val deleted = LinkedHashSet<Long>()
     private var refused = false
 
+    /** Valid also after a cancelled or failed step. */
+    val deletedSoFar: Set<Long> get() = deleted.toSet()
+
     // Per-photo path: the target awaiting consent.
     private var pending = 0
 
-    fun start(): DeleteStep = when {
+    suspend fun start(): DeleteStep = when {
         targets.isEmpty() -> DeleteStep.Finished(emptySet())
         deleter.usesSystemRequest -> request()
-        else -> deleteFrom(0)
+        else -> deleteFrom(0, resumed = false)
     }
 
-    fun onResult(result: ConfirmResult): DeleteStep {
+    suspend fun onResult(result: ConfirmResult): DeleteStep {
         when (result) {
             ConfirmResult.CONFIRMED -> Unit
-            ConfirmResult.CANCELLED -> return DeleteStep.Finished(deleted.toSet(), DeleteEnd.CANCELLED)
+            ConfirmResult.CANCELLED -> return DeleteStep.Finished(deletedSoFar, DeleteEnd.CANCELLED)
             ConfirmResult.FAILED_TO_OPEN -> {
                 SievaLog.w("the system delete dialog failed to open")
-                return DeleteStep.Finished(deleted.toSet(), DeleteEnd.NOT_STARTED)
+                return DeleteStep.Finished(deletedSoFar, DeleteEnd.NOT_STARTED)
             }
         }
-        if (deleter.usesSystemRequest) return DeleteStep.Finished(targets.mapTo(LinkedHashSet()) { it.id })
-        val target = targets[pending]
+        if (deleter.usesSystemRequest) {
+            targets.mapTo(deleted) { it.id }
+            return DeleteStep.Finished(deletedSoFar)
+        }
+        if (recheck(pending)) deleteConsented(targets[pending])
+        return deleteFrom(pending + 1, resumed = true)
+    }
+
+    private fun deleteConsented(target: DeleteTarget) {
         when (deleter.deleteOne(target.uri)) {
             SingleDelete.Deleted -> deleted += target.id
             // A second prompt right after a grant would loop.
@@ -119,7 +147,6 @@ internal class DeleteSession(
                 refused = true
             }
         }
-        return deleteFrom(pending + 1)
     }
 
     private fun request(): DeleteStep = try {
@@ -129,8 +156,9 @@ internal class DeleteSession(
         DeleteStep.Finished(emptySet(), DeleteEnd.NOT_STARTED)
     }
 
-    private fun deleteFrom(start: Int): DeleteStep {
+    private suspend fun deleteFrom(start: Int, resumed: Boolean): DeleteStep {
         for (index in start until targets.size) {
+            if (resumed && !recheck(index)) continue
             val target = targets[index]
             when (val outcome = deleter.deleteOne(target.uri)) {
                 SingleDelete.Deleted -> deleted += target.id
@@ -141,6 +169,6 @@ internal class DeleteSession(
                 }
             }
         }
-        return DeleteStep.Finished(deleted.toSet(), if (refused) DeleteEnd.REFUSED else DeleteEnd.COMPLETED)
+        return DeleteStep.Finished(deletedSoFar, if (refused) DeleteEnd.REFUSED else DeleteEnd.COMPLETED)
     }
 }

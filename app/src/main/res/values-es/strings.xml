@@ -192,12 +192,22 @@
         <item quantity="many">%1$d grupos se borrarían por completo — no quedaría ninguna copia de esos archivos.</item>
         <item quantity="other">%1$d grupos se borrarían por completo — no quedaría ninguna copia de esos archivos.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">No se pudieron comparar la ubicación ni otros datos ocultos de %1$d archivo con la copia que se conserva, y podrían ser distintos. La eliminación no se puede deshacer.</item>
+        <item quantity="many">No se pudieron comparar la ubicación ni otros datos ocultos de %1$d archivos con las copias que se conservan, y podrían ser distintos. La eliminación no se puede deshacer.</item>
+        <item quantity="other">No se pudieron comparar la ubicación ni otros datos ocultos de %1$d archivos con las copias que se conservan, y podrían ser distintos. La eliminación no se puede deshacer.</item>
+    </plurals>
     <string name="delete_failed">El sistema no pudo iniciar la eliminación. Inténtalo de nuevo.</string>
     <string name="exclusions_not_saved">No se guardó la corrección. Se perderá al cerrar la app.</string>
     <plurals name="delete_refused">
         <item quantity="one">No se pudo eliminar %1$d archivo.</item>
         <item quantity="many">No se pudieron eliminar %1$d archivos.</item>
         <item quantity="other">No se pudieron eliminar %1$d archivos.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">No se pudo comprobar %1$d archivo, así que no se eliminó.</item>
+        <item quantity="many">No se pudieron comprobar %1$d archivos, así que no se eliminaron.</item>
+        <item quantity="other">No se pudieron comprobar %1$d archivos, así que no se eliminaron.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">Queda %1$d archivo seleccionado por eliminar.</item>

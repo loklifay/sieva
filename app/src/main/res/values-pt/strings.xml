@@ -192,12 +192,22 @@
         <item quantity="many">%1$d grupos seriam apagados por completo — não restaria nenhuma cópia desses ficheiros.</item>
         <item quantity="other">%1$d grupos seriam apagados por completo — não restaria nenhuma cópia desses ficheiros.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">Não foi possível comparar a localização e outros dados ocultos de %1$d ficheiro com a cópia que fica, pelo que podem ser diferentes. A eliminação não pode ser anulada.</item>
+        <item quantity="many">Não foi possível comparar a localização e outros dados ocultos de %1$d ficheiros com as cópias que ficam, pelo que podem ser diferentes. A eliminação não pode ser anulada.</item>
+        <item quantity="other">Não foi possível comparar a localização e outros dados ocultos de %1$d ficheiros com as cópias que ficam, pelo que podem ser diferentes. A eliminação não pode ser anulada.</item>
+    </plurals>
     <string name="delete_failed">O sistema não conseguiu iniciar a eliminação. Tente novamente.</string>
     <string name="exclusions_not_saved">A correção não foi guardada. Será perdida quando a app fechar.</string>
     <plurals name="delete_refused">
         <item quantity="one">Não foi possível eliminar %1$d ficheiro.</item>
         <item quantity="many">Não foi possível eliminar %1$d ficheiros.</item>
         <item quantity="other">Não foi possível eliminar %1$d ficheiros.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">Não foi possível verificar %1$d ficheiro, por isso não foi eliminado.</item>
+        <item quantity="many">Não foi possível verificar %1$d ficheiros, por isso não foram eliminados.</item>
+        <item quantity="other">Não foi possível verificar %1$d ficheiros, por isso não foram eliminados.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">Falta eliminar %1$d ficheiro selecionado.</item>

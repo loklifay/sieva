@@ -168,10 +168,16 @@
     <plurals name="delete_confirm_wipe">
         <item quantity="other">%1$d grup akan terhapus seluruhnya — tidak akan tersisa satu pun salinan dari file tersebut.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="other">Lokasi dan data tersembunyi lainnya dari %1$d file tidak dapat dibandingkan dengan salinan yang tersisa, sehingga mungkin berbeda. Penghapusan tidak dapat diurungkan.</item>
+    </plurals>
     <string name="delete_failed">Sistem tidak dapat memulai penghapusan. Coba lagi.</string>
     <string name="exclusions_not_saved">Koreksi tidak tersimpan. Koreksi akan hilang saat aplikasi ditutup.</string>
     <plurals name="delete_refused">
         <item quantity="other">%1$d file tidak dapat dihapus.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="other">%1$d file tidak dapat diperiksa, jadi tidak dihapus.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="other">%1$d file terpilih lainnya masih menunggu dihapus.</item>

@@ -180,11 +180,19 @@
         <item quantity="one">%1$d گروپ پورا مٹ جائے گا — اس فائل کی کوئی کاپی باقی نہیں رہے گی۔</item>
         <item quantity="other">%1$d گروپ پورے مٹ جائیں گے — ان فائلوں کی کوئی کاپی باقی نہیں رہے گی۔</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">%1$d فائل کے مقام اور دیگر پوشیدہ ڈیٹا کا باقی رہنے والی کاپی سے موازنہ نہیں ہو سکا، اس لیے ان میں فرق ہو سکتا ہے۔ حذف کرنے کا عمل واپس نہیں ہو سکتا۔</item>
+        <item quantity="other">%1$d فائلوں کے مقام اور دیگر پوشیدہ ڈیٹا کا باقی رہنے والی کاپیوں سے موازنہ نہیں ہو سکا، اس لیے ان میں فرق ہو سکتا ہے۔ حذف کرنے کا عمل واپس نہیں ہو سکتا۔</item>
+    </plurals>
     <string name="delete_failed">سسٹم حذف کرنا شروع نہیں کر سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="exclusions_not_saved">تصحیح محفوظ نہیں ہوئی۔ ایپ بند ہونے پر یہ ختم ہو جائے گی۔</string>
     <plurals name="delete_refused">
         <item quantity="one">%1$d فائل حذف نہیں ہو سکی۔</item>
         <item quantity="other">%1$d فائلیں حذف نہیں ہو سکیں۔</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">%1$d فائل کی جانچ نہیں ہو سکی، اس لیے اسے حذف نہیں کیا گیا۔</item>
+        <item quantity="other">%1$d فائلوں کی جانچ نہیں ہو سکی، اس لیے انہیں حذف نہیں کیا گیا۔</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">منتخب کردہ %1$d مزید فائل ابھی حذف ہونا باقی ہے۔</item>

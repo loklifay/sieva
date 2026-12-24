@@ -180,11 +180,19 @@
         <item quantity="one">%1$d Gruppe würde vollständig gelöscht — von dieser Datei bliebe keine Kopie übrig.</item>
         <item quantity="other">%1$d Gruppen würden vollständig gelöscht — von diesen Dateien bliebe keine Kopie übrig.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">Standort und andere verborgene Daten von %1$d Datei ließen sich nicht mit der verbleibenden Kopie vergleichen und können abweichen. Das Löschen lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">Standort und andere verborgene Daten von %1$d Dateien ließen sich nicht mit den verbleibenden Kopien vergleichen und können abweichen. Das Löschen lässt sich nicht rückgängig machen.</item>
+    </plurals>
     <string name="delete_failed">Das System konnte das Löschen nicht starten. Versuche es erneut.</string>
     <string name="exclusions_not_saved">Korrektur nicht gespeichert. Sie geht verloren, wenn die App geschlossen wird.</string>
     <plurals name="delete_refused">
         <item quantity="one">%1$d Datei konnte nicht gelöscht werden.</item>
         <item quantity="other">%1$d Dateien konnten nicht gelöscht werden.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">%1$d Datei konnte nicht geprüft werden und wurde nicht gelöscht.</item>
+        <item quantity="other">%1$d Dateien konnten nicht geprüft werden und wurden nicht gelöscht.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">%1$d weitere ausgewählte Datei wartet noch auf das Löschen.</item>

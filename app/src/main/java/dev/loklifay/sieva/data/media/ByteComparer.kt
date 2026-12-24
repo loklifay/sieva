@@ -11,21 +11,47 @@ import java.io.IOException
 import java.io.InputStream
 import kotlin.coroutines.coroutineContext
 
+enum class ByteMatch {
+    SAME,
+
+    /** The bytes are equal, but were read without the location, which may differ. */
+    SAME_REDACTED,
+
+    DIFFERENT,
+
+    /** Either file could not be read. */
+    UNREADABLE,
+}
+
 fun interface ByteComparer {
-    /** False when the files differ or either cannot be read. [onBytes] receives the size of each chunk compared. */
-    suspend fun sameBytes(a: MediaItem, b: MediaItem, onBytes: (Long) -> Unit): Boolean
+    /** [onBytes] receives the size of each chunk compared. */
+    suspend fun compare(a: MediaItem, b: MediaItem, onBytes: (Long) -> Unit): ByteMatch
 }
 
 class MediaStoreByteComparer(private val context: Context) : ByteComparer {
-    override suspend fun sameBytes(a: MediaItem, b: MediaItem, onBytes: (Long) -> Unit): Boolean =
+    // Both sides are read the same way: an original never equals a redacted copy of itself.
+    override suspend fun compare(a: MediaItem, b: MediaItem, onBytes: (Long) -> Unit): ByteMatch =
         withContext(Dispatchers.IO) {
-            // Both sides are read the same way: an original never equals a redacted copy of itself.
-            compare(originalUri(a), originalUri(b), onBytes)
-                ?: compare(Uri.parse(a.uri), Uri.parse(b.uri), onBytes)
-                ?: false
+            val redactable = mayBeRedacted(a) || mayBeRedacted(b)
+            when (originalsEqual(a, b, onBytes)) {
+                true -> ByteMatch.SAME
+                false -> ByteMatch.DIFFERENT
+                null -> when (contentEqual(Uri.parse(a.uri), Uri.parse(b.uri), onBytes)) {
+                    true -> if (redactable) ByteMatch.SAME_REDACTED else ByteMatch.SAME
+                    false -> ByteMatch.DIFFERENT
+                    null -> ByteMatch.UNREADABLE
+                }
+            }
         }
 
-    private suspend fun compare(a: Uri, b: Uri, onBytes: (Long) -> Unit): Boolean? = try {
+    private suspend fun originalsEqual(a: MediaItem, b: MediaItem, onBytes: (Long) -> Unit): Boolean? {
+        val first = originalUriOrNull(a) ?: return null
+        val second = originalUriOrNull(b) ?: return null
+        return contentEqual(first, second, onBytes)
+    }
+
+    /** Null when either cannot be read. */
+    private suspend fun contentEqual(a: Uri, b: Uri, onBytes: (Long) -> Unit): Boolean? = try {
         context.contentResolver.openInputStream(a)?.use { first ->
             context.contentResolver.openInputStream(b)?.use { second -> streamsEqual(first, second, onBytes) }
         }

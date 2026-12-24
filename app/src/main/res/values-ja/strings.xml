@@ -168,10 +168,16 @@
     <plurals name="delete_confirm_wipe">
         <item quantity="other">%1$d グループが丸ごと削除され、そのファイルのコピーは 1 件も残りません。</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="other">%1$d 件のファイルは、位置情報などの非表示データを残すコピーと比較できませんでした。内容が異なる可能性があります。削除は元に戻せません。</item>
+    </plurals>
     <string name="delete_failed">システムが削除を開始できませんでした。もう一度お試しください。</string>
     <string name="exclusions_not_saved">修正を保存できませんでした。アプリを閉じると失われます。</string>
     <plurals name="delete_refused">
         <item quantity="other">%1$d 件のファイルを削除できませんでした。</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="other">%1$d 件のファイルは確認できなかったため、削除しませんでした。</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="other">選択したファイルがあと %1$d 件、削除を待っています。</item>

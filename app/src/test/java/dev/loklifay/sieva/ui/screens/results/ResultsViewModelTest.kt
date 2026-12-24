@@ -8,9 +8,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.engine.model.ScanSettings
 import dev.loklifay.sieva.scan.ConfirmResult
+import dev.loklifay.sieva.scan.DeleteTarget
 import dev.loklifay.sieva.scan.DeletionCoordinator
 import dev.loklifay.sieva.scan.DeletionState
 import dev.loklifay.sieva.scan.ScanController
+import dev.loklifay.sieva.scan.SelectionSummary
 import dev.loklifay.sieva.scan.answer
 import dev.loklifay.sieva.scan.groupIds
 import dev.loklifay.sieva.scan.systemDeleter
@@ -21,6 +23,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -46,25 +49,62 @@ class ResultsViewModelTest {
         ).get(ResultsViewModel::class)
 
     @Test
-    fun `retry keeps the mode of the confirmed snapshot when the switch changed`() = runTest(dispatcher) {
-        val deleter = systemDeleter(sender)
-        withDeletion(dir, dispatcher, groups, deleter) { controller, coordinator ->
-            val viewModel = viewModel(ViewModelStore(), controller, coordinator)
-            controller.toggle(2)
-            viewModel.setPermanent(false)
-            viewModel.requestDelete(null)
-            viewModel.confirmDelete((viewModel.deletionState.value as DeletionState.Confirming).session)
-            advanceUntilIdle()
-            coordinator.answer(ConfirmResult.FAILED_TO_OPEN)
-            advanceUntilIdle()
+    fun `a retry under another visible mode asks again in the agreed mode`() = runTest(dispatcher) {
+        for (agreed in listOf(true, false)) {
+            val deleter = systemDeleter(sender)
+            withDeletion(File(dir, "$agreed"), dispatcher, groups, deleter) { controller, coordinator ->
+                val viewModel = viewModel(ViewModelStore(), controller, coordinator)
+                failDeletion(controller, coordinator, viewModel, agreed)
 
-            viewModel.setPermanent(true)
-            viewModel.retryDelete((viewModel.deletionState.value as DeletionState.Failed).session)
-            advanceUntilIdle()
+                viewModel.setPermanent(!agreed)
+                controller.toggle(5)
+                viewModel.retryDelete((viewModel.deletionState.value as DeletionState.Failed).session)
+                advanceUntilIdle()
 
-            verify(exactly = 2) { deleter.createRequest(listOf(testUri(2)), false) }
-            verify(exactly = 0) { deleter.createRequest(any(), true) }
+                val confirming = viewModel.deletionState.value as DeletionState.Confirming
+                assertEquals(agreed, confirming.permanent)
+                assertEquals(SelectionSummary(listOf(DeleteTarget(2, testUri(2))), 1_000, 0), confirming.summary)
+                verify(exactly = 1) { deleter.createRequest(any(), any()) }
+
+                viewModel.confirmDelete(confirming.session)
+                advanceUntilIdle()
+                verify(exactly = 2) { deleter.createRequest(listOf(testUri(2)), agreed) }
+                verify(exactly = 0) { deleter.createRequest(any(), !agreed) }
+            }
         }
+    }
+
+    @Test
+    fun `a retry under the agreed mode runs at once`() = runTest(dispatcher) {
+        for (agreed in listOf(true, false)) {
+            val deleter = systemDeleter(sender)
+            withDeletion(File(dir, "$agreed"), dispatcher, groups, deleter) { controller, coordinator ->
+                val viewModel = viewModel(ViewModelStore(), controller, coordinator)
+                failDeletion(controller, coordinator, viewModel, agreed)
+
+                viewModel.retryDelete((viewModel.deletionState.value as DeletionState.Failed).session)
+                advanceUntilIdle()
+
+                assertTrue(viewModel.deletionState.value is DeletionState.AwaitingSystem)
+                verify(exactly = 2) { deleter.createRequest(listOf(testUri(2)), agreed) }
+            }
+        }
+    }
+
+    /** Confirms the deletion of photo 2 in the [permanent] mode, then fails to open the system dialog. */
+    private fun TestScope.failDeletion(
+        controller: ScanController,
+        coordinator: DeletionCoordinator,
+        viewModel: ResultsViewModel,
+        permanent: Boolean,
+    ) {
+        controller.toggle(2)
+        viewModel.setPermanent(permanent)
+        viewModel.requestDelete(null)
+        viewModel.confirmDelete((viewModel.deletionState.value as DeletionState.Confirming).session)
+        advanceUntilIdle()
+        coordinator.answer(ConfirmResult.FAILED_TO_OPEN)
+        advanceUntilIdle()
     }
 
     @Test

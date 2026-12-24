@@ -1,6 +1,7 @@
 package dev.loklifay.sieva.scan
 
 import android.content.IntentSender
+import dev.loklifay.sieva.data.media.ByteMatch
 import dev.loklifay.sieva.data.media.PhotoDeleter
 import dev.loklifay.sieva.data.media.SingleDelete
 import dev.loklifay.sieva.engine.model.ScanSettings
@@ -133,6 +134,7 @@ class DeletionCoordinatorTest {
         val deleter = systemDeleter(sender)
         withDeletion(dir, dispatcher, pairAndTriple, deleter) { controller, coordinator ->
             controller.toggle(2)
+            controller.setPermanentDeletion(false)
             coordinator.request(permanent = false)
             coordinator.confirmShown()
             advanceUntilIdle()
@@ -309,7 +311,7 @@ class DeletionCoordinatorTest {
                 release.await()
                 files.fingerprints(kind, ids)
             },
-            { _, _, _ -> true },
+            { _, _, _ -> ByteMatch.SAME },
         )
         withDeletion(dir, dispatcher, pairAndTriple, deleter, check = check) { controller, coordinator ->
             selected.forEach(controller::toggle)
@@ -400,7 +402,7 @@ class DeletionCoordinatorTest {
             every { state } returns results
             every { deletionSnapshot(any()) } returns DeletionSnapshot(pairAndTriple, setOf(2), run = 1)
         }
-        val check = DeletionCheck(unchanged(pairAndTriple)) { _, _, _ -> true }
+        val check = DeletionCheck(unchanged(pairAndTriple)) { _, _, _ -> ByteMatch.SAME }
         val coordinator = DeletionCoordinator(
             controller, systemDeleter(sender), FakeDeletionHost(), check, backgroundScope, dispatcher,
         )

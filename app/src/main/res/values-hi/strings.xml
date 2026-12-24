@@ -180,11 +180,19 @@
         <item quantity="one">%1$d समूह पूरा मिट जाएगा — उस फ़ाइल की कोई कॉपी नहीं बचेगी।</item>
         <item quantity="other">%1$d समूह पूरे मिट जाएँगे — उन फ़ाइलों की कोई कॉपी नहीं बचेगी।</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="one">%1$d फ़ाइल की लोकेशन और दूसरे छिपे डेटा की तुलना बची रहने वाली कॉपी से नहीं हो सकी, इसलिए उनमें अंतर हो सकता है। हटाने के बाद इसे वापस नहीं लाया जा सकता।</item>
+        <item quantity="other">%1$d फ़ाइलों की लोकेशन और दूसरे छिपे डेटा की तुलना बची रहने वाली कॉपियों से नहीं हो सकी, इसलिए उनमें अंतर हो सकता है। हटाने के बाद इन्हें वापस नहीं लाया जा सकता।</item>
+    </plurals>
     <string name="delete_failed">सिस्टम हटाना शुरू नहीं कर सका। फिर से कोशिश करें।</string>
     <string name="exclusions_not_saved">सुधार सहेजा नहीं गया। ऐप बंद होने पर यह खो जाएगा।</string>
     <plurals name="delete_refused">
         <item quantity="one">%1$d फ़ाइल हटाई नहीं जा सकी।</item>
         <item quantity="other">%1$d फ़ाइलें हटाई नहीं जा सकीं।</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="one">%1$d फ़ाइल की जाँच नहीं हो सकी, इसलिए वह नहीं हटाई गई।</item>
+        <item quantity="other">%1$d फ़ाइलों की जाँच नहीं हो सकी, इसलिए वे नहीं हटाई गईं।</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="one">चुनी गई %1$d और फ़ाइल अभी हटाई जानी बाकी है।</item>

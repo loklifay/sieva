@@ -168,10 +168,16 @@
     <plurals name="delete_confirm_wipe">
         <item quantity="other">%1$d nhóm sẽ bị xoá hoàn toàn — không còn lại bản sao nào của những tệp đó.</item>
     </plurals>
+    <plurals name="delete_confirm_redacted">
+        <item quantity="other">Không thể so sánh vị trí và dữ liệu ẩn khác của %1$d tệp với bản sao được giữ lại, nên chúng có thể khác nhau. Không thể hoàn tác việc xoá.</item>
+    </plurals>
     <string name="delete_failed">Hệ thống không thể bắt đầu xoá. Hãy thử lại.</string>
     <string name="exclusions_not_saved">Chưa lưu được chỉnh sửa. Chỉnh sửa sẽ mất khi đóng ứng dụng.</string>
     <plurals name="delete_refused">
         <item quantity="other">Không thể xoá %1$d tệp.</item>
+    </plurals>
+    <plurals name="delete_unreadable">
+        <item quantity="other">Không thể kiểm tra %1$d tệp nên chưa xoá.</item>
     </plurals>
     <plurals name="delete_more_pending">
         <item quantity="other">Còn %1$d tệp đã chọn đang chờ xoá.</item>
