@@ -59,7 +59,7 @@ jobs:
 
   check:
     needs: version
-    uses: ./.github/workflows/check.yml
+    uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ github.sha }}
 
