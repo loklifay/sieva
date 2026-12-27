@@ -42,9 +42,16 @@ jobs:
               echo "::error::Start the release from main, not from $GITHUB_REF_NAME"
               exit 1
             fi
-            if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || gh release view "$TAG" >/dev/null 2>&1; then
-              echo "::error::$TAG already exists: the version scheme has no second release on the same day"
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              echo "::error::Release $TAG already exists: the version scheme has no second release on the same day"
               exit 1
+            fi
+            if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+              if [ "$(git rev-list -n 1 "$TAG")" != "$GITHUB_SHA" ]; then
+                echo "::error::Tag $TAG already marks another commit"
+                exit 1
+              fi
+              echo "::notice::Tag $TAG already marks this commit: resuming its release"
             fi
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -146,10 +153,26 @@ jobs:
         with:
           name: release
           path: dist
+
+      # Publishing a draft without a tag creates one as the user, and that push would run this workflow
+      # again and replace the published files. A tag created with GITHUB_TOKEN starts no workflow.
+      - name: Create the release tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          REMOTE=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$TAG" "refs/tags/$TAG^{}" | tail -1 | cut -f1)
+          if [ -z "$REMOTE" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+          elif [ "$REMOTE" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag $TAG points at $REMOTE, not at the release commit $GITHUB_SHA"
+            exit 1
+          fi
+
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.version.outputs.tag }}
-          target_commitish: ${{ github.sha }}
           name: ${{ needs.version.outputs.tag }}
           draft: true
           fail_on_unmatched_files: true
