@@ -167,7 +167,7 @@ class DeletionCoordinator internal constructor(
         }
 
     /** Also stops a running check. */
-    fun dismiss(sessionId: Long) = synchronized(lock) {
+    fun dismiss(sessionId: Long): Unit = synchronized(lock) {
         val active = session
         if (active == null || active.id != sessionId) return ignore("dismiss")
         when (val current = _state.value) {
