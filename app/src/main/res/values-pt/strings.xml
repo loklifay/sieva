@@ -42,6 +42,7 @@
     <string name="scan_show_error">Ver erro</string>
 
     <string name="settings_title">Definições</string>
+    <string name="settings_title_update">Definições, atualização disponível</string>
     <string name="settings_appearance">Aspeto</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Do sistema</string>
@@ -61,6 +62,27 @@
     <string name="settings_experiments">Experiências</string>
     <string name="settings_color_gate">Verificar cor nas semelhantes</string>
     <string name="settings_color_gate_hint">Comparar também as cores ao agrupar fotos semelhantes. Menos correspondências falsas, mas uma cópia muito recolorida da mesma foto pode escapar.</string>
+    <string name="update_section">Atualizações</string>
+    <string name="update_auto_check">Verificar uma vez por dia</string>
+    <string name="update_auto_check_on">No GitHub. Nada sobre si ou os seus ficheiros é enviado.</string>
+    <string name="update_auto_check_off">Desativado: o Sieva só acede à rede quando toca num botão aqui.</string>
+    <string name="update_check">Verificar</string>
+    <string name="update_never_checked">Ainda não verificado</string>
+    <string name="update_checking">A verificar...</string>
+    <string name="update_last_check">Última verificação: %1$s</string>
+    <string name="update_latest">Tem a versão mais recente</string>
+    <string name="update_check_failed">Não foi possível verificar no GitHub. Tente mais tarde.</string>
+    <string name="update_found">Saiu a versão %1$s</string>
+    <string name="update_found_hint">Instalada: %1$s · %2$s</string>
+    <string name="update_download">Atualizar</string>
+    <string name="update_whats_new">Novidades</string>
+    <string name="update_progress">%1$s de %2$s</string>
+    <string name="update_download_failed">Não foi possível transferir a atualização</string>
+    <string name="update_downloaded">Versão %1$s transferida</string>
+    <string name="update_confirm_hint">O Android vai pedir confirmação</string>
+    <string name="update_busy">Pode instalar quando a análise ou a eliminação terminar</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_install_failed">O Android não instalou a atualização</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_version">Versão %1$s</string>
     <string name="settings_privacy">Todas as análises são feitas no seu dispositivo. Nada é carregado.</string>

@@ -23,6 +23,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -111,7 +113,7 @@ import kotlinx.coroutines.launch
 fun ScanSetupScreen(
     onOpenProgress: () -> Unit,
     onOpenResults: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (showUpdate: Boolean) -> Unit,
     viewModel: ScanSetupViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -157,6 +159,7 @@ fun ScanSetupScreen(
 
     val loadedSettings by viewModel.settings.collectAsStateWithLifecycle()
     val lastScan by viewModel.lastScan.collectAsStateWithLifecycle()
+    val updateFound by viewModel.updateFound.collectAsStateWithLifecycle()
     val scanRunning = lastScan == LastScan.RUNNING
     val focusManager = LocalFocusManager.current
     var sizeRolling by remember { mutableStateOf(false) }
@@ -189,7 +192,7 @@ fun ScanSetupScreen(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
             ) {
                 Spacer(Modifier.height(Spacing.lg))
-                Header(onOpenSettings = onOpenSettings)
+                Header(updateFound = updateFound, onOpenSettings = { onOpenSettings(updateFound) })
                 Spacer(Modifier.height(Spacing.xl))
 
                 when {
@@ -339,7 +342,7 @@ private fun LastScanButton(lastScan: LastScan, onOpenResults: () -> Unit, onOpen
 }
 
 @Composable
-private fun Header(onOpenSettings: () -> Unit) {
+private fun Header(updateFound: Boolean, onOpenSettings: () -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -349,11 +352,16 @@ private fun Header(onOpenSettings: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onOpenSettings) {
-                Icon(
-                    painterResource(LucideR.drawable.lucide_ic_settings),
-                    contentDescription = stringResource(R.string.settings_title),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
+                Box {
+                    Icon(
+                        painterResource(LucideR.drawable.lucide_ic_settings),
+                        contentDescription = stringResource(
+                            if (updateFound) R.string.settings_title_update else R.string.settings_title,
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (updateFound) UpdateDot(Modifier.align(Alignment.TopEnd))
+                }
             }
         }
         Text(
@@ -368,6 +376,18 @@ private fun Header(onOpenSettings: () -> Unit) {
             modifier = Modifier.padding(top = Spacing.sm),
         )
     }
+}
+
+@Composable
+private fun UpdateDot(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .offset(x = 3.dp, y = (-3).dp)
+            .size(12.dp)
+            .background(MaterialTheme.colorScheme.background, CircleShape)
+            .padding(2.dp)
+            .background(MaterialTheme.colorScheme.primary, CircleShape),
+    )
 }
 
 /** Every parameter in one card: rows that open a sheet, the threshold ruler and the size wheels inline. */

@@ -18,12 +18,16 @@ import dev.loklifay.sieva.scan.ScanService
 import dev.loklifay.sieva.ui.SievaApp
 import dev.loklifay.sieva.ui.ThemeViewModel
 import dev.loklifay.sieva.ui.theme.SievaTheme
+import dev.loklifay.sieva.update.AppUpdates
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var scanController: ScanController
+
+    @Inject
+    lateinit var appUpdates: AppUpdates
 
     // Set by a scan notification and saved until SievaApp has routed by the scan's state and cleared it.
     private val openScan = mutableStateOf(false)
@@ -54,6 +58,16 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        appUpdates.onStart()
+    }
+
+    override fun onStop() {
+        appUpdates.onStop()
+        super.onStop()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

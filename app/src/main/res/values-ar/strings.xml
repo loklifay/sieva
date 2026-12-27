@@ -48,6 +48,7 @@
     <string name="scan_show_error">عرض الخطأ</string>
 
     <string name="settings_title">الإعدادات</string>
+    <string name="settings_title_update">الإعدادات، يتوفر تحديث</string>
     <string name="settings_appearance">المظهر</string>
     <string name="settings_theme">السمة</string>
     <string name="settings_theme_system">حسب النظام</string>
@@ -67,6 +68,27 @@
     <string name="settings_experiments">تجارب</string>
     <string name="settings_color_gate">فحص الألوان للصور المتشابهة</string>
     <string name="settings_color_gate_hint">مقارنة الألوان أيضًا عند تجميع الصور المتشابهة. تطابقات خاطئة أقل، لكن قد تفوت نسخة من اللقطة نفسها أُعيد تلوينها بشدة.</string>
+    <string name="update_section">التحديثات</string>
+    <string name="update_auto_check">التحقق مرة يوميًا</string>
+    <string name="update_auto_check_on">عبر GitHub. لا يُرسل أي شيء عنك أو عن ملفاتك.</string>
+    <string name="update_auto_check_off">متوقف: لا يتصل Sieva بالشبكة إلا عند النقر على زر هنا.</string>
+    <string name="update_check">تحقق</string>
+    <string name="update_never_checked">لم يُتحقق بعد</string>
+    <string name="update_checking">جارٍ التحقق...</string>
+    <string name="update_last_check">آخر تحقق: %1$s</string>
+    <string name="update_latest">لديك أحدث إصدار</string>
+    <string name="update_check_failed">تعذّر التحقق عبر GitHub. أعد المحاولة لاحقًا.</string>
+    <string name="update_found">صدر الإصدار %1$s</string>
+    <string name="update_found_hint">المثبَّت: %1$s · %2$s</string>
+    <string name="update_download">تحديث</string>
+    <string name="update_whats_new">ما الجديد</string>
+    <string name="update_progress">%1$s من %2$s</string>
+    <string name="update_download_failed">تعذّر تنزيل التحديث</string>
+    <string name="update_downloaded">نُزِّل الإصدار %1$s</string>
+    <string name="update_confirm_hint">سيطلب Android تأكيدك</string>
+    <string name="update_busy">يمكنك تثبيته بعد انتهاء الفحص أو الحذف</string>
+    <string name="update_install">تثبيت</string>
+    <string name="update_install_failed">لم يثبّت Android التحديث</string>
     <string name="settings_about">حول التطبيق</string>
     <string name="settings_version">الإصدار %1$s</string>
     <string name="settings_privacy">يجري كل فحص على جهازك. لا يُرفع أي شيء أبدًا.</string>

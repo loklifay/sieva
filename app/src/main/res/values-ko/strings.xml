@@ -38,6 +38,7 @@
     <string name="scan_show_error">오류 보기</string>
 
     <string name="settings_title">설정</string>
+    <string name="settings_title_update">설정, 업데이트 있음</string>
     <string name="settings_appearance">모양</string>
     <string name="settings_theme">테마</string>
     <string name="settings_theme_system">시스템 설정</string>
@@ -57,6 +58,27 @@
     <string name="settings_experiments">실험 기능</string>
     <string name="settings_color_gate">유사 사진 색상 확인</string>
     <string name="settings_color_gate_hint">유사한 사진을 묶을 때 색상도 비교합니다. 잘못된 일치는 줄지만, 같은 장면의 색을 크게 바꾼 사본은 놓칠 수 있습니다.</string>
+    <string name="update_section">업데이트</string>
+    <string name="update_auto_check">하루에 한 번 확인</string>
+    <string name="update_auto_check_on">GitHub에서 확인합니다. 사용자나 파일에 관한 정보는 보내지 않습니다.</string>
+    <string name="update_auto_check_off">꺼짐: 여기 있는 버튼을 누를 때만 네트워크에 연결합니다.</string>
+    <string name="update_check">확인</string>
+    <string name="update_never_checked">아직 확인하지 않음</string>
+    <string name="update_checking">확인 중...</string>
+    <string name="update_last_check">마지막 확인: %1$s</string>
+    <string name="update_latest">최신 버전입니다</string>
+    <string name="update_check_failed">GitHub에서 확인하지 못했습니다. 나중에 다시 시도하세요.</string>
+    <string name="update_found">버전 %1$s 출시</string>
+    <string name="update_found_hint">설치됨: %1$s · %2$s</string>
+    <string name="update_download">업데이트</string>
+    <string name="update_whats_new">새로운 기능</string>
+    <string name="update_progress">%1$s / %2$s</string>
+    <string name="update_download_failed">업데이트를 다운로드하지 못했습니다</string>
+    <string name="update_downloaded">버전 %1$s 다운로드됨</string>
+    <string name="update_confirm_hint">Android에서 확인을 요청합니다</string>
+    <string name="update_busy">스캔이나 삭제가 끝나면 설치할 수 있습니다</string>
+    <string name="update_install">설치</string>
+    <string name="update_install_failed">Android가 업데이트를 설치하지 않았습니다</string>
     <string name="settings_about">앱 정보</string>
     <string name="settings_version">버전 %1$s</string>
     <string name="settings_privacy">모든 스캔은 기기에서 실행됩니다. 아무것도 업로드하지 않습니다.</string>

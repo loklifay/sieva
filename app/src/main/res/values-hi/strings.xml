@@ -40,6 +40,7 @@
     <string name="scan_show_error">त्रुटि देखें</string>
 
     <string name="settings_title">सेटिंग</string>
+    <string name="settings_title_update">सेटिंग, अपडेट उपलब्ध है</string>
     <string name="settings_appearance">रूप</string>
     <string name="settings_theme">थीम</string>
     <string name="settings_theme_system">सिस्टम जैसी</string>
@@ -59,6 +60,27 @@
     <string name="settings_experiments">प्रयोग</string>
     <string name="settings_color_gate">मिलती-जुलती फ़ोटो के लिए रंग जाँच</string>
     <string name="settings_color_gate_hint">मिलती-जुलती फ़ोटो के समूह बनाते समय रंगों की भी तुलना करें। गलत मिलान कम होंगे, लेकिन उसी शॉट की बहुत ज़्यादा रंग बदली गई कॉपी छूट सकती है।</string>
+    <string name="update_section">अपडेट</string>
+    <string name="update_auto_check">दिन में एक बार जाँचें</string>
+    <string name="update_auto_check_on">GitHub पर। आपके या आपकी फ़ाइलों के बारे में कुछ नहीं भेजा जाता।</string>
+    <string name="update_auto_check_off">बंद: Sieva तभी नेटवर्क से जुड़ता है, जब आप यहाँ कोई बटन दबाते हैं।</string>
+    <string name="update_check">जाँचें</string>
+    <string name="update_never_checked">अभी तक जाँचा नहीं गया</string>
+    <string name="update_checking">जाँच हो रही है...</string>
+    <string name="update_last_check">पिछली जाँच: %1$s</string>
+    <string name="update_latest">आपके पास सबसे नया संस्करण है</string>
+    <string name="update_check_failed">GitHub पर जाँच नहीं हो सकी। बाद में फिर कोशिश करें।</string>
+    <string name="update_found">संस्करण %1$s आ गया है</string>
+    <string name="update_found_hint">इंस्टॉल है: %1$s · %2$s</string>
+    <string name="update_download">अपडेट करें</string>
+    <string name="update_whats_new">नया क्या है</string>
+    <string name="update_progress">%2$s में से %1$s</string>
+    <string name="update_download_failed">अपडेट डाउनलोड नहीं हो सका</string>
+    <string name="update_downloaded">संस्करण %1$s डाउनलोड हो गया</string>
+    <string name="update_confirm_hint">Android आपसे पुष्टि माँगेगा</string>
+    <string name="update_busy">स्कैन या हटाना पूरा होने पर इंस्टॉल कर सकते हैं</string>
+    <string name="update_install">इंस्टॉल करें</string>
+    <string name="update_install_failed">Android ने अपडेट इंस्टॉल नहीं किया</string>
     <string name="settings_about">परिचय</string>
     <string name="settings_version">संस्करण %1$s</string>
     <string name="settings_privacy">हर स्कैन आपके डिवाइस पर ही होता है। कभी कुछ भी अपलोड नहीं किया जाता।</string>

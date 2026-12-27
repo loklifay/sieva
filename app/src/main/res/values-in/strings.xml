@@ -38,6 +38,7 @@
     <string name="scan_show_error">Lihat kesalahan</string>
 
     <string name="settings_title">Pengaturan</string>
+    <string name="settings_title_update">Setelan, pembaruan tersedia</string>
     <string name="settings_appearance">Tampilan</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Sistem</string>
@@ -57,6 +58,27 @@
     <string name="settings_experiments">Eksperimen</string>
     <string name="settings_color_gate">Pemeriksaan warna untuk foto mirip</string>
     <string name="settings_color_gate_hint">Bandingkan juga warna saat mengelompokkan foto mirip. Kecocokan palsu berkurang, tetapi salinan dari foto yang sama dengan warna yang banyak diubah bisa terlewat.</string>
+    <string name="update_section">Pembaruan</string>
+    <string name="update_auto_check">Periksa sekali sehari</string>
+    <string name="update_auto_check_on">Di GitHub. Tidak ada data tentang Anda atau berkas Anda yang dikirim.</string>
+    <string name="update_auto_check_off">Nonaktif: Sieva hanya terhubung ke jaringan saat Anda mengetuk tombol di sini.</string>
+    <string name="update_check">Periksa</string>
+    <string name="update_never_checked">Belum pernah diperiksa</string>
+    <string name="update_checking">Memeriksa...</string>
+    <string name="update_last_check">Terakhir diperiksa: %1$s</string>
+    <string name="update_latest">Anda memakai versi terbaru</string>
+    <string name="update_check_failed">Tidak dapat memeriksa di GitHub. Coba lagi nanti.</string>
+    <string name="update_found">Versi %1$s sudah tersedia</string>
+    <string name="update_found_hint">Terpasang: %1$s · %2$s</string>
+    <string name="update_download">Perbarui</string>
+    <string name="update_whats_new">Yang baru</string>
+    <string name="update_progress">%1$s dari %2$s</string>
+    <string name="update_download_failed">Pembaruan tidak dapat diunduh</string>
+    <string name="update_downloaded">Versi %1$s sudah diunduh</string>
+    <string name="update_confirm_hint">Android akan meminta konfirmasi Anda</string>
+    <string name="update_busy">Dapat dipasang setelah pemindaian atau penghapusan selesai</string>
+    <string name="update_install">Pasang</string>
+    <string name="update_install_failed">Android tidak memasang pembaruan</string>
     <string name="settings_about">Tentang</string>
     <string name="settings_version">Versi %1$s</string>
     <string name="settings_privacy">Setiap pemindaian berjalan di perangkat Anda. Tidak ada yang pernah diunggah.</string>

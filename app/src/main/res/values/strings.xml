@@ -44,6 +44,7 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_title_update">Settings, update available</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
@@ -64,6 +65,27 @@
     <string name="settings_experiments">Experiments</string>
     <string name="settings_color_gate">Colour check for look-alikes</string>
     <string name="settings_color_gate_hint">Also compare colours when grouping look-alikes. Fewer false matches, but a heavily re-coloured copy of the same shot may be missed.</string>
+    <string name="update_section">Updates</string>
+    <string name="update_auto_check">Check once a day</string>
+    <string name="update_auto_check_on">On GitHub. Nothing about you or your files is sent.</string>
+    <string name="update_auto_check_off">Off: Sieva goes online only when you tap a button here.</string>
+    <string name="update_check">Check</string>
+    <string name="update_never_checked">Not checked yet</string>
+    <string name="update_checking">Checking...</string>
+    <string name="update_last_check">Last checked: %1$s</string>
+    <string name="update_latest">You have the latest version</string>
+    <string name="update_check_failed">Couldn\'t check on GitHub. Try again later.</string>
+    <string name="update_found">Version %1$s is out</string>
+    <string name="update_found_hint">Installed: %1$s · %2$s</string>
+    <string name="update_download">Update</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_progress">%1$s of %2$s</string>
+    <string name="update_download_failed">Couldn\'t download the update</string>
+    <string name="update_downloaded">Version %1$s is downloaded</string>
+    <string name="update_confirm_hint">Android will ask you to confirm</string>
+    <string name="update_busy">You can install it once the scan or deletion finishes</string>
+    <string name="update_install">Install</string>
+    <string name="update_install_failed">Android didn\'t install the update</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_privacy">Every scan runs on your device. Nothing is ever uploaded.</string>

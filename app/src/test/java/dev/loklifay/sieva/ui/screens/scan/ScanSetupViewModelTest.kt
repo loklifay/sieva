@@ -11,6 +11,7 @@ import dev.loklifay.sieva.engine.model.ScanPhase
 import dev.loklifay.sieva.engine.model.ScanProgress
 import dev.loklifay.sieva.scan.ScanController
 import dev.loklifay.sieva.scan.ScanState
+import dev.loklifay.sieva.update.idleUpdates
 import io.mockk.coEvery
 import io.mockk.Runs
 import io.mockk.coVerify
@@ -51,7 +52,7 @@ class ScanSetupViewModelTest {
     @AfterEach
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = ScanSetupViewModel(repository, controller, images)
+    private fun viewModel() = ScanSetupViewModel(repository, controller, images, idleUpdates())
 
     @Test
     fun `settings are null until stored ones arrive and edits before that are ignored`() = runTest(dispatcher) {

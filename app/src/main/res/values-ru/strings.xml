@@ -47,6 +47,7 @@
 
     <!-- Настройки -->
     <string name="settings_title">Настройки</string>
+    <string name="settings_title_update">Настройки, есть обновление</string>
     <string name="settings_appearance">Оформление</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_system">Системная</string>
@@ -66,6 +67,27 @@
     <string name="settings_experiments">Эксперименты</string>
     <string name="settings_color_gate">Проверка цвета для похожих</string>
     <string name="settings_color_gate_hint">Дополнительно сравнивать цвет при группировке похожих. Меньше ложных совпадений, но сильно перекрашенная копия того же кадра может не попасть в группу.</string>
+    <string name="update_section">Обновления</string>
+    <string name="update_auto_check">Проверять раз в день</string>
+    <string name="update_auto_check_on">На GitHub. О вас и ваших файлах ничего не отправляется.</string>
+    <string name="update_auto_check_off">Выключено: Sieva выходит в сеть, только если нажать кнопку здесь.</string>
+    <string name="update_check">Проверить</string>
+    <string name="update_never_checked">Ещё не проверялось</string>
+    <string name="update_checking">Проверяю...</string>
+    <string name="update_last_check">Последняя проверка: %1$s</string>
+    <string name="update_latest">У вас последняя версия</string>
+    <string name="update_check_failed">Не удалось проверить на GitHub. Попробуйте позже.</string>
+    <string name="update_found">Вышла версия %1$s</string>
+    <string name="update_found_hint">Установлена %1$s · %2$s</string>
+    <string name="update_download">Обновить</string>
+    <string name="update_whats_new">Что нового</string>
+    <string name="update_progress">%1$s из %2$s</string>
+    <string name="update_download_failed">Не удалось загрузить обновление</string>
+    <string name="update_downloaded">Версия %1$s загружена</string>
+    <string name="update_confirm_hint">Android спросит подтверждение</string>
+    <string name="update_busy">Установить можно, когда закончится сканирование или удаление</string>
+    <string name="update_install">Установить</string>
+    <string name="update_install_failed">Android не установил обновление</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_version">Версия %1$s</string>
     <string name="settings_privacy">Любое сканирование идёт на устройстве. Ничего никуда не загружается.</string>

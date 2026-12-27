@@ -44,6 +44,7 @@
     <string name="scan_show_error">Pokaż błąd</string>
 
     <string name="settings_title">Ustawienia</string>
+    <string name="settings_title_update">Ustawienia, dostępna aktualizacja</string>
     <string name="settings_appearance">Wygląd</string>
     <string name="settings_theme">Motyw</string>
     <string name="settings_theme_system">Systemowy</string>
@@ -63,6 +64,27 @@
     <string name="settings_experiments">Eksperymenty</string>
     <string name="settings_color_gate">Sprawdzanie kolorów dla podobnych</string>
     <string name="settings_color_gate_hint">Porównuj też kolory przy grupowaniu podobnych zdjęć. Mniej błędnych dopasowań, ale mocno przebarwiona kopia tego samego ujęcia może zostać pominięta.</string>
+    <string name="update_section">Aktualizacje</string>
+    <string name="update_auto_check">Sprawdzaj raz dziennie</string>
+    <string name="update_auto_check_on">Na GitHubie. Nic o Tobie ani Twoich plikach nie jest wysyłane.</string>
+    <string name="update_auto_check_off">Wyłączone: Sieva łączy się z siecią tylko po naciśnięciu przycisku tutaj.</string>
+    <string name="update_check">Sprawdź</string>
+    <string name="update_never_checked">Jeszcze nie sprawdzano</string>
+    <string name="update_checking">Sprawdzanie...</string>
+    <string name="update_last_check">Ostatnio sprawdzono: %1$s</string>
+    <string name="update_latest">Masz najnowszą wersję</string>
+    <string name="update_check_failed">Nie udało się sprawdzić na GitHubie. Spróbuj później.</string>
+    <string name="update_found">Jest wersja %1$s</string>
+    <string name="update_found_hint">Zainstalowana: %1$s · %2$s</string>
+    <string name="update_download">Aktualizuj</string>
+    <string name="update_whats_new">Co nowego</string>
+    <string name="update_progress">%1$s z %2$s</string>
+    <string name="update_download_failed">Nie udało się pobrać aktualizacji</string>
+    <string name="update_downloaded">Pobrano wersję %1$s</string>
+    <string name="update_confirm_hint">Android poprosi o potwierdzenie</string>
+    <string name="update_busy">Można zainstalować po zakończeniu skanowania lub usuwania</string>
+    <string name="update_install">Zainstaluj</string>
+    <string name="update_install_failed">Android nie zainstalował aktualizacji</string>
     <string name="settings_about">Informacje</string>
     <string name="settings_version">Wersja %1$s</string>
     <string name="settings_privacy">Każde skanowanie odbywa się na urządzeniu. Nic nie jest nigdzie wysyłane.</string>

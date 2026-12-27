@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 object ScanRoute
 
 @Serializable
-object SettingsRoute
+data class SettingsRoute(val showUpdate: Boolean = false)
 
 @Serializable
 object LicensesRoute

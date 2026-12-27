@@ -12,6 +12,7 @@ import dev.loklifay.sieva.engine.model.MediaKind
 import dev.loklifay.sieva.engine.model.ScanSettings
 import dev.loklifay.sieva.scan.ScanController
 import dev.loklifay.sieva.scan.ScanState
+import dev.loklifay.sieva.update.AppUpdates
 import dev.loklifay.sieva.util.SievaLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -35,6 +36,7 @@ class ScanSetupViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val controller: ScanController,
     private val mediaSource: MediaSource,
+    updates: AppUpdates,
 ) : ViewModel() {
 
     private val _settings = MutableStateFlow<ScanSettings?>(null)
@@ -52,6 +54,10 @@ class ScanSetupViewModel @Inject constructor(
         .map { it.toLastScan() }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, controller.state.value.toLastScan())
+
+    val updateFound: StateFlow<Boolean> = updates.state
+        .map { it.release != null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, updates.state.value.release != null)
 
     init {
         viewModelScope.launch {

@@ -33,6 +33,7 @@ import dev.loklifay.sieva.engine.model.ScanSettings
 import dev.loklifay.sieva.scan.ScanController
 import dev.loklifay.sieva.scan.ScanState
 import dev.loklifay.sieva.ui.theme.SievaTheme
+import dev.loklifay.sieva.update.idleUpdates
 import dev.loklifay.sieva.util.GalleryPermission
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -69,7 +70,7 @@ class ScanSetupScreenTest {
             every { start(capture(started)) } just runs
         }
         val repository = repository(ScanSettings(minFileSizeBytes = 0))
-        val model = ScanSetupViewModel(repository, controller, mockk<MediaSource>())
+        val model = ScanSetupViewModel(repository, controller, mockk<MediaSource>(), idleUpdates())
         setScreen(model)
 
         val numberWheel = rule.onAllNodesWithContentDescription(app.getString(R.string.scan_min_size))[0]
@@ -94,7 +95,7 @@ class ScanSetupScreenTest {
             every { state } returns MutableStateFlow(ScanState.Done(emptyList()))
             every { start(any()) } just runs
         }
-        val model = ScanSetupViewModel(repository(ScanSettings()), controller, mockk<MediaSource>())
+        val model = ScanSetupViewModel(repository(ScanSettings()), controller, mockk<MediaSource>(), idleUpdates())
         var resultsOpened = 0
         setScreen(model, onOpenResults = { resultsOpened++ })
 
@@ -113,7 +114,7 @@ class ScanSetupScreenTest {
         val selection = AlbumSelection(AlbumSelection.Mode.INCLUDE, setOf(stale, "Camera"))
         val images = mockk<MediaSource> { coEvery { albums(any()) } returns listOf(GalleryAlbum("Camera", 3, null)) }
         val controller = mockk<ScanController> { every { state } returns MutableStateFlow(ScanState.Idle) }
-        val model = ScanSetupViewModel(repository(ScanSettings(albums = selection)), controller, images)
+        val model = ScanSetupViewModel(repository(ScanSettings(albums = selection)), controller, images, idleUpdates())
         setScreen(model)
 
         rule.onNodeWithText(app.getString(R.string.scan_albums)).performScrollTo().performClick()
@@ -131,7 +132,7 @@ class ScanSetupScreenTest {
     fun `videos are off by default and asking for them requests their permission`() {
         grantGallery()
         val controller = mockk<ScanController> { every { state } returns MutableStateFlow(ScanState.Idle) }
-        val model = ScanSetupViewModel(repository(ScanSettings()), controller, mockk<MediaSource>())
+        val model = ScanSetupViewModel(repository(ScanSettings()), controller, mockk<MediaSource>(), idleUpdates())
         setScreen(model)
 
         val videos = rule.onNodeWithText(app.getString(R.string.kind_videos))
@@ -215,7 +216,7 @@ class ScanSetupScreenTest {
             every { start(capture(started)) } just runs
         }
         val settings = ScanSettings(method = HashMethod.BOTH, similarityThreshold = 80)
-        setScreen(ScanSetupViewModel(repository(settings), controller, mockk<MediaSource>()))
+        setScreen(ScanSetupViewModel(repository(settings), controller, mockk<MediaSource>(), idleUpdates()))
 
         val ruler = rule.onNodeWithContentDescription(app.getString(R.string.scan_threshold))
         ruler.performScrollTo()
@@ -246,7 +247,7 @@ class ScanSetupScreenTest {
 
     private fun idleModel(settings: ScanSettings, images: MediaSource = mockk()): ScanSetupViewModel {
         val controller = mockk<ScanController> { every { state } returns MutableStateFlow(ScanState.Idle) }
-        return ScanSetupViewModel(repository(settings), controller, images)
+        return ScanSetupViewModel(repository(settings), controller, images, idleUpdates())
     }
 
     private val app get() = RuntimeEnvironment.getApplication()

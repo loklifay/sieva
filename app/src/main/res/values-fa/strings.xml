@@ -40,6 +40,7 @@
     <string name="scan_show_error">نمایش خطا</string>
 
     <string name="settings_title">تنظیمات</string>
+    <string name="settings_title_update">تنظیمات، به‌روزرسانی موجود است</string>
     <string name="settings_appearance">ظاهر</string>
     <string name="settings_theme">پوسته</string>
     <string name="settings_theme_system">هم‌سان با سامانه</string>
@@ -59,6 +60,27 @@
     <string name="settings_experiments">آزمایش‌ها</string>
     <string name="settings_color_gate">بررسی رنگ برای مشابه‌ها</string>
     <string name="settings_color_gate_hint">هنگام گروه‌بندی مشابه‌ها، رنگ‌ها هم مقایسه می‌شوند. تطابق نادرست کمتر می‌شود، اما ممکن است نسخه‌ای از همان عکس که رنگش بسیار تغییر کرده جا بماند.</string>
+    <string name="update_section">به‌روزرسانی‌ها</string>
+    <string name="update_auto_check">بررسی روزی یک بار</string>
+    <string name="update_auto_check_on">در GitHub. هیچ چیزی دربارهٔ شما یا فایل‌هایتان فرستاده نمی‌شود.</string>
+    <string name="update_auto_check_off">خاموش: Sieva فقط وقتی دکمه‌ای را در اینجا بزنید به شبکه وصل می‌شود.</string>
+    <string name="update_check">بررسی</string>
+    <string name="update_never_checked">هنوز بررسی نشده</string>
+    <string name="update_checking">در حال بررسی...</string>
+    <string name="update_last_check">آخرین بررسی: %1$s</string>
+    <string name="update_latest">آخرین نسخه را دارید</string>
+    <string name="update_check_failed">بررسی در GitHub ممکن نشد. بعداً دوباره تلاش کنید.</string>
+    <string name="update_found">نسخهٔ %1$s منتشر شد</string>
+    <string name="update_found_hint">نصب‌شده: %1$s · %2$s</string>
+    <string name="update_download">به‌روزرسانی</string>
+    <string name="update_whats_new">تازه‌ها</string>
+    <string name="update_progress">%1$s از %2$s</string>
+    <string name="update_download_failed">به‌روزرسانی بارگیری نشد</string>
+    <string name="update_downloaded">نسخهٔ %1$s بارگیری شد</string>
+    <string name="update_confirm_hint">Android از شما تأیید می‌خواهد</string>
+    <string name="update_busy">پس از پایان اسکن یا حذف می‌توانید آن را نصب کنید</string>
+    <string name="update_install">نصب</string>
+    <string name="update_install_failed">Android به‌روزرسانی را نصب نکرد</string>
     <string name="settings_about">درباره</string>
     <string name="settings_version">نسخهٔ %1$s</string>
     <string name="settings_privacy">هر اسکن روی دستگاه شما انجام می‌شود. هیچ چیزی بارگذاری نمی‌شود.</string>

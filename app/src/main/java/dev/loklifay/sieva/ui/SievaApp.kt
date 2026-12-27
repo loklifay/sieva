@@ -85,14 +85,15 @@ fun SievaApp(
             ScanSetupScreen(
                 onOpenProgress = { navController.navigate(ScanningRoute) { launchSingleTop = true } },
                 onOpenResults = { navController.openOverSetup(ResultsRoute) },
-                onOpenSettings = { navController.navigate(SettingsRoute) },
+                onOpenSettings = { showUpdate -> navController.navigate(SettingsRoute(showUpdate)) },
             )
         }
         composable<SettingsRoute>(
             enterTransition = { slideInVertically(tween(MOTION)) { it / 4 } + fadeIn(tween(MOTION)) },
             popExitTransition = { slideOutVertically(tween(MOTION)) { it / 4 } + fadeOut(tween(MOTION)) },
-        ) {
+        ) { entry ->
             SettingsScreen(
+                showUpdate = entry.toRoute<SettingsRoute>().showUpdate,
                 onBack = { navController.popBackStack<SettingsRoute>(inclusive = true) },
                 onOpenLicenses = { navController.navigate(LicensesRoute) },
             )

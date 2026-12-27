@@ -38,6 +38,7 @@
     <string name="scan_show_error">အမှားကို ပြရန်</string>
 
     <string name="settings_title">ဆက်တင်များ</string>
+    <string name="settings_title_update">ဆက်တင်များ၊ အပ်ဒိတ် ရှိသည်</string>
     <string name="settings_appearance">အသွင်အပြင်</string>
     <string name="settings_theme">အပြင်အဆင်</string>
     <string name="settings_theme_system">စနစ်အတိုင်း</string>
@@ -57,6 +58,27 @@
     <string name="settings_experiments">စမ်းသပ်ချက်များ</string>
     <string name="settings_color_gate">ဆင်တူပုံများအတွက် အရောင်စစ်ဆေးခြင်း</string>
     <string name="settings_color_gate_hint">ဆင်တူပုံများကို အုပ်စုဖွဲ့ရာတွင် အရောင်ကိုပါ နှိုင်းယှဉ်သည်။ မှားယွင်းသော ကိုက်ညီမှု နည်းသွားသော်လည်း တူညီသည့်ပုံ၏ အရောင်ကို အများကြီး ပြောင်းထားသော မိတ္တူကို လွတ်သွားနိုင်သည်။</string>
+    <string name="update_section">အပ်ဒိတ်များ</string>
+    <string name="update_auto_check">တစ်ရက် တစ်ကြိမ် စစ်ဆေးရန်</string>
+    <string name="update_auto_check_on">GitHub တွင် စစ်ဆေးသည်။ သင် သို့မဟုတ် သင့်ဖိုင်များအကြောင်း ဘာမှ မပို့ပါ။</string>
+    <string name="update_auto_check_off">ပိတ်ထားသည်။ ဤနေရာရှိ ခလုတ်ကို နှိပ်မှသာ Sieva သည် ကွန်ရက်သို့ ချိတ်ဆက်သည်။</string>
+    <string name="update_check">စစ်ဆေးရန်</string>
+    <string name="update_never_checked">မစစ်ဆေးရသေးပါ</string>
+    <string name="update_checking">စစ်ဆေးနေသည်...</string>
+    <string name="update_last_check">နောက်ဆုံး စစ်ဆေးချိန်: %1$s</string>
+    <string name="update_latest">နောက်ဆုံး ဗားရှင်း ဖြစ်သည်</string>
+    <string name="update_check_failed">GitHub တွင် စစ်ဆေး၍ မရပါ။ နောက်မှ ထပ်စမ်းပါ။</string>
+    <string name="update_found">ဗားရှင်း %1$s ထွက်ပြီ</string>
+    <string name="update_found_hint">ထည့်သွင်းထားသည်: %1$s · %2$s</string>
+    <string name="update_download">အပ်ဒိတ်လုပ်ရန်</string>
+    <string name="update_whats_new">အသစ်များ</string>
+    <string name="update_progress">%1$s / %2$s</string>
+    <string name="update_download_failed">အပ်ဒိတ်ကို ဒေါင်းလုဒ်လုပ်၍ မရပါ</string>
+    <string name="update_downloaded">ဗားရှင်း %1$s ကို ဒေါင်းလုဒ်လုပ်ပြီးပြီ</string>
+    <string name="update_confirm_hint">Android က အတည်ပြုရန် မေးပါမည်</string>
+    <string name="update_busy">စကင်ဖတ်ခြင်း သို့မဟုတ် ဖျက်ခြင်း ပြီးမှ ထည့်သွင်းနိုင်သည်</string>
+    <string name="update_install">ထည့်သွင်းရန်</string>
+    <string name="update_install_failed">Android က အပ်ဒိတ်ကို မထည့်သွင်းခဲ့ပါ</string>
     <string name="settings_about">အကြောင်း</string>
     <string name="settings_version">ဗားရှင်း %1$s</string>
     <string name="settings_privacy">စကင်ဖတ်မှုတိုင်း သင့်စက်ပေါ်တွင်သာ လုပ်ဆောင်သည်။ မည်သည့်အရာကိုမျှ အပ်လုဒ် မလုပ်ပါ။</string>

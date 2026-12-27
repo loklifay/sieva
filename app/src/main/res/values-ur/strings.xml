@@ -40,6 +40,7 @@
     <string name="scan_show_error">خرابی دکھائیں</string>
 
     <string name="settings_title">ترتیبات</string>
+    <string name="settings_title_update">ترتیبات، اپ ڈیٹ دستیاب ہے</string>
     <string name="settings_appearance">ظاہری شکل</string>
     <string name="settings_theme">تھیم</string>
     <string name="settings_theme_system">نظام کے مطابق</string>
@@ -59,6 +60,27 @@
     <string name="settings_experiments">تجربات</string>
     <string name="settings_color_gate">ملتی جلتی تصاویر کے لیے رنگ کی جانچ</string>
     <string name="settings_color_gate_hint">ملتی جلتی تصاویر کو گروپ کرتے وقت رنگوں کا موازنہ بھی کریں۔ غلط مماثلتیں کم ہوں گی، لیکن اسی تصویر کی بہت زیادہ رنگ بدلی ہوئی کاپی چھوٹ سکتی ہے۔</string>
+    <string name="update_section">اپ ڈیٹس</string>
+    <string name="update_auto_check">دن میں ایک بار چیک کریں</string>
+    <string name="update_auto_check_on">GitHub پر۔ آپ یا آپ کی فائلوں کے بارے میں کچھ نہیں بھیجا جاتا۔</string>
+    <string name="update_auto_check_off">بند: Sieva صرف تب نیٹ ورک سے جڑتی ہے جب آپ یہاں کوئی بٹن دبائیں۔</string>
+    <string name="update_check">چیک کریں</string>
+    <string name="update_never_checked">ابھی تک چیک نہیں کیا گیا</string>
+    <string name="update_checking">چیک ہو رہا ہے...</string>
+    <string name="update_last_check">آخری بار چیک کیا گیا: %1$s</string>
+    <string name="update_latest">آپ کے پاس تازہ ترین ورژن ہے</string>
+    <string name="update_check_failed">GitHub پر چیک نہیں ہو سکا۔ بعد میں دوبارہ کوشش کریں۔</string>
+    <string name="update_found">ورژن %1$s آ گیا ہے</string>
+    <string name="update_found_hint">انسٹال شدہ: %1$s · %2$s</string>
+    <string name="update_download">اپ ڈیٹ کریں</string>
+    <string name="update_whats_new">نیا کیا ہے</string>
+    <string name="update_progress">%2$s میں سے %1$s</string>
+    <string name="update_download_failed">اپ ڈیٹ ڈاؤن لوڈ نہیں ہو سکی</string>
+    <string name="update_downloaded">ورژن %1$s ڈاؤن لوڈ ہو گیا</string>
+    <string name="update_confirm_hint">Android آپ سے تصدیق مانگے گا</string>
+    <string name="update_busy">اسکین یا حذف مکمل ہونے کے بعد انسٹال کر سکتے ہیں</string>
+    <string name="update_install">انسٹال کریں</string>
+    <string name="update_install_failed">Android نے اپ ڈیٹ انسٹال نہیں کی</string>
     <string name="settings_about">ایپ کے بارے میں</string>
     <string name="settings_version">ورژن %1$s</string>
     <string name="settings_privacy">ہر اسکین آپ کے آلے پر ہوتا ہے۔ کبھی کچھ اپ لوڈ نہیں ہوتا۔</string>

@@ -40,6 +40,7 @@
     <string name="scan_show_error">Hatayı göster</string>
 
     <string name="settings_title">Ayarlar</string>
+    <string name="settings_title_update">Ayarlar, güncelleme var</string>
     <string name="settings_appearance">Görünüm</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_system">Sistem</string>
@@ -59,6 +60,27 @@
     <string name="settings_experiments">Deneyler</string>
     <string name="settings_color_gate">Benzerler için renk denetimi</string>
     <string name="settings_color_gate_hint">Benzerleri gruplarken renkleri de karşılaştır. Daha az yanlış eşleşme olur, ancak aynı karenin rengi büyük ölçüde değiştirilmiş bir kopyası gözden kaçabilir.</string>
+    <string name="update_section">Güncellemeler</string>
+    <string name="update_auto_check">Günde bir kez denetle</string>
+    <string name="update_auto_check_on">GitHub\'da. Siz veya dosyalarınız hakkında hiçbir şey gönderilmez.</string>
+    <string name="update_auto_check_off">Kapalı: Sieva yalnızca buradaki bir düğmeye dokunduğunuzda ağa bağlanır.</string>
+    <string name="update_check">Denetle</string>
+    <string name="update_never_checked">Henüz denetlenmedi</string>
+    <string name="update_checking">Denetleniyor...</string>
+    <string name="update_last_check">Son denetim: %1$s</string>
+    <string name="update_latest">En son sürümü kullanıyorsunuz</string>
+    <string name="update_check_failed">GitHub\'da denetlenemedi. Daha sonra yeniden deneyin.</string>
+    <string name="update_found">%1$s sürümü çıktı</string>
+    <string name="update_found_hint">Yüklü: %1$s · %2$s</string>
+    <string name="update_download">Güncelle</string>
+    <string name="update_whats_new">Yenilikler</string>
+    <string name="update_progress">%1$s / %2$s</string>
+    <string name="update_download_failed">Güncelleme indirilemedi</string>
+    <string name="update_downloaded">%1$s sürümü indirildi</string>
+    <string name="update_confirm_hint">Android onayınızı isteyecek</string>
+    <string name="update_busy">Tarama veya silme bitince yükleyebilirsiniz</string>
+    <string name="update_install">Yükle</string>
+    <string name="update_install_failed">Android güncellemeyi yüklemedi</string>
     <string name="settings_about">Hakkında</string>
     <string name="settings_version">Sürüm %1$s</string>
     <string name="settings_privacy">Her tarama cihazınızda yapılır. Hiçbir şey yüklenmez.</string>

@@ -57,6 +57,9 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
         val CACHE_ENABLED = booleanPreferencesKey("hash_cache_enabled")
         val COLOR_GATE = booleanPreferencesKey("experiment_color_gate")
         val LOCATION_WARNING = booleanPreferencesKey("location_warning")
+        val UPDATE_AUTO_CHECK = booleanPreferencesKey("update_auto_check")
+        val UPDATE_LAST_CHECK = longPreferencesKey("update_last_check")
+        val UPDATE_FOUND = stringPreferencesKey("update_found")
     }
 
     /** The stored preferences. A read failure yields defaults. */
@@ -109,6 +112,24 @@ class SettingsRepository internal constructor(private val dataStore: DataStore<P
 
     suspend fun saveLocationWarningEnabled(enabled: Boolean) {
         write { prefs -> prefs[Keys.LOCATION_WARNING] = enabled }
+    }
+
+    val updateAutoCheck: Flow<Boolean> = storedData.map { prefs -> prefs[Keys.UPDATE_AUTO_CHECK] ?: false }
+
+    suspend fun saveUpdateAutoCheck(enabled: Boolean) {
+        write { prefs -> prefs[Keys.UPDATE_AUTO_CHECK] = enabled }
+    }
+
+    val updateLastCheckMs: Flow<Long?> = data.map { prefs -> prefs[Keys.UPDATE_LAST_CHECK] }
+
+    /** An `AppRelease` as JSON. */
+    val foundUpdate: Flow<String?> = data.map { prefs -> prefs[Keys.UPDATE_FOUND] }
+
+    suspend fun saveUpdateCheck(timeMs: Long, found: String?) {
+        write { prefs ->
+            prefs[Keys.UPDATE_LAST_CHECK] = timeMs
+            if (found != null) prefs[Keys.UPDATE_FOUND] = found else prefs.remove(Keys.UPDATE_FOUND)
+        }
     }
 
     /** The scan form saves these as a whole, so defaults shown for an unread value would overwrite it. */

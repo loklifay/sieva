@@ -28,6 +28,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Google Play forbids self-updates, so a Play build must not declare this. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:name=".SievaApplication"
         android:allowBackup="true"
@@ -89,6 +93,10 @@
             android:name=".scan.ScanService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <receiver
+            android:name=".update.UpdateInstallReceiver"
+            android:exported="false" />
 
         <!-- Below Android 13 AppCompat stores the in-app language choice itself and restores it on
              launch; from 13 up the system keeps it. See ADR-018. -->

@@ -38,6 +38,7 @@
     <string name="scan_show_error">Xem lỗi</string>
 
     <string name="settings_title">Cài đặt</string>
+    <string name="settings_title_update">Cài đặt, có bản cập nhật</string>
     <string name="settings_appearance">Giao diện</string>
     <string name="settings_theme">Chủ đề</string>
     <string name="settings_theme_system">Theo hệ thống</string>
@@ -57,6 +58,27 @@
     <string name="settings_experiments">Thử nghiệm</string>
     <string name="settings_color_gate">Kiểm tra màu cho ảnh tương tự</string>
     <string name="settings_color_gate_hint">So sánh cả màu sắc khi nhóm ảnh tương tự. Ít kết quả sai hơn, nhưng có thể bỏ sót bản sao của cùng một ảnh đã bị chỉnh màu nhiều.</string>
+    <string name="update_section">Cập nhật</string>
+    <string name="update_auto_check">Kiểm tra mỗi ngày một lần</string>
+    <string name="update_auto_check_on">Trên GitHub. Không gửi thông tin gì về bạn hay tệp của bạn.</string>
+    <string name="update_auto_check_off">Đang tắt: Sieva chỉ kết nối mạng khi bạn nhấn một nút ở đây.</string>
+    <string name="update_check">Kiểm tra</string>
+    <string name="update_never_checked">Chưa kiểm tra</string>
+    <string name="update_checking">Đang kiểm tra...</string>
+    <string name="update_last_check">Lần kiểm tra gần nhất: %1$s</string>
+    <string name="update_latest">Bạn đang dùng phiên bản mới nhất</string>
+    <string name="update_check_failed">Không thể kiểm tra trên GitHub. Hãy thử lại sau.</string>
+    <string name="update_found">Đã có phiên bản %1$s</string>
+    <string name="update_found_hint">Đã cài: %1$s · %2$s</string>
+    <string name="update_download">Cập nhật</string>
+    <string name="update_whats_new">Có gì mới</string>
+    <string name="update_progress">%1$s trên %2$s</string>
+    <string name="update_download_failed">Không thể tải bản cập nhật</string>
+    <string name="update_downloaded">Đã tải phiên bản %1$s</string>
+    <string name="update_confirm_hint">Android sẽ yêu cầu bạn xác nhận</string>
+    <string name="update_busy">Có thể cài đặt khi quét hoặc xoá xong</string>
+    <string name="update_install">Cài đặt</string>
+    <string name="update_install_failed">Android không cài đặt bản cập nhật</string>
     <string name="settings_about">Giới thiệu</string>
     <string name="settings_version">Phiên bản %1$s</string>
     <string name="settings_privacy">Mọi lần quét đều chạy trên thiết bị của bạn. Không có gì được tải lên.</string>
