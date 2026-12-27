@@ -109,7 +109,10 @@ Every change has to pass
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset=".github/icons/dark/shield-check.svg"><img src=".github/icons/light/shield-check.svg" width="24" height="24" align="absmiddle" alt=""></picture>&nbsp;Privacy
 
-Sieva does not ask for network access, so it cannot send anything anywhere. It has no accounts,
+Sieva goes online for one thing only: its own updates from GitHub. The daily check is off until you turn it on
+in the settings, and without it nothing is requested unless you tap a button there. GitHub then sees your IP
+address, as any site does. Nothing about you, your phone or your files is sent. Android asks for your
+confirmation before it installs an update. A copy from Google Play never checks. Sieva has no accounts,
 analytics or advertising. Your files are read on the device. What Sieva keeps there is its settings,
 the hash cache, which you can switch off, and the corrections you made. None of it goes to Android's
 cloud backup. A direct transfer to a new phone on Android 12 and newer carries the settings only.
